@@ -9,9 +9,9 @@ require_once __DIR__ . '/../PHPMailer/SMTP.php';
 
 const RESERVA_SMTP_HOST = 'smtp.hostinger.com';
 const RESERVA_SMTP_PORT = 465;
-const RESERVA_SMTP_USER = 'richard_12345@santamartabeachfront.com';
-const RESERVA_SMTP_PASS = 'Richardcastiblanco_1234567890';
-const RESERVA_FROM_EMAIL = 'richard_12345@santamartabeachfront.com';
+const RESERVA_SMTP_USER = 'mauroperlaza@santamartabeachfront.com';
+const RESERVA_SMTP_PASS = 'Mauroperlaza2026#';
+const RESERVA_FROM_EMAIL = 'mauroperlaza@santamartabeachfront.com';
 const RESERVA_FROM_NAME = 'Santamartabeachfront';
 const RESERVA_ADMIN_EMAIL = 'richardcastiblanco4@gmail.com';
 const RESERVA_CONTACT_EMAIL = 'richardcastiblanco4@gmail.com';
