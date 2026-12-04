@@ -8,6 +8,11 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/include/i18n.php';
 
+// HTML comprimido (gzip) si el servidor no lo hace ya: ~170 KB → ~30 KB
+if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
+    ob_start('ob_gzhandler');
+}
+
 $lang = i18n_lang(i18n_detect());
 header('Vary: Cookie');
 header('Content-Language: ' . $lang);
@@ -80,7 +85,8 @@ $jsonLd = [
 <html class="dark" lang="<?= $lang ?>">
 
 <head>
-    <!-- Google Tag Manager -->
+    <!-- Google Tag Manager: se carga cuando la página ya terminó de cargar
+         (o al primer toque/scroll), así no compite con la portada. Mide igual las visitas. -->
     <script>
         (function(w, d, s, l, i) {
             w[l] = w[l] || [];
@@ -88,13 +94,20 @@ $jsonLd = [
                 'gtm.start': new Date().getTime(),
                 event: 'gtm.js'
             });
-            var f = d.getElementsByTagName(s)[0],
-                j = d.createElement(s),
-                dl = l != 'dataLayer' ? '&l=' + l : '';
-            j.async = true;
-            j.src =
-                'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
-            f.parentNode.insertBefore(j, f);
+            var loaded = false;
+            function load() {
+                if (loaded) return;
+                loaded = true;
+                var j = d.createElement(s),
+                    dl = l != 'dataLayer' ? '&l=' + l : '';
+                j.async = true;
+                j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+                d.head.appendChild(j);
+            }
+            ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(function(e) {
+                w.addEventListener(e, load, { once: true, passive: true });
+            });
+            w.addEventListener('load', function() { setTimeout(load, 3500); });
         })(window, document, 'script', 'dataLayer', 'GTM-WWFXJJRB');
     </script>
     <!-- End Google Tag Manager -->
@@ -145,25 +158,51 @@ $jsonLd = [
     <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
     <link rel="manifest" href="/manifest.json">
 
+    <!-- Manifiesto para agentes de IA (Agentic Resource Discovery) -->
+    <link rel="ard" href="/.well-known/ard.json" type="application/json">
+
     <!-- Conexiones anticipadas -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="dns-prefetch" href="https://flagcdn.com">
 
-    <!-- Imagen principal de la portada: se pide primero -->
+    <!-- Imagen principal de la portada y fuente de íconos: se piden primero -->
     <link rel="preload" as="image" href="/public/img/hero-poster.webp" fetchpriority="high">
+    <link rel="preload" as="font" type="font/woff2" href="/public/fonts/material-symbols-outlined.woff2" crossorigin>
 
-    <!-- Solo los íconos que usa la página (antes se descargaba la fuente completa) -->
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=beach_access,bed,calendar_add_on,calendar_month,call,check_circle,chevron_left,chevron_right,child_care,close,directions_car,event_available,expand_more,fitness_center,flight,groups,hot_tub,image,local_bar,location_on,mail,menu,outdoor_grill,person,person_pin_circle,pool,restaurant,shower,single_bed,spa,sports_esports,star,verified_user,wifi&display=block" rel="stylesheet" />
+    <!-- Íconos Material Symbols servidos desde el propio sitio (solo los que usa la página).
+         Si agregas un ícono nuevo, hay que volver a descargar la fuente con ese nombre en icon_names. -->
+    <style>
+        @font-face {
+            font-family: 'Material Symbols Outlined';
+            font-style: normal;
+            font-weight: 100 700;
+            font-display: block;
+            src: url(/public/fonts/material-symbols-outlined.woff2) format('woff2');
+        }
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
 
     <!-- Estilos del calendario: no bloquean el primer pintado (solo se ven al abrirlo) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css" media="print" onload="this.media='all'">
 
-    <!-- scripts -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Estilos de Tailwind ya compilados (antes los generaba cdn.tailwindcss.com en el navegador
+         y bloqueaban la primera pintura). Para regenerarlos: cd build && npm run build:css -->
+    <style><?php readfile(__DIR__ . '/css/tailwind.min.css'); ?></style>
 
     <!-- Cloudflare Web Analytics -->
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "473ac65f42a8432db09ab53c959051d5"}'></script>
@@ -174,31 +213,7 @@ $jsonLd = [
     </script>
     <script src="/js/i18n.js?v=<?= filemtime(__DIR__ . '/js/i18n.js') ?>" defer></script>
 
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#13a4ec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101c22",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "2xl": "1rem",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
-    </script>
-    <style type="text/tailwindcss">
+    <style>
         .scrollbar-hide::-webkit-scrollbar {
             display: none;
         }
@@ -497,7 +512,7 @@ $jsonLd = [
                                     <div>
                                         <div class="flex items-baseline gap-1">
                                             <span class="text-2xl font-black text-white">$<?= number_format((float) $row['precio'], 0, ',', '.') ?></span>
-                                            <span class="text-gray-500 text-[10px]" data-i18n="apt_night"><?= t('apt_night') ?></span>
+                                            <span class="text-gray-400 text-[10px]" data-i18n="apt_night"><?= t('apt_night') ?></span>
                                         </div>
                                     </div>
                                     <a href="<?= h($aptLink) ?>"
@@ -888,7 +903,7 @@ $jsonLd = [
                     </h2>
 
                     <div class="bg-white p-3 rounded-2xl shadow-xl">
-                        <div id="qrcode-footer"></div>
+                        <div id="qrcode-footer" role="img" aria-label="<?= t('qr_title') ?>" data-i18n-aria="qr_title"></div>
                     </div>
 
                     <p class="text-gray-300 text-xs leading-relaxed mt-4 max-w-[180px]">
@@ -958,13 +973,35 @@ $jsonLd = [
     </footer>
 
     <!-- LIBRERÍA QR (diferida) -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
 
-    <!-- GENERACIÓN DEL QR -->
+    <!-- GENERACIÓN DEL QR: la librería se descarga y el código se dibuja al acercarse al pie de página -->
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
+        (function() {
             const qrContainer = document.getElementById("qrcode-footer");
-            if (qrContainer && typeof QRCode !== "undefined") {
+            if (!qrContainer) return;
+            let started = false;
+            function loadQr() {
+                if (started) return;
+                started = true;
+                const s = document.createElement("script");
+                s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+                s.onload = drawQr;
+                document.head.appendChild(s);
+            }
+            if ("IntersectionObserver" in window) {
+                const io = new IntersectionObserver((entries) => {
+                    if (entries.some((e) => e.isIntersecting)) {
+                        io.disconnect();
+                        loadQr();
+                    }
+                }, { rootMargin: "600px" });
+                io.observe(qrContainer);
+            } else {
+                window.addEventListener("load", loadQr);
+            }
+
+            function drawQr() {
+            if (typeof QRCode !== "undefined") {
                 new QRCode(qrContainer, {
                     text: "https://share.google/7p47kpoNR6FN3WJRe",
                     width: 150,
@@ -973,8 +1010,21 @@ $jsonLd = [
                     colorLight: "#ffffff",
                     correctLevel: QRCode.CorrectLevel.H
                 });
+                // La imagen que crea la librería es decorativa (el contenedor ya tiene su descripción)
+                // (No tocar width/height del <canvas>: cambiarlos borra el código QR dibujado)
+                qrContainer.querySelectorAll("img, canvas").forEach(function(el) {
+                    if (el.tagName === "IMG") {
+                        el.setAttribute("width", "150");
+                        el.setAttribute("height", "150");
+                        el.setAttribute("alt", "");
+                    }
+                    el.setAttribute("aria-hidden", "true");
+                    el.removeAttribute("title");
+                });
+                qrContainer.removeAttribute("title");
             }
-        });
+            }
+        })();
     </script>
 
     <!-- scripts -->

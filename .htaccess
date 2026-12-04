@@ -60,7 +60,7 @@
 # Cabeceras Cache-Control adicionales
 <IfModule mod_headers.c>
     # Archivos estáticos inmutables (CSS, JS, Imágenes)
-    <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|js|css|swf|svg)$">
+    <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|js|css|swf|svg|woff2)$">
         Header set Cache-Control "max-age=31536000, public, immutable"
     </FilesMatch>
     
@@ -69,3 +69,5 @@
         Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
     </FilesMatch>
 </IfModule>
+# llms.txt y el manifiesto para agentes en UTF-8
+AddCharset utf-8 .txt .json

@@ -96,13 +96,8 @@ function initMapAnimation() {
   sequence();
 }
 
-/**
- * Duplica el contenido del track de testimonios para permitir un scroll infinito fluido.
- */
-function initTestimonialLoop() {
-  const track = document.getElementById("testimonial-track");
-  if (track) track.innerHTML += track.innerHTML;
-}
+// Testimonios: las 2 copias ya vienen en el HTML (include/testimonios.php); antes se
+// duplicaban aquí con JS, lo que costaba ~100 ms en móviles.
 
 /**
  * ==========================================
@@ -113,7 +108,6 @@ function initTestimonialLoop() {
 document.addEventListener("DOMContentLoaded", () => {
   // Configuración inicial
   initMapAnimation();
-  initTestimonialLoop();
 
   // Listener para el menú desplegable de idiomas
   const langBtn = document.getElementById("langBtn");
@@ -236,7 +230,7 @@ function renderMonth(date, container) {
   // Crear encabezados de días
   daysOfWeek.forEach((day) => {
     const dayEl = document.createElement("div");
-    dayEl.className = "text-gray-500 text-xs font-bold py-2";
+    dayEl.className = "text-gray-400 text-xs font-bold py-2";
     dayEl.innerText = day;
     container.appendChild(dayEl);
   });
@@ -267,7 +261,7 @@ function renderMonth(date, container) {
 
     const statusClass = isAvailable
       ? "text-white hover:bg-blue-600/20 cursor-pointer rounded-full"
-      : "text-gray-600 line-through";
+      : "text-gray-400 line-through";
 
     const dotClass = isAvailable ? "bg-blue-600" : "bg-gray-700";
 

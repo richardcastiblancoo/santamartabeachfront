@@ -513,8 +513,16 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
         });
     }
 
+    // El calendario se arma cuando la página ya cargó (o antes, si tocan el campo de fechas)
+    function initDatePickerOnce() {
+        if (!datePicker) initDatePicker();
+    }
+    window.addEventListener('load', () => setTimeout(initDatePickerOnce, 200));
     document.addEventListener('DOMContentLoaded', function() {
-        initDatePicker();
+        const dateInput = document.getElementById('date-range');
+        if (dateInput) {
+            ['focus', 'pointerdown'].forEach((e) => dateInput.addEventListener(e, initDatePickerOnce, { once: true }));
+        }
         I18N.onChange(function(lang) {
             loadFlatpickrLocale(lang).then(initDatePicker);
         });

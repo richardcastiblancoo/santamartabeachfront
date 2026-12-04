@@ -1,0 +1,30 @@
+# Santamartabeachfront – Reserva del Mar 1
+
+> Apartamentos turísticos frente al mar en Playa Salguero, Santa Marta (Colombia), en el condominio Reserva del Mar 1. Holiday apartments on the beachfront in Playa Salguero, Santa Marta, Colombia.
+
+El sitio está disponible en español, inglés, francés, italiano y portugués desde una sola página (parámetro `?lang=es|en|fr|it|pt`). Las reservas se consultan por WhatsApp o por correo; no hay pago en línea.
+
+## Páginas principales
+
+- [Inicio (español)](https://santamartabeachfront.com/): apartamentos, comodidades, reseñas, ubicación y formulario de reserva.
+- [Home (English)](https://santamartabeachfront.com/?lang=en): the same page in English.
+- [Accueil (Français)](https://santamartabeachfront.com/?lang=fr)
+- [Home (Italiano)](https://santamartabeachfront.com/?lang=it)
+- [Início (Português)](https://santamartabeachfront.com/?lang=pt)
+- [Bienvenidos a Santa Marta](https://santamartabeachfront.com/php/bienvenidosantamarta.php): galería de fotos y videos del edificio y los apartamentos.
+- [Gastronomía](https://santamartabeachfront.com/php/gastronomia.php): restaurantes recomendados cerca del apartamento, con teléfono y dirección.
+- [Política de privacidad](https://santamartabeachfront.com/php/politica-terminos/politica-privacidad.php)
+
+## Datos de contacto y ubicación
+
+- Dirección: Reserva del Mar 1, Torre 4, Playa Salguero, Santa Marta, Magdalena, Colombia.
+- Coordenadas: 11.1914234, -74.2310167
+- [WhatsApp para reservas](https://wa.me/573183813381)
+- [Correo](mailto:17clouds@gmail.com)
+- [Ver en Google Maps](https://www.google.com/maps/place/Santamartabeachfront+-+Reserva+del+Mar+1/@11.1914198,-74.2311532,19z)
+
+## Cómo reservar
+
+1. Elegir fechas de llegada y salida en el formulario de la portada.
+2. Indicar nombre, WhatsApp y correo.
+3. Enviar: se abre WhatsApp con la solicitud para que el anfitrión confirme disponibilidad y precio.

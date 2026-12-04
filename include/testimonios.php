@@ -13,7 +13,8 @@
     .animate-infinite-scroll {
         display: flex;
         width: max-content;
-        animation: infinite-scroll 100s linear infinite;
+        /* 2 copias en vez de 4: la mitad del tiempo = misma velocidad que antes */
+        animation: infinite-scroll 50s linear infinite;
     }
 
     .animate-infinite-scroll:hover {
@@ -63,7 +64,7 @@
     ?>
             <article class="w-[350px] md:w-[450px] bg-[#1e2930]/30 p-8 rounded-3xl border border-white/5 backdrop-blur-md flex flex-col justify-between shrink-0">
                 <div>
-                    <div class="flex text-yellow-500 mb-5" aria-label="5/5">
+                    <div class="flex text-yellow-500 mb-5" role="img" aria-label="5/5 ★">
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
