@@ -255,105 +255,65 @@
     }
 </style>
 
+<?php
+// Banderas SVG del selector (mismo dibujo que antes)
+$flagSvgs = [
+    'es' => '<svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 900 600" aria-hidden="true"><rect width="900" height="300" fill="#FCD116" /><rect width="900" height="150" y="300" fill="#003893" /><rect width="900" height="150" y="450" fill="#CE1126" /></svg>',
+    'en' => '<svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 741 390" aria-hidden="true"><rect width="741" height="390" fill="#b22234" /><path d="M0 30h741M0 90h741M0 150h741M0 210h741M0 270h741M0 330h741" stroke="#fff" stroke-width="30" /><rect width="296.4" height="210" fill="#3c3b6e" /></svg>',
+    'fr' => '<svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395" /><rect width="1" height="2" x="1" fill="#fff" /><rect width="1" height="2" x="2" fill="#ed2939" /></svg>',
+    'it' => '<svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#009246" /><rect width="1" height="2" x="1" fill="#fff" /><rect width="1" height="2" x="2" fill="#ce2b37" /></svg>',
+    'pt' => '<svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="240" height="400" fill="#006600" /><rect x="240" width="360" height="400" fill="#FF0000" /><circle cx="240" cy="200" r="80" fill="#FFCC00" /><circle cx="240" cy="200" r="65" fill="none" stroke="#000000" stroke-width="6" /><path d="M 215,160 L 265,160 L 265,215 A 25,25 0 0,1 215,215 Z" fill="#DA291C" stroke="#FFFFFF" stroke-width="4" /><path d="M 225,170 L 255,170 L 255,205 A 15,15 0 0,1 225,205 Z" fill="#FFFFFF" /><path d="M 235,182 L 245,182 L 245,195 A 5,5 0 0,1 235,195 Z" fill="#003893" /></svg>',
+];
+$flagCdn  = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'];
+$curLang  = i18n_lang();
+$langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/?lang=' . $code;
+?>
 <header id="main-header" class="justify-between px-0 md:pr-10">
     <div class="flex items-center h-full">
         <a href="/" class="flex items-center group logo-container">
-            <img src="/public/img/logo-def-Photoroom.png" alt="Logo Santamarta Beachfront" class="h-8 w-auto mr-2">
-            <h1 class="brand-text text-white text-lg md:text-xl font-black tracking-tighter uppercase hidden md:inline-block">
+            <picture>
+                <source srcset="/public/img/logo-def-Photoroom.webp" type="image/webp">
+                <img src="/public/img/logo-def-Photoroom.png" alt="Logo Santamarta Beachfront" width="350" height="350" class="h-8 w-auto mr-2" fetchpriority="high">
+            </picture>
+            <span class="brand-text text-white text-lg md:text-xl font-black tracking-tighter uppercase hidden md:inline-block">
                 Santamarta<span class="bg-gradient-to-r from-blue-800 to-indigo-900 bg-clip-text text-transparent">
                     beachfront
                 </span>
-            </h1>
+            </span>
         </a>
     </div>
 
     <nav class="hidden md:flex items-center gap-8 h-full">
         <ul class="flex items-center gap-6 list-none">
-            <li><a class="nav-link" href="/php/bienvenidosantamarta.php">¡Bienvenidos a Santa Marta!</a></li>
-            <li><a class="nav-link" href="#apartamentos">Apartamento</a></li>
-            <li><a class="nav-link" href="#ubicacion">Ubicación</a></li>
-            <li><a class="nav-link" href="/php/gastronomia.php">Guía Gastronómica</a></li>
+            <li><a class="nav-link" href="/php/bienvenidosantamarta.php" data-i18n="nav_welcome"><?= t('nav_welcome') ?></a></li>
+            <li><a class="nav-link" href="#apartamentos" data-i18n="nav_apartment"><?= t('nav_apartment') ?></a></li>
+            <li><a class="nav-link" href="#ubicacion" data-i18n="nav_location"><?= t('nav_location') ?></a></li>
+            <li><a class="nav-link" href="/php/gastronomia.php" data-i18n="nav_food"><?= t('nav_food') ?></a></li>
         </ul>
 
         <div class="flex items-center gap-4 border-l border-white/20 pl-6">
             <div class="relative">
-                <button id="langBtn" onclick="toggleLang(event)" class="flex items-center gap-2 text-white text-[11px] font-bold uppercase tracking-widest h-9 px-3 rounded-lg hover:bg-white/10 transition-colors">
-                    <img class="w-4 h-4 rounded-full object-cover" src="https://flagcdn.com/w40/co.png" alt="Idioma Español">
-                    <span>ES</span>
-                    <span class="material-symbols-outlined text-sm">expand_more</span>
+                <button id="langBtn" type="button" onclick="toggleLang(event)" aria-haspopup="true" aria-controls="langMenu" class="flex items-center gap-2 text-white text-[11px] font-bold uppercase tracking-widest h-9 px-3 rounded-lg hover:bg-white/10 transition-colors">
+                    <img class="w-4 h-4 rounded-full object-cover" src="https://flagcdn.com/w40/<?= $flagCdn[$curLang] ?>.png" width="16" height="16" alt="<?= t('lang_label') ?>: <?= strtoupper($curLang) ?>" data-lang-flag>
+                    <span data-lang-code><?= strtoupper($curLang) ?></span>
+                    <span class="material-symbols-outlined text-sm" aria-hidden="true">expand_more</span>
                 </button>
                 <ul id="langMenu" class="lang-dropdown absolute top-full right-0 mt-1 w-40 bg-slate-900 border border-white/10 rounded-xl py-2 shadow-2xl">
-                    <li>
-                        <a href="index.php" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-blue-600 transition-colors">
-                            <!-- Bandera Colombia -->
-                            <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 900 600">
-                                <rect width="900" height="300" fill="#FCD116" />
-                                <rect width="900" height="150" y="300" fill="#003893" />
-                                <rect width="900" height="150" y="450" fill="#CE1126" />
-                            </svg>
-                            <span>ESPAÑOL</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="/lang/en/index.php" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-blue-600 transition-colors">
-                            <!-- Bandera EE.UU. / Inglés -->
-                            <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 741 390">
-                                <rect width="741" height="390" fill="#b22234" />
-                                <path d="M0 30h741M0 90h741M0 150h741M0 210h741M0 270h741M0 330h741" stroke="#fff" stroke-width="30" />
-                                <rect width="296.4" height="210" fill="#3c3b6e" />
-                            </svg>
-                            <span>ENGLISH</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="/lang/fran/index.php" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-blue-600 transition-colors">
-                            <!-- Bandera Francia -->
-                            <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 3 2">
-                                <rect width="1" height="2" fill="#002395" />
-                                <rect width="1" height="2" x="1" fill="#fff" />
-                                <rect width="1" height="2" x="2" fill="#ed2939" />
-                            </svg>
-                            <span>FRANÇAIS</span>
-                        </a>
-                    </li>
-                    
-                    <li>
-                        <!-- Bandera Italia 
-                        <a href="#" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-blue-600 transition-colors">
-                            
-                            <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 3 2">
-                                <rect width="1" height="2" fill="#009246" />
-                                <rect width="1" height="2" x="1" fill="#fff" />
-                                <rect width="1" height="2" x="2" fill="#ce2b37" />
-                            </svg>
-                            <span>ITALIANO</span>
-                        </a>
-                        -->
-                    </li>
-                    
-                    <li>
-                        <!--
-                        <a href="#" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
-                            <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="240" height="400" fill="#006600" />
-                                <rect x="240" width="360" height="400" fill="#FF0000" />
-                                <circle cx="240" cy="200" r="80" fill="#FFCC00" />
-                                <circle cx="240" cy="200" r="65" fill="none" stroke="#000000" stroke-width="6" />
-                                <path d="M 215,160 L 265,160 L 265,215 A 25,25 0 0,1 215,215 Z" fill="#DA291C" stroke="#FFFFFF" stroke-width="4" />
-                                <path d="M 225,170 L 255,170 L 255,205 A 15,15 0 0,1 225,205 Z" fill="#FFFFFF" />       
-                                <path d="M 235,182 L 245,182 L 245,195 A 5,5 0 0,1 235,195 Z" fill="#003893" />
-                            </svg>
-                            <span>PORTUGUÊS</span>
-                            -->
-                        </a>
-                    </li>
+                    <?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+                        <li>
+                            <a href="<?= $langHref($code) ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $curLang ? 'true' : 'false' ?>" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-blue-600 transition-colors">
+                                <?= $flagSvgs[$code] ?>
+                                <span><?= mb_strtoupper($label) ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
                 </ul>
             </div>
         </div>
     </nav>
 
-    <button onclick="toggleMobileMenu(true)" class="md:hidden text-white p-6" aria-label="Abrir menú">
-        <span class="material-symbols-outlined text-3xl">menu</span>
+    <button type="button" onclick="toggleMobileMenu(true)" class="md:hidden text-white p-6" data-i18n-aria="menu_open" aria-label="<?= t('menu_open') ?>">
+        <span class="material-symbols-outlined text-3xl" aria-hidden="true">menu</span>
     </button>
 </header>
 
@@ -361,95 +321,33 @@
     <div class="flex justify-between items-center p-6 border-b border-white/10">
         <div class="relative">
             <!-- Botón del selector de idioma móvil -->
-            <button onclick="toggleLangMobile(event)" id="langBtnMobile" class="flex items-center gap-2 text-white text-[11px] font-bold">
-                <!-- Bandera Colombia en el botón -->
-                <svg class="w-4 h-4 rounded-full object-cover flex-shrink-0" viewBox="0 0 900 600">
-                    <rect width="900" height="300" fill="#FCD116" />
-                    <rect width="900" height="150" y="300" fill="#003893" />
-                    <rect width="900" height="150" y="450" fill="#CE1126" />
-                </svg>
-                ES
+            <button type="button" onclick="toggleLangMobile(event)" id="langBtnMobile" aria-haspopup="true" aria-controls="langMenuMobile" class="flex items-center gap-2 text-white text-[11px] font-bold">
+                <img class="w-4 h-4 rounded-full object-cover flex-shrink-0" src="https://flagcdn.com/w40/<?= $flagCdn[$curLang] ?>.png" width="16" height="16" alt="<?= t('lang_label') ?>: <?= strtoupper($curLang) ?>" loading="lazy" data-lang-flag>
+                <span data-lang-code><?= strtoupper($curLang) ?></span>
             </button>
 
-            <!-- Menú desplegable móvil con los 5 idiomas y banderas SVG -->
+            <!-- Menú desplegable móvil con los 5 idiomas -->
             <ul id="langMenuMobile" class="lang-dropdown absolute left-0 mt-2 w-40 bg-slate-900 border border-white/10 rounded-xl py-2 shadow-2xl">
-                <li>
-                    <a href="index.php" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
-                        <!-- Bandera Colombia -->
-                        <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 900 600">
-                            <rect width="900" height="300" fill="#FCD116" />
-                            <rect width="900" height="150" y="300" fill="#003893" />
-                            <rect width="900" height="150" y="450" fill="#CE1126" />
-                        </svg>
-                        <span>ESPAÑOL</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/lang/en/index.php" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
-                        <!-- Bandera EE.UU. -->
-                        <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 741 390">
-                            <rect width="741" height="390" fill="#b22234" />
-                            <path d="M0 30h741M0 90h741M0 150h741M0 210h741M0 270h741M0 330h741" stroke="#fff" stroke-width="30" />
-                            <rect width="296.4" height="210" fill="#3c3b6e" />
-                        </svg>
-                        <span>ENGLISH</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/lang/fr/index.php" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
-                        <!-- Bandera Francia -->
-                        <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 3 2">
-                            <rect width="1" height="2" fill="#002395" />
-                            <rect width="1" height="2" x="1" fill="#fff" />
-                            <rect width="1" height="2" x="2" fill="#ed2939" />
-                        </svg>
-                        <span>FRANÇAIS</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/lang/it/index.php" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
-                        <!-- Bandera Italia -->
-                        <svg class="w-5 h-3.5 rounded-sm flex-shrink-0" viewBox="0 0 3 2">
-                            <rect width="1" height="2" fill="#009246" />
-                            <rect width="1" height="2" x="1" fill="#fff" />
-                            <rect width="1" height="2" x="2" fill="#ce2b37" />
-                        </svg>
-                        <span>ITALIANO</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/lang/pt/index.php" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
-                        <!-- Bandera Portugal (Verde, Rojo y Esfera Armilar con Escudo) -->
-                        <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Fondo Verde (2/5 partes) -->
-                            <rect width="240" height="400" fill="#006600" />
-                            <!-- Fondo Rojo (3/5 partes) -->
-                            <rect x="240" width="360" height="400" fill="#FF0000" />
-                            <!-- Esfera Armilar (Círculo Dorado) -->
-                            <circle cx="240" cy="200" r="80" fill="#FFCC00" />
-                            <circle cx="240" cy="200" r="65" fill="none" stroke="#000000" stroke-width="6" />
-                            <!-- Escudo Exterior (Rojo) -->
-                            <path d="M 215,160 L 265,160 L 265,215 A 25,25 0 0,1 215,215 Z" fill="#DA291C" stroke="#FFFFFF" stroke-width="4" />
-                            <!-- Escudo Interior (Blanco) -->
-                            <path d="M 225,170 L 255,170 L 255,205 A 15,15 0 0,1 225,205 Z" fill="#FFFFFF" />
-                            <!-- Quina central (Azul) -->
-                            <path d="M 235,182 L 245,182 L 245,195 A 5,5 0 0,1 235,195 Z" fill="#003893" />
-                        </svg>
-                        <span>PORTUGUÊS</span>
-                    </a>
-                </li>
+                <?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+                    <li>
+                        <a href="<?= $langHref($code) ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $curLang ? 'true' : 'false' ?>" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
+                            <?= $flagSvgs[$code] ?>
+                            <span><?= mb_strtoupper($label) ?></span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
             </ul>
         </div>
-        <button onclick="toggleMobileMenu(false)" class="text-white">
-            <span class="material-symbols-outlined text-4xl">close</span>
+        <button type="button" onclick="toggleMobileMenu(false)" class="text-white" data-i18n-aria="menu_close" aria-label="<?= t('menu_close') ?>">
+            <span class="material-symbols-outlined text-4xl" aria-hidden="true">close</span>
         </button>
     </div>
     <nav class="flex flex-col items-center justify-center flex-grow gap-8 text-center">
-        <a href="/php/bienvenidosantamarta.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest">¡Bienvenidos a Santa Marta!</a>
-        <a href="#apartamentos" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest">Apartamento</a>
-        <a href="#ubicacion" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest">Ubicación</a>
-        <a href="/php/gastronomia.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest">Guía Gastronómica</a>
-        <a href="/auth/login.php" class="mt-4 px-12 py-4 bg-blue-600 text-white rounded-full font-black uppercase tracking-widest">Inicio Sesión</a>
+        <a href="/php/bienvenidosantamarta.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_welcome"><?= t('nav_welcome') ?></a>
+        <a href="#apartamentos" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_apartment"><?= t('nav_apartment') ?></a>
+        <a href="#ubicacion" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_location"><?= t('nav_location') ?></a>
+        <a href="/php/gastronomia.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_food"><?= t('nav_food') ?></a>
+        <a href="/auth/login.php" class="mt-4 px-12 py-4 bg-blue-600 text-white rounded-full font-black uppercase tracking-widest" data-i18n="nav_login"><?= t('nav_login') ?></a>
     </nav>
 </div>
 
@@ -457,68 +355,68 @@
     <section class="relative w-full min-h-screen flex items-center justify-center overflow-hidden">
         <div class="absolute inset-0 z-0">
             <div class="absolute inset-0 bg-black/20 z-10"></div>
-            <video class="w-full h-full object-cover" autoplay muted loop playsinline>
-                <source src="/public/video/santamarta-video-tayrona.mp4" type="video/mp4">
-            </video>
+            <!--
+                El video (18 MB) ya no bloquea la carga: primero se ve el póster (75 KB)
+                y el video empieza a descargarse cuando la página terminó de cargar.
+            -->
+            <video id="hero-video" class="w-full h-full object-cover" muted loop playsinline preload="none"
+                poster="/public/img/hero-poster.webp"
+                data-src="/public/video/santamarta-video-tayrona.mp4"
+                data-i18n-aria="video_label" aria-label="<?= t('video_label') ?>"></video>
         </div>
 
         <div class="relative z-20 w-full max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center pt-24 pb-12">
             <div class="text-left">
-                <h2 class="hero-title font-black text-white drop-shadow-xl text-3xl md:text-5xl">
-                    Vive&nbsp;&nbsp;y&nbsp;&nbsp;<span class="text-amber-400">Disfruta</span> la experiencia en<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">
-                        Santa Marta frente al mar
-                    </span>
-                </h2>
-                <p class="text-white text-sm md:text-base mt-6 max-w-sm leading-relaxed drop-shadow-lg">
-                    Exclusividad y Confort en los Mejores Apartamentos de la Costa Caribeña Colombiana.
+                <h1 class="hero-title font-black text-white drop-shadow-xl text-3xl md:text-5xl" data-i18n-html="hero_title_html"><?= t_html('hero_title_html') ?></h1>
+                <p class="text-white text-sm md:text-base mt-6 max-w-sm leading-relaxed drop-shadow-lg" data-i18n="hero_sub">
+                    <?= t('hero_sub') ?>
                 </p>
             </div>
 
             <div class="flex flex-col items-end gap-6">
                 <div class="glass-booking w-full max-w-md p-8 rounded-3xl shadow-2xl">
-                    <h3 class="text-white text-lg font-bold mb-6 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-blue-400">event_available</span>
-                        Reserva tu estancia
-                    </h3>
+                    <h2 class="text-white text-lg font-bold mb-6 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-blue-400" aria-hidden="true">event_available</span>
+                        <span data-i18n="book_title"><?= t('book_title') ?></span>
+                    </h2>
                     <form id="reservaForm" class="space-y-4">
                         <div class="space-y-1">
-                            <label for="full-name" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1">Nombre Completo</label>
-                            <input id="full-name" type="text" placeholder="Tu nombre" class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
+                            <label for="full-name" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_name"><?= t('f_name') ?></label>
+                            <input id="full-name" type="text" autocomplete="name" placeholder="<?= t('f_name_ph') ?>" data-i18n-ph="f_name_ph" class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="space-y-1">
-                                <label for="whatsapp" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1">WhatsApp</label>
-                                <input id="whatsapp" type="tel" placeholder="+57..." class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
+                                <label for="whatsapp" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_whatsapp"><?= t('f_whatsapp') ?></label>
+                                <input id="whatsapp" type="tel" autocomplete="tel" placeholder="+57..." class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
                             </div>
                             <div class="space-y-1">
-                                <label for="email" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1">Correo</label>
-                                <input id="email" type="email" placeholder="tu@email.com" class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
+                                <label for="email" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_email"><?= t('f_email') ?></label>
+                                <input id="email" type="email" autocomplete="email" placeholder="<?= t('f_email_ph') ?>" data-i18n-ph="f_email_ph" class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
                             </div>
                         </div>
                         <div class="space-y-1">
-                            <label for="accommodation" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1">Alojamiento</label>
+                            <label for="accommodation" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_accom"><?= t('f_accom') ?></label>
                             <select id="accommodation" name="accommodation" class="glass-input w-full rounded-xl px-4 py-3 text-sm bg-slate-800">
-                                <option value="Reserva del Mar 1 - Torre 4 - Apartamento 1730">Apartamentos 1730 - Torre 4 - Reserva del Mar 1</option>
+                                <option value="Reserva del Mar 1 - Torre 4 - Apartamento 1730" data-i18n="f_accom_opt"><?= t('f_accom_opt') ?></option>
                             </select>
                         </div>
                         <div class="space-y-1">
-                            <label for="date-range" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1">Llegada | Salida</label>
+                            <label for="date-range" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_dates"><?= t('f_dates') ?></label>
                             <div class="relative">
-                                <input id="date-range" type="text" placeholder="Selecciona las fechas" class="glass-input w-full rounded-xl px-4 py-3 text-sm cursor-pointer" readonly required>
-                                <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none">calendar_month</span>
+                                <input id="date-range" type="text" placeholder="<?= t('f_dates_ph') ?>" data-i18n-ph="f_dates_ph" class="glass-input w-full rounded-xl px-4 py-3 text-sm cursor-pointer" readonly required>
+                                <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" aria-hidden="true">calendar_month</span>
                             </div>
                         </div>
-                        <button type="submit" class="w-full h-14 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-widest text-[11px] rounded-xl transition-all shadow-xl shadow-blue-600/30 mt-4">
-                            Enviar a WhatsApp
+                        <button type="submit" class="w-full h-14 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-widest text-[11px] rounded-xl transition-all shadow-xl shadow-blue-600/30 mt-4" data-i18n="f_submit">
+                            <?= t('f_submit') ?>
                         </button>
                     </form>
                 </div>
 
                 <div class="w-full max-w-md">
                     <a href="/auth/login.php" class="btn-login-premium w-full h-12 rounded-2xl flex items-center justify-center gap-3 text-white/80 hover:text-white group">
-                        <span class="material-symbols-outlined text-blue-400 group-hover:rotate-12 transition-transform">person</span>
-                        <span class="text-[10px] font-black uppercase tracking-[0.2em]">Inicio Sesión</span>
+                        <span class="material-symbols-outlined text-blue-400 group-hover:rotate-12 transition-transform" aria-hidden="true">person</span>
+                        <span class="text-[10px] font-black uppercase tracking-[0.2em]" data-i18n="nav_login"><?= t('nav_login') ?></span>
                     </a>
                 </div>
             </div>
@@ -526,43 +424,103 @@
     </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="https://npmcdn.com/flatpickr/dist/l10n/es.js"></script>
+<!-- Calendario de fechas (diferido: no bloquea la página) -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+<?php if ($curLang !== 'en'): ?>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/<?= $curLang ?>.js" defer></script>
+<?php endif; ?>
 
 <script>
-    flatpickr("#date-range", {
-        mode: "range",
-        minDate: "today",
-        dateFormat: "Y-m-d",
-        locale: "es",
-        showMonths: window.innerWidth > 900 ? 2 : 1,
-        animate: true,
-        disableMobile: "true",
-        onReady: function(selectedDates, dateStr, instance) {
-            const header = document.createElement('div');
-            header.className = 'cal-instruction pulse-slow';
-            header.id = 'cal-status-text';
-            header.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:8px;">person_pin_circle</span> Elige tu llegada';
-            instance.calendarContainer.prepend(header);
-        },
-        onChange: function(selectedDates, dateStr, instance) {
-            const statusText = document.getElementById('cal-status-text');
-            if (selectedDates.length === 1) {
-                statusText.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:8px;">person_pin_circle</span> Elige tu salida';
-                statusText.style.color = "#60a5fa";
-            } else if (selectedDates.length === 2) {
-                statusText.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:8px;">check_circle</span> ¡Todo listo!';
-                statusText.style.color = "#4ade80";
-                statusText.classList.remove('pulse-slow');
-            } else {
-                statusText.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:8px;">person_pin_circle</span> Elige tu llegada';
-                statusText.style.color = "#fbbf24";
-                statusText.classList.add('pulse-slow');
+    // ---------- Video de portada: se descarga cuando la página ya cargó ----------
+    (function() {
+        const video = document.getElementById('hero-video');
+        if (!video) return;
+        const saveData = navigator.connection && navigator.connection.saveData;
+        if (saveData) return; // modo ahorro de datos: solo el póster
+        const start = () => {
+            if (!video.dataset.src) return;
+            video.src = video.dataset.src;
+            video.removeAttribute('data-src');
+            video.autoplay = true;
+            const p = video.play();
+            if (p && p.catch) p.catch(() => {});
+        };
+        if (document.readyState === 'complete') start();
+        else window.addEventListener('load', start, { once: true });
+    })();
+
+    // ---------- Calendario (flatpickr) traducido ----------
+    let datePicker = null;
+
+    function calStatus(key, icon, color, pulse) {
+        const el = document.getElementById('cal-status-text');
+        if (!el) return;
+        el.dataset.state = key;
+        el.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:8px;">' + icon + '</span> ' + I18N.t(key);
+        el.style.color = color;
+        el.classList.toggle('pulse-slow', pulse);
+    }
+
+    function refreshCalStatus(instance) {
+        const n = instance.selectedDates.length;
+        if (n === 1) calStatus('cal_departure', 'person_pin_circle', '#60a5fa', true);
+        else if (n === 2) calStatus('cal_ready', 'check_circle', '#4ade80', false);
+        else calStatus('cal_arrival', 'person_pin_circle', '#fbbf24', true);
+    }
+
+    function flatpickrLocale(lang) {
+        if (lang === 'en') return 'default';
+        return (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns[lang]) ? lang : 'default';
+    }
+
+    function initDatePicker() {
+        if (typeof flatpickr === 'undefined') return;
+        const previous = datePicker ? datePicker.selectedDates.slice() : [];
+        if (datePicker) datePicker.destroy();
+
+        datePicker = flatpickr("#date-range", {
+            mode: "range",
+            minDate: "today",
+            dateFormat: "Y-m-d",
+            locale: flatpickrLocale(I18N.lang),
+            showMonths: window.innerWidth > 900 ? 2 : 1,
+            animate: true,
+            disableMobile: "true",
+            defaultDate: previous,
+            onReady: function(selectedDates, dateStr, instance) {
+                const header = document.createElement('div');
+                header.className = 'cal-instruction pulse-slow';
+                header.id = 'cal-status-text';
+                instance.calendarContainer.prepend(header);
+                refreshCalStatus(instance);
+            },
+            onChange: function(selectedDates, dateStr, instance) {
+                refreshCalStatus(instance);
             }
+        });
+    }
+
+    // Carga el archivo de idioma de flatpickr solo cuando se necesita
+    function loadFlatpickrLocale(lang) {
+        if (lang === 'en' || (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns[lang])) {
+            return Promise.resolve();
         }
+        return new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/' + lang + '.js';
+            s.onload = s.onerror = resolve;
+            document.head.appendChild(s);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initDatePicker();
+        I18N.onChange(function(lang) {
+            loadFlatpickrLocale(lang).then(initDatePicker);
+        });
     });
 
-    // Language & Menu Toggles
+    // ---------- Menús ----------
     function toggleLang(event) {
         event.stopPropagation();
         document.getElementById('langMenu').classList.toggle('active');
@@ -586,15 +544,29 @@
         else menu.classList.remove('active');
     }
 
+    // ---------- Envío a WhatsApp ----------
+    // El mensaje va en español para el anfitrión, indicando el idioma del huésped.
     document.getElementById('reservaForm').addEventListener('submit', function(e) {
         e.preventDefault();
-        const nombre = document.getElementById('full-name').value;
-        const tel = document.getElementById('whatsapp').value;
-        const email = document.getElementById('email').value;
+        const nombre = document.getElementById('full-name').value.trim();
+        const tel = document.getElementById('whatsapp').value.trim();
+        const email = document.getElementById('email').value.trim();
         const alojamiento = document.getElementById('accommodation').value;
         const fechas = document.getElementById('date-range').value;
+        const idiomas = { es: 'Español', en: 'English', fr: 'Français', it: 'Italiano', pt: 'Português' };
         const telefonoVentas = "573183813381";
-        const mensaje = `*Nueva Solicitud de Reserva*%0A---------------------------------%0A*Nombre:* ${nombre}%0A*WhatsApp:* ${tel}%0A*Correo:* ${email}%0A*Alojamiento:* ${alojamiento}%0A*Fechas:* ${fechas}%0A---------------------------------%0A¡Hola! Me gustaría confirmar disponibilidad.`;
-        window.open(`https://wa.me/${telefonoVentas}?text=${mensaje}`, '_blank');
+        const mensaje = [
+            '*Nueva Solicitud de Reserva*',
+            '---------------------------------',
+            '*Nombre:* ' + nombre,
+            '*WhatsApp:* ' + tel,
+            '*Correo:* ' + email,
+            '*Alojamiento:* ' + alojamiento,
+            '*Fechas:* ' + fechas,
+            '*Idioma del huésped:* ' + (idiomas[I18N.lang] || I18N.lang),
+            '---------------------------------',
+            '¡Hola! Me gustaría confirmar disponibilidad.'
+        ].join('\n');
+        window.open('https://wa.me/' + telefonoVentas + '?text=' + encodeURIComponent(mensaje), '_blank', 'noopener');
     });
 </script>

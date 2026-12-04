@@ -6,6 +6,13 @@
     # Ejemplo: /apartamento/apartamento-beachfront-santa-marta -> /php/reserva-apartamento/apartamento.php?slug=apartamento-beachfront-santa-marta
     RewriteRule ^apartamento/([a-zA-Z0-9-]+)$ php/reserva-apartamento/apartamento.php?slug=$1 [L,QSA]
 
+    # Idiomas: ya no hay un index por idioma. Las URLs antiguas redirigen (301)
+    # al index único con ?lang=xx, así Google pasa su posicionamiento a la nueva URL.
+    RewriteRule ^lang/(en)/(index\.php)?$ /?lang=en [R=301,L]
+    RewriteRule ^lang/(fr|fran)/(index\.php)?$ /?lang=fr [R=301,L]
+    RewriteRule ^lang/(it|ita)/(index\.php)?$ /?lang=it [R=301,L]
+    RewriteRule ^lang/(pt|port)/(index\.php)?$ /?lang=pt [R=301,L]
+
     # Redirigir todo lo que no exista físicamente a index.php
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

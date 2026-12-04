@@ -1,35 +1,99 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <!-- Página Principal -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+
+    <!-- Página principal: una sola página, una URL por idioma (hreflang) -->
     <url>
         <loc>https://santamartabeachfront.com/</loc>
-        <lastmod>2026-01-21</lastmod>
-        <changefreq>daily</changefreq>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>weekly</changefreq>
         <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="es" href="https://santamartabeachfront.com/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://santamartabeachfront.com/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://santamartabeachfront.com/?lang=fr"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://santamartabeachfront.com/?lang=it"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://santamartabeachfront.com/?lang=pt"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://santamartabeachfront.com/"/>
     </url>
     <url>
-        <loc>https://santamartabeachfront.com</loc>
-        <lastmod>2026-01-21</lastmod>
-        <changefreq>daily</changefreq>
-        <priority>1.0</priority>
+        <loc>https://santamartabeachfront.com/?lang=en</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="es" href="https://santamartabeachfront.com/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://santamartabeachfront.com/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://santamartabeachfront.com/?lang=fr"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://santamartabeachfront.com/?lang=it"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://santamartabeachfront.com/?lang=pt"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://santamartabeachfront.com/"/>
+    </url>
+    <url>
+        <loc>https://santamartabeachfront.com/?lang=fr</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="es" href="https://santamartabeachfront.com/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://santamartabeachfront.com/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://santamartabeachfront.com/?lang=fr"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://santamartabeachfront.com/?lang=it"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://santamartabeachfront.com/?lang=pt"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://santamartabeachfront.com/"/>
+    </url>
+    <url>
+        <loc>https://santamartabeachfront.com/?lang=it</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="es" href="https://santamartabeachfront.com/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://santamartabeachfront.com/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://santamartabeachfront.com/?lang=fr"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://santamartabeachfront.com/?lang=it"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://santamartabeachfront.com/?lang=pt"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://santamartabeachfront.com/"/>
+    </url>
+    <url>
+        <loc>https://santamartabeachfront.com/?lang=pt</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="es" href="https://santamartabeachfront.com/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://santamartabeachfront.com/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://santamartabeachfront.com/?lang=fr"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://santamartabeachfront.com/?lang=it"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://santamartabeachfront.com/?lang=pt"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://santamartabeachfront.com/"/>
     </url>
 
-    <!-- Autenticación (Opcional, si quieres que se indexen) -->
+    <!-- Páginas informativas -->
+    <url>
+        <loc>https://santamartabeachfront.com/php/bienvenidosantamarta.php</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://santamartabeachfront.com/php/gastronomia.php</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <!-- Autenticación -->
     <url>
         <loc>https://santamartabeachfront.com/auth/login.php</loc>
         <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
+        <priority>0.5</priority>
     </url>
     <url>
         <loc>https://santamartabeachfront.com/auth/registro.php</loc>
         <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
+        <priority>0.5</priority>
     </url>
 
     <!-- Políticas -->
     <url>
         <loc>https://santamartabeachfront.com/php/politica-terminos/politica-privacidad.php</loc>
         <changefreq>yearly</changefreq>
-        <priority>0.5</priority>
+        <priority>0.3</priority>
     </url>
 </urlset>

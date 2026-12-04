@@ -206,24 +206,16 @@ function renderCalendars() {
     1,
   );
 
-  const months = [
-    "Enero",
-    "Febrero",
-    "Marzo",
-    "Abril",
-    "Mayo",
-    "Junio",
-    "Julio",
-    "Agosto",
-    "Septiembre",
-    "Octubre",
-    "Noviembre",
-    "Diciembre",
-  ];
+  // Nombres de los meses en el idioma actual (Intl, sin listas fijas)
+  const lang = window.I18N ? window.I18N.lang : document.documentElement.lang || "es";
+  const fmtMonth = (d) => {
+    const name = new Intl.DateTimeFormat(lang, { month: "long" }).format(d);
+    return name.charAt(0).toUpperCase() + name.slice(1) + " " + d.getFullYear();
+  };
 
   // Actualizar Títulos
-  month1Name.innerText = `${months[date1.getMonth()]} ${date1.getFullYear()}`;
-  month2Name.innerText = `${months[date2.getMonth()]} ${date2.getFullYear()}`;
+  month1Name.innerText = fmtMonth(date1);
+  month2Name.innerText = fmtMonth(date2);
 
   // Renderizar cada mes
   renderMonth(date1, gridMonth1);
@@ -231,7 +223,15 @@ function renderCalendars() {
 }
 
 function renderMonth(date, container) {
-  const daysOfWeek = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+  // Días de la semana (lunes a domingo) en el idioma actual
+  const lang = window.I18N ? window.I18N.lang : document.documentElement.lang || "es";
+  const fmtDay = new Intl.DateTimeFormat(lang, { weekday: "short" });
+  const daysOfWeek = [];
+  for (let d = 0; d < 7; d++) {
+    // 2024-01-01 fue lunes
+    const label = fmtDay.format(new Date(2024, 0, 1 + d)).replace(".", "");
+    daysOfWeek.push(label.charAt(0).toUpperCase() + label.slice(1, 2));
+  }
 
   // Crear encabezados de días
   daysOfWeek.forEach((day) => {
@@ -291,15 +291,28 @@ function nextMonth() {
   renderCalendars();
 }
 
-// Inicializar al cargar la página
-document.addEventListener("DOMContentLoaded", renderCalendars);
+// Botones del calendario (index.php llama a changeMonth(-1) / changeMonth(1))
+function changeMonth(step) {
+  currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + step, 1);
+  renderCalendars();
+}
+window.changeMonth = changeMonth;
+
+// Inicializar al cargar la página y volver a pintar al cambiar de idioma
+document.addEventListener("DOMContentLoaded", () => {
+  if (!document.getElementById("grid-month1")) return;
+  renderCalendars();
+  if (window.I18N) window.I18N.onChange(renderCalendars);
+});
 
 //-----------------------
 
 // año actual en el footer
 
 const yearElement = document.getElementById("current-year");
-const currentYear = new Date().getFullYear();
-yearElement.textContent = currentYear;
-yearElement.setAttribute("datetime", currentYear);
+if (yearElement) {
+  const currentYear = new Date().getFullYear();
+  yearElement.textContent = currentYear;
+  yearElement.setAttribute("datetime", currentYear);
+}
 //-----------------------

@@ -28,4 +28,4 @@ Allow: /auth/login.php
 Allow: /auth/registro.php
 
 # Mapa del sitio
-Sitemap: http://localhost/sitemap.xml
+Sitemap: https://santamartabeachfront.com/sitemap.xml
