@@ -1,269 +1,532 @@
-<!DOCTYPE html>
-<html class="dark" lang="es">
+<?php
+declare(strict_types=1);
 
+/*
+ * Política de Privacidad y Términos – Santamartabeachfront (PHP 8.5).
+ *
+ * - Se pinta en el servidor en el idioma de la visita (es, en, fr, it, pt):
+ *   ?lang=xx → cookie "lang" → español. Cada idioma tiene su URL (bueno para SEO).
+ * - Los textos están en ./lang/{idioma}.php; solo se carga el idioma pedido.
+ * - Sin Tailwind por CDN ni fuentes de iconos: CSS propio en línea e iconos SVG,
+ *   así la página pesa poco y se pinta al instante.
+ */
+
+require __DIR__ . '/../../include/i18n.php';
+
+const LEGAL_EMAIL = '17clouds@gmail.com';
+const LEGAL_PATH  = '/php/politica-terminos/politica-privacidad.php';
+
+/** Bandera de cada idioma (igual que js/i18n.js). */
+const LEGAL_FLAGS = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'];
+
+function flag(string $lang, int $size = 24, bool $lazy = true): string
+{
+    $cc = LEGAL_FLAGS[$lang] ?? 'co';
+    return '<img class="flag" src="https://flagcdn.com/w40/' . $cc . '.png" srcset="https://flagcdn.com/w80/' . $cc . '.png 2x" width="' . $size . '" height="' . $size . '" alt="" decoding="async"' . ($lazy ? ' loading="lazy"' : '') . '>';
+}
+
+$lang = i18n_detect();
+i18n_lang($lang);
+
+// Recordar la elección para el resto del sitio (mismo formato que js/i18n.js)
+if (isset($_GET['lang']) && ($_COOKIE['lang'] ?? '') !== $lang) {
+    setcookie('lang', $lang, [
+        'expires'  => time() + 31_536_000,
+        'path'     => '/',
+        'samesite' => 'Lax',
+    ]);
+}
+
+/** @var array<string, mixed> $L */
+$L = require __DIR__ . "/lang/{$lang}.php";
+
+$e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+/** Texto escapado; {email} se convierte en enlace. */
+$txt = static fn(string $s): string => str_replace(
+    '{email}',
+    '<a href="mailto:' . LEGAL_EMAIL . '">' . LEGAL_EMAIL . '</a>',
+    $e($s),
+);
+
+$url = static fn(string $l): string => SITE_URL . LEGAL_PATH . ($l === I18N_DEFAULT ? '' : '?lang=' . $l);
+
+/** Iconos SVG en línea (trazo). */
+function icon(string $name, string $class = 'ico'): string
+{
+    $paths = [
+        'info'     => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+        'badge'    => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>',
+        'database' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
+        'target'   => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        'shield'   => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+        'lock'     => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        'cookie'   => '<path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5h.01M16 15.5h.01M12 12h.01M11 17h.01M7 14h.01"/>',
+        'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        'refund'   => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+        'key'      => '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+        'user'     => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        'child'    => '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+        'alert'    => '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/>',
+        'gavel'    => '<path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10"/><path d="m16 16 6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/>',
+        'scale'    => '<path d="M12 3v18M7 21h10M3 7h18"/><path d="m6 7-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
+        'mail'     => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+        'print'    => '<path d="M6 9V2h12v7"/><rect x="6" y="14" width="12" height="8"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>',
+        'home'     => '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+        'globe'    => '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',
+        'chevron'  => '<path d="m6 9 6 6 6-6"/>',
+        'up'       => '<path d="m18 15-6-6-6 6"/>',
+        'clock'    => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        'check'    => '<path d="M20 6 9 17l-5-5"/>',
+        'menu'     => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        'close'    => '<path d="M18 6 6 18M6 6l12 12"/>',
+        'list'     => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    ];
+    return '<svg class="' . $class . '" viewBox="0 0 24 24" aria-hidden="true">' . ($paths[$name] ?? $paths['info']) . '</svg>';
+}
+
+/** Pinta un bloque de contenido. */
+$block = static function (array $b) use ($e, $txt): string {
+    return match ($b['type']) {
+        'p'     => '<p>' . $txt($b['text']) . '</p>',
+        'note'  => '<p class="note">' . icon('info') . '<span>' . $txt($b['text']) . '</span></p>',
+        'ul'    => '<ul class="checks">' . implode('', array_map(
+            static fn(string $i): string => '<li>' . icon('check') . '<span>' . $txt($i) . '</span></li>',
+            $b['items'],
+        )) . '</ul>',
+        'cards' => '<div class="cards">' . implode('', array_map(
+            static fn(array $c): string => '<div class="card"><p class="card-t">' . $e($c[0]) . '</p><p>' . $txt($c[1]) . '</p></div>',
+            $b['items'],
+        )) . '</div>',
+        'table' => '<div class="table-wrap"><table><thead><tr><th scope="col">' . $e($b['head'][0]) . '</th><th scope="col">'
+            . $e($b['head'][1]) . '</th></tr></thead><tbody>' . implode('', array_map(
+                static fn(array $r): string => '<tr><td>' . $e($r[0]) . '</td><td><span class="pill pill-' . $e($r[2]) . '">' . $e($r[1]) . '</span></td></tr>',
+                $b['rows'],
+            )) . '</tbody></table></div>',
+        default => '',
+    };
+};
+
+header('Content-Type: text/html; charset=utf-8');
+header('Content-Language: ' . $lang);
+header('Cache-Control: no-cache'); // siempre revalida: los cambios se ven al instante
+header('Vary: Cookie');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
+$n = 0;
+?>
+<!DOCTYPE html>
+<html lang="<?= $e($lang) ?>">
 <head>
-    <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <meta name="description" content="Vive la experiencia frente al mar lo mejores apartamentos en Santamartabeachfront te esperan. Despierta con el sonido de las olas.">
-    <meta name="keywords" content="apartamentos Santa Marta, alquiler de apartamentos en Santa Marta, apartamentos turísticos Santa Marta, apartamentos frente al mar Santa Marta, apartamentos con vista al mar, apartamentos en Rodadero, apartamentos playa Salguero, alojamiento en Santa Marta, hospedaje Santa Marta, hoteles en Santa Marta, apartahoteles Santa Marta, arriendo vacacional Santa Marta, alquiler por días Santa Marta, alquiler por noches Santa Marta, vacaciones en Santa Marta, turismo en Santa Marta, Caribe colombiano, playas de Santa Marta, playa Salguero Santa Marta, Rodadero Santa Marta, apartamentos con piscina, apartamentos familiares Santa Marta, alojamiento económico Santa Marta, alojamiento de lujo Santa Marta, apartamentos amoblados Santa Marta, apartamentos vacacionales Colombia, turismo de playa Colombia, viajar a Santa Marta, donde hospedarse en Santa Marta, mejores apartamentos Santa Marta, reservas del mar, reservas del mar Santa Marta, reservas del mar apartamentos, reservas del mar playa Salguero, apartamento reservas del mar, apartamento turístico Santa Marta, alquiler vacaciones Caribe, apartamentos cerca del mar, apartamentos modernos Santa Marta, apartamentos con aire acondicionado, apartamentos con wifi Santa Marta, apartamentos con parqueadero, apartamentos con balcón, apartamentos con vista panorámica, apartamentos para parejas, apartamentos para familias, apartamentos para grupos, apartamentos pet friendly Santa Marta, alojamiento cerca del aeropuerto Santa Marta, alojamiento cerca del centro histórico, turismo Magdalena, vacaciones en el Magdalena, alojamiento playa privada, apartamentos con seguridad 24 horas, edificio reservas del mar, hospedaje frente al mar Santa Marta, turismo internacional Santa Marta, viajes al Caribe colombiano, playas del Caribe colombiano, apartamentos para descanso, alquiler temporal Santa Marta, apartamentos cerca del Rodadero, apartamentos en primera línea de playa, alquiler de lujo Santa Marta, apartamentos exclusivos Santa Marta, turismo familiar Santa Marta, alojamiento premium Santa Marta, vacaciones inolvidables Santa Marta, reservar apartamento Santa Marta">
-    <meta name="author" content="santamartabeachfront">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $e($L['meta_title']) ?></title>
+    <meta name="description" content="<?= $e($L['meta_desc']) ?>">
+    <meta name="author" content="Santamartabeachfront">
     <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0369a1">
+    <link rel="canonical" href="<?= $e($url($lang)) ?>">
+<?php foreach (I18N_LANGS as $l): ?>
+    <link rel="alternate" hreflang="<?= $l ?>" href="<?= $e($url($l)) ?>">
+<?php endforeach; ?>
+    <link rel="alternate" hreflang="x-default" href="<?= $e($url(I18N_DEFAULT)) ?>">
+
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.santamartabeachfront.com">
-    <meta property="og:title" content="Santamartabeachfront">
-    <meta property="og:description" content="Vive la experiencia frente al mar lo mejores apartamentos en Santamartabeachfront te esperan. Despierta con el sonido de las olas.">
-    <meta property="og:image" content="https://santamartabeachfront.com/public/img/logo-portada.png">
+    <meta property="og:site_name" content="Santamartabeachfront">
+    <meta property="og:locale" content="<?= I18N_LOCALES[$lang] ?>">
+    <meta property="og:url" content="<?= $e($url($lang)) ?>">
+    <meta property="og:title" content="<?= $e($L['meta_title']) ?>">
+    <meta property="og:description" content="<?= $e($L['meta_desc']) ?>">
+    <meta property="og:image" content="<?= SITE_URL ?>/public/img/og-santamartabeachfront.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="santamartabeachfront - Alquiler de Apartamentos">
-    <meta name="twitter:image" content="https://santamartabeachfront.com/public/img/logo-portada.png">
-    <meta name="theme-color" content="#63b5f8ff">
-    <title>santamartabeachfront - Políticas y Términos</title>
-    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+
+    <link rel="icon" href="/public/img/logo-def-Photoroom.png" type="image/png">
+    <link rel="preconnect" href="https://flagcdn.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" media="print" onload="this.media='all'">
+
+    <script>
+        // Si el visitante eligió otro idioma en otra página del sitio, mostrar ese.
+        (function () {
+            var cur = "<?= $lang ?>", langs = <?= json_encode(I18N_LANGS) ?>, saved = null;
+            try { saved = (localStorage.getItem("preferredLang") || "").toLowerCase(); } catch (e) {}
+            if (!/[?&]lang=/.test(location.search) && saved && saved !== cur && langs.indexOf(saved) > -1) {
+                location.replace("?lang=" + saved + location.hash);
+                return;
+            }
+            try { localStorage.setItem("preferredLang", cur); } catch (e) {}
+            document.cookie = "lang=" + cur + "; path=/; max-age=31536000; SameSite=Lax";
+        })();
+    </script>
 
     <style>
+        :root {
+            --bg: #f6f9fc; --surface: #fff; --surface-2: #f1f6fa; --border: #e2eaf1;
+            --text: #0f2233; --muted: #52677a;
+            --primary: #0369a1; --primary-600: #075985; --primary-soft: #e0f2fe;
+            --sand: #f5b841; --hero-1: #062a43; --hero-2: #0a5c8a;
+            --ok: #047857; --ok-bg: #d1fae5; --mid: #a16207; --mid-bg: #fef3c7; --no: #b91c1c; --no-bg: #fee2e2;
+            --radius: 18px; --shadow: 0 1px 2px rgba(15, 34, 51, .04), 0 8px 24px rgba(15, 34, 51, .06);
+            --header-h: 68px;
+            color-scheme: light dark;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #07141f; --surface: #0d1f2e; --surface-2: #11283a; --border: #1d3a50;
+                --text: #e6f0f7; --muted: #9db3c5;
+                --primary: #38bdf8; --primary-600: #7dd3fc; --primary-soft: rgba(56, 189, 248, .12);
+                --ok: #34d399; --ok-bg: rgba(52, 211, 153, .12); --mid: #fbbf24; --mid-bg: rgba(251, 191, 36, .12); --no: #f87171; --no-bg: rgba(248, 113, 113, .12);
+                --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+            }
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); -webkit-text-size-adjust: 100%; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
         body {
-            font-family: "Plus Jakarta Sans", sans-serif;
-            scroll-behavior: smooth;
+            margin: 0; background: var(--bg); color: var(--text);
+            font: 400 16px/1.7 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Barra de desplazamiento azul */
+        html { scrollbar-color: var(--primary) var(--surface-2); }
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: var(--surface-2); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 999px; border: 3px solid var(--surface-2); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-600); }
+        a { color: var(--primary); text-underline-offset: 3px; }
+        a:hover { color: var(--primary-600); }
+        :focus-visible { outline: 3px solid var(--sand); outline-offset: 2px; border-radius: 6px; }
+        .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--surface); padding: 8px 14px; border-radius: 8px; }
+        .skip:focus { left: 8px; }
+
+        /* Barra de progreso */
+        #progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--sand), #38bdf8); z-index: 60; }
+
+        /* Header */
+        .header { position: sticky; top: 0; z-index: 50; height: var(--header-h); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(160%) blur(12px); -webkit-backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid var(--border); }
+        .header .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); min-width: 0; }
+        .brand img { width: 52px; height: 52px; object-fit: contain; }
+        .brand b { font-weight: 800; letter-spacing: -.02em; text-transform: uppercase; font-size: 17px; white-space: nowrap; }
+        .brand b span { color: var(--primary); }
+        .actions { display: flex; align-items: center; gap: 8px; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 999px; font: 600 14px/1 inherit; font-family: inherit; text-decoration: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+        .btn:hover { border-color: var(--primary); color: var(--text); }
+        .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-600); color: #fff; }
+        @media (prefers-color-scheme: dark) { .btn-primary, .btn-primary:hover { color: #062a43; } }
+
+        /* Selector de idioma (sin JS: <details>) */
+        .lang { position: relative; }
+        .lang summary { list-style: none; }
+        .lang summary::-webkit-details-marker { display: none; }
+        .lang[open] summary .chev { transform: rotate(180deg); }
+        .chev { width: 16px; height: 16px; transition: transform .2s; }
+        .lang-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(6, 42, 67, .18); }
+        .lang-menu a, .mnav li a { display: flex; align-items: center; gap: 16px; padding: 11px 16px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 16px; font-weight: 400; transition: background .15s; }
+        .lang-menu a:hover, .mnav li a:hover { background: var(--surface-2); }
+        .lang-menu .lbl { flex: 1; }
+        .flag { flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); background: var(--surface-2); }
+        .foot nav a { display: inline-flex; align-items: center; gap: 6px; }
+
+        /* Hero */
+        .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(1200px 400px at 85% -10%, rgba(56, 189, 248, .35), transparent 60%), linear-gradient(135deg, var(--hero-1), var(--hero-2)); }
+        .hero::after { content: ""; position: absolute; inset: auto 0 -1px 0; height: 48px; background: var(--bg); clip-path: ellipse(75% 100% at 50% 100%); }
+        .hero .wrap { position: relative; z-index: 1; padding-top: 56px; padding-bottom: 88px; }
+        .kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .12); color: var(--sand); font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+        .hero h1 { margin: 16px 0 12px; font-size: clamp(30px, 5vw, 52px); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; max-width: 18ch; }
+        .hero .lead { margin: 0; max-width: 62ch; color: #cfe6f5; font-size: clamp(15px, 1.6vw, 18px); }
+        .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+        .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); font-size: 13px; color: #e6f3fb; background: transparent; font-family: inherit; }
+        button.chip { cursor: pointer; }
+        button.chip:hover { background: rgba(255, 255, 255, .12); }
+        .chip .ico { width: 16px; height: 16px; }
+
+        /* Diseño principal */
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px;padding-top: 8px; padding-bottom: 64px; }
+        @media (min-width: 1024px) { .layout { grid-template-columns: 280px minmax(0, 1fr); gap: 40px; } }
+
+        /* Índice */
+        .toc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+        .toc summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px; font-weight: 800; cursor: pointer; list-style: none; }
+        .toc summary::-webkit-details-marker { display: none; }
+        .toc[open] summary .chev { transform: rotate(180deg); }
+        .toc nav { padding: 0 10px 12px; max-height: 60vh; overflow: auto; }
+        .toc .part { margin: 12px 10px 6px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+        .toc a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 14px; line-height: 1.35; color: var(--text); text-decoration: none; transition: background .15s, color .15s; }
+        .toc a .ico { width: 18px; height: 18px; color: var(--primary); }
+        .toc a:hover { background: var(--surface-2); }
+        .toc a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+        .help { margin: 0 16px 16px; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, var(--primary-soft), transparent); border: 1px solid var(--border); font-size: 14px; }
+        .help b { display: block; color: var(--primary); }
+        .help p { margin: 4px 0 12px; color: var(--muted); }
+        .help .btn { width: 100%; justify-content: center; }
+        @media (min-width: 1024px) {
+            .toc { position: sticky; top: calc(var(--header-h) + 20px); max-height: calc(100vh - var(--header-h) - 40px); display: flex; flex-direction: column; }
+            .toc summary { pointer-events: none; }
+            .toc summary .chev { display: none; }
+            .toc nav { max-height: none; flex: 1; }
         }
 
-        /* Sidebar se mantiene pegado pero debajo del header fijo */
-        .sidebar-sticky {
-            position: sticky;
-            top: 100px;
-            height: fit-content;
+        /* Contenido */
+        .part-title { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: -.02em; }
+        .part-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+        .part + .part { margin-top: 48px; }
+        .sec { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: clamp(20px, 4vw, 36px); margin-bottom: 18px; }
+        .sec h2 { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; font-size: clamp(19px, 2.4vw, 23px); line-height: 1.3; font-weight: 800; letter-spacing: -.01em; }
+        .num { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--primary-soft); color: var(--primary); }
+        .num .ico { width: 20px; height: 20px; }
+        .num-text { color: var(--muted); font-weight: 600; margin-right: 2px; }
+        .sec p { margin: 0 0 14px; color: var(--muted); }
+        .sec p:last-child { margin-bottom: 0; }
+        .checks { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; color: var(--muted); }
+        .checks:last-child { margin-bottom: 0; }
+        .checks li { display: flex; gap: 12px; align-items: flex-start; }
+        .checks .ico { width: 18px; height: 18px; margin-top: 4px; color: var(--ok); stroke-width: 2.5; }
+        .note { display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--primary-soft); border-left: 4px solid var(--primary); color: var(--text) !important; font-size: 15px; }
+        .note .ico { color: var(--primary); margin-top: 3px; }
+        .cards { display: grid; gap: 12px; margin-bottom: 14px; }
+        .cards:last-child { margin-bottom: 0; }
+        @media (min-width: 640px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+        .card { padding: 16px 18px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+        .card p { margin: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+        .card .card-t { color: var(--text); font-weight: 800; margin-bottom: 4px; }
+        .table-wrap { overflow-x: auto; margin: 4px 0 18px; border: 1px solid var(--border); border-radius: 14px; }
+        table { width: 100%; border-collapse: collapse; font-size: 15px; }
+        th { text-align: left; padding: 12px 18px; background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+        td { padding: 14px 18px; border-top: 1px solid var(--border); color: var(--text); }
+        .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+        .pill-ok { color: var(--ok); background: var(--ok-bg); }
+        .pill-mid { color: var(--mid); background: var(--mid-bg); }
+        .pill-no { color: var(--no); background: var(--no-bg); }
+
+        /* Pie */
+        .foot { border-top: 1px solid var(--border); padding: 28px 0; text-align: center; color: var(--muted); font-size: 14px; }
+        .foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-bottom: 10px; }
+        .foot a { color: var(--muted); text-decoration: none; font-weight: 600; }
+        .foot a[aria-current], .foot a:hover { color: var(--primary); }
+        #toTop { position: fixed; right: 18px; bottom: 18px; width: 48px; height: 48px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--primary); color: #fff; box-shadow: 0 10px 24px rgba(3, 105, 161, .35); cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .25s, transform .25s, visibility .25s; z-index: 40; }
+        #toTop.show { opacity: 1; visibility: visible; transform: none; }
+
+        /* Menú hamburguesa (móvil y tablet) */
+        .burger { display: none; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+        .burger .i-close, .burger[aria-expanded="true"] .i-menu { display: none; }
+        .burger[aria-expanded="true"] .i-close { display: block; }
+        .burger[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .mnav-backdrop { position: fixed; inset: var(--header-h) 0 0 0; z-index: 45; background: rgba(6, 26, 40, .45); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+        .mnav { position: fixed; top: var(--header-h); left: 0; right: 0; z-index: 46; max-height: calc(100dvh - var(--header-h)); overflow-y: auto; padding: 18px 20px 24px; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: 0 24px 48px rgba(6, 42, 67, .2); transform: translateY(-12px); opacity: 0; visibility: hidden; transition: transform .25s, opacity .25s, visibility .25s; }
+        .mnav.open, .mnav.open + .mnav-backdrop { opacity: 1; visibility: visible; transform: none; }
+        .mnav .btn { width: 100%; height: 50px; justify-content: center; font-size: 15px; border-radius: 14px; }
+        .mnav-title { margin: 22px 4px 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+        .mnav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+        body.menu-open { overflow: hidden; }
+        @media (max-width: 768px) {
+            .actions { display: none; }
+            .burger { display: inline-flex; }
         }
+        @media (min-width: 769px) { .mnav, .mnav-backdrop { display: none; } }
 
-        .legal-content {
-            counter-reset: section-counter;
+        /* Móvil */
+        @media (max-width: 640px) {
+            :root { --header-h: 60px; }
+            .brand img { width: 42px; height: 42px; }
+            .brand b, .btn .label { display: none; }
+            .btn { padding: 0 12px; }
+            .hero .wrap { padding-top: 36px; padding-bottom: 72px; }
+            .sec h2 { gap: 10px; }
+            .num { width: 34px; height: 34px; border-radius: 10px; }
+            th, td { padding: 12px 14px; }
         }
+        @media (max-width: 360px) { .wrap { padding: 0 14px; } }
 
-        @media (max-width: 1023px) {
-            #navContainer {
-                display: none;
-                flex-direction: column;
-                position: fixed;
-                top: 73px;
-                left: 0;
-                width: 100%;
-                height: calc(100vh - 73px);
-                background-color: white;
-                z-index: 40;
-                padding: 2rem;
-            }
-
-            .dark #navContainer {
-                background-color: #0f172a;
-            }
-
-            #navContainer.flex {
-                display: flex;
-            }
-        }
-
-        /* --- LOGO Y BRAND TEXT --- */
-        .logo-container img {
-            height: 70px;
-            /* Ajustado para que el header no sea excesivamente alto */
-            width: auto;
-            object-fit: contain;
-        }
-
-        .brand-text {
-            margin-left: 10px;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 12px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #13a4ec;
-            border-radius: 0px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #0f8bc7;
+        /* Impresión / PDF */
+        @media print {
+            .header, .mnav, .mnav-backdrop, .toc, #toTop, #progress, .meta button, .skip { display: none !important; }
+            body, .sec { background: #fff; color: #000; }
+            .hero { background: none; color: #000; }
+            .hero::after { display: none; }
+            .hero .lead, .kicker { color: #333; }
+            .layout { display: block; }
+            .sec { box-shadow: none; break-inside: avoid; border-color: #ccc; }
         }
     </style>
 </head>
+<body>
+    <a class="skip" href="#contenido"><?= $e($L['skip']) ?></a>
+    <div id="progress" aria-hidden="true"></div>
 
-<body class="bg-gray-50 dark:bg-[#0f172a] text-[#111618] dark:text-white transition-colors duration-200">
-
-    <header class="fixed top-0 left-0 w-full flex items-center justify-between border-b border-gray-100 dark:border-gray-800 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur-md px-6 md:px-10 py-3 z-50">
-        <div class="flex items-center h-full">
-            <a href="/" class="flex items-center group logo-container">
-                <img src="/public/img/logo-def-Photoroom.png" alt="Logo">
-                <h1 class="brand-text text-gray-900 dark:text-white text-base md:text-lg font-black tracking-tighter uppercase hidden md:inline-block">
-                    Santamarta<span class="text-blue-400">beachfront</span>
-                </h1>
+    <header class="header">
+        <div class="wrap">
+            <a href="/<?= $lang === I18N_DEFAULT ? '' : '?lang=' . $lang ?>" class="brand" aria-label="Santamartabeachfront">
+                <picture>
+                    <source srcset="/public/img/logo-def-Photoroom.webp" type="image/webp">
+                    <img src="/public/img/logo-def-Photoroom.png" alt="" width="52" height="52" decoding="async">
+                </picture>
+                <b>Santamarta<span>beachfront</span></b>
             </a>
-        </div>
-        <div id="navContainer" class="hidden lg:flex items-center gap-4">
-            <a href="/" class="w-full lg:w-auto flex items-center justify-center px-8 h-11 rounded-xl lg:rounded-full bg-blue-600 text-white text-sm font-bold shadow-lg hover:bg-blue-700 transition-all" data-key="nav-inicio">Inicio</a>
-
-            <div class="relative w-full lg:w-auto lang-dropdown">
-                <button id="langBtn" class="w-full flex items-center justify-between lg:justify-start gap-3 h-11 px-4 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all">
-                    <div class="flex items-center gap-2">
-                        <img id="currentFlag" src="https://flagcdn.com/w80/co.png" class="w-6 h-6 rounded-full object-cover">
-                        <span class="text-sm font-medium lg:hidden">Idioma</span>
-                    </div>
-                    <span class="material-symbols-outlined text-lg opacity-60">expand_more</span>
-                </button>
-                <div id="langMenu" class="hidden absolute top-full right-0 mt-2 w-full lg:w-44 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl py-2 z-50 border border-gray-100 dark:border-gray-700">
-                    <a href="#" data-lang="ES" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700">
-                        <img src="https://flagcdn.com/w40/co.png" class="w-6 h-6 rounded-full object-cover">
-                        <span class="text-sm font-medium">Español</span>
-                    </a>
-                    <a href="#" data-lang="EN" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700">
-                        <img src="https://flagcdn.com/w40/us.png" class="w-6 h-6 rounded-full object-cover">
-                        <span class="text-sm font-medium">English</span>
-                    </a>
-                </div>
+            <div class="actions">
+                <a class="btn btn-primary" href="/<?= $lang === I18N_DEFAULT ? '' : '?lang=' . $lang ?>"><?= icon('home') ?><span class="label"><?= $e($L['nav_home']) ?></span></a>
+                <details class="lang">
+                    <summary class="btn" aria-label="<?= $e($L['lang_label']) ?>">
+                        <?= flag($lang, 24, false) ?><span><?= strtoupper($lang) ?></span><?= icon('chevron', 'ico chev') ?>
+                    </summary>
+                    <ul class="lang-menu">
+<?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+                        <li><a href="?lang=<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>"<?= $code === $lang ? ' aria-current="true"' : '' ?>><?= flag($code, 26) ?><span class="lbl"><?= $e($label) ?></span></a></li>
+<?php endforeach; ?>
+                    </ul>
+                </details>
             </div>
+            <button type="button" class="btn burger" id="menuBtn" aria-controls="mnav" aria-expanded="false" aria-label="<?= $e($L['menu_open']) ?>">
+                <?= icon('menu', 'ico i-menu') ?><?= icon('close', 'ico i-close') ?>
+            </button>
         </div>
-
-        <button id="menuBtn" class="lg:hidden p-2 rounded-xl bg-gray-100 dark:bg-gray-800">
-            <span class="material-symbols-outlined" id="menuIcon">menu</span>
-        </button>
     </header>
 
-    <main class="max-w-[1280px] mx-auto w-full px-4 md:px-10 pt-24 pb-8">
-        <div class="mb-8 border-b border-gray-100 dark:border-gray-800 pb-6">
-            <h1 class="text-4xl font-black tracking-tight" data-key="titulo-principal">Políticas y Términos</h1>
-            <p class="text-gray-500 dark:text-gray-400 mt-2" data-key="ultima-actualizacion">Última actualización: 1 de febrero, 2026</p>
-        </div>
+    <nav class="mnav" id="mnav" aria-label="Menú">
+        <a class="btn btn-primary" href="/<?= $lang === I18N_DEFAULT ? '' : '?lang=' . $lang ?>"><?= icon('home') ?><?= $e($L['nav_home']) ?></a>
+        <p class="mnav-title"><?= $e($L['lang_label']) ?></p>
+        <ul>
+<?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+            <li><a href="?lang=<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>"<?= $code === $lang ? ' aria-current="true"' : '' ?>><?= flag($code, 26) ?><span class="lbl"><?= $e($label) ?></span></a></li>
+<?php endforeach; ?>
+        </ul>
+    </nav>
+    <div class="mnav-backdrop" id="mnavBackdrop" aria-hidden="true"></div>
 
-        <div class="flex flex-col lg:flex-row gap-12">
-            <aside class="w-full lg:w-72">
-                <div class="sidebar-sticky flex flex-col gap-6 bg-white dark:bg-gray-800/50 p-6 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
-                    <div>
-                        <h3 class="font-bold text-base" data-key="aside-nav">Navegación</h3>
-                        <p class="text-xs text-gray-400 uppercase font-semibold" data-key="aside-legal">Secciones legales</p>
-                    </div>
-                    <nav class="flex flex-col gap-1">
-                        <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" href="#intro">
-                            <span class="material-symbols-outlined text-xl text-blue-500">info</span>
-                            <span class="text-sm" data-key="link-intro">Introducción</span>
-                        </a>
-                        <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" href="#data">
-                            <span class="material-symbols-outlined text-xl text-blue-500">database</span>
-                            <span class="text-sm" data-key="link-data">Uso de Datos</span>
-                        </a>
-                        <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" href="#cancel">
-                            <span class="material-symbols-outlined text-xl text-blue-500">calendar_month</span>
-                            <span class="text-sm" data-key="link-cancel">Cancelaciones</span>
-                        </a>
-                        <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" href="#resp">
-                            <span class="material-symbols-outlined text-xl text-blue-500">verified_user</span>
-                            <span class="text-sm" data-key="link-resp">Responsabilidades</span>
-                        </a>
-                        <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" href="#intellect">
-                            <span class="material-symbols-outlined text-xl text-blue-500">gavel</span>
-                            <span class="text-sm" data-key="link-intellect">Propiedad Intelectual</span>
-                        </a>
-                    </nav>
-                    <div class="mt-4 p-4 bg-blue-500/5 rounded-xl border border-blue-500/10">
-                        <p class="text-xs text-blue-500 font-bold mb-1" data-key="ayuda-titulo">¿Necesitas ayuda?</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed" data-key="ayuda-desc">Si tienes dudas sobre nuestras políticas, contáctanos a 17clouds@gmail.com</p>
-                    </div>
-                </div>
-            </aside>
-
-            <div class="flex-1 bg-white dark:bg-gray-800 rounded-2xl p-8 md:p-12 shadow-sm border border-gray-100 dark:border-gray-800 legal-content">
-
-                <section class="mb-12 scroll-mt-28" id="intro">
-                    <h2 class="text-2xl font-bold mb-4" data-key="sec1-titulo">1. Introducción</h2>
-                    <p class="leading-relaxed text-gray-600 dark:text-gray-300" data-key="sec1-p1">
-                        Bienvenido a Santamartabeachfront. Al utilizar nuestros servicios de alquiler de apartamentos frente al mar, usted acepta cumplir con los siguientes términos y condiciones. Estos términos rigen su relación con nuestra plataforma y las estancias en nuestras propiedades.
-                    </p>
-                    <p class="leading-relaxed text-gray-600 dark:text-gray-300 mt-4">
-                        Este acuerdo es vinculante para todos los huéspedes que reserven a través de nuestro sitio web, aplicaciones móviles o canales de terceros afiliados. Le recomendamos leer cuidadosamente cada sección antes de proceder con su pago.
-                    </p>
-                </section>
-
-                <section class="mb-12 scroll-mt-28" id="data">
-                    <h2 class="text-2xl font-bold mb-4" data-key="sec2-titulo">2. Uso de Datos y Privacidad</h2>
-                    <p class="leading-relaxed text-gray-600 dark:text-gray-300 mb-4">
-                        Valoramos su privacidad y nos comprometemos a proteger su información personal. Los datos recopilados se utilizan exclusivamente para:
-                    </p>
-                    <ul class="space-y-3 pl-2 text-gray-600 dark:text-gray-300">
-                        <li class="flex items-start gap-3">
-                            <span class="material-symbols-outlined text-blue-500 text-xl">check_circle</span>
-                            <span>Procesamiento de reservas y pagos seguros.</span>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="material-symbols-outlined text-blue-500 text-xl">check_circle</span>
-                            <span>Comunicación directa sobre el estado de su estancia y llegada.</span>
-                        </li>
-                    </ul>
-                </section>
-
-                <section class="mb-12 scroll-mt-28" id="cancel">
-                    <h2 class="text-2xl font-bold mb-4" data-key="sec3-titulo">3. Cancelaciones y Reembolsos</h2>
-                    <div class="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-700 mt-6">
-                        <table class="w-full text-left">
-                            <thead class="bg-gray-50 dark:bg-gray-900/50">
-                                <tr>
-                                    <th class="px-6 py-4 text-xs font-bold uppercase text-gray-400" data-key="table-h1">Antelación</th>
-                                    <th class="px-6 py-4 text-xs font-bold uppercase text-gray-400" data-key="table-h2">Reembolso</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700 text-gray-600 dark:text-gray-300">
-                                <tr>
-                                    <td class="px-6 py-4 text-sm" data-key="table-r1-c1">Más de 30 días</td>
-                                    <td class="px-6 py-4 text-sm font-bold text-green-500" data-key="table-r1-c2">100% Reembolsable</td>
-                                </tr>
-                                <tr>
-                                    <td class="px-6 py-4 text-sm">15 a 29 días</td>
-                                    <td class="px-6 py-4 text-sm font-bold text-blue-500">50% Reembolsable</td>
-                                </tr>
-                                <tr>
-                                    <td class="px-6 py-4 text-sm">Menos de 14 días</td>
-                                    <td class="px-6 py-4 text-sm font-bold text-red-500">No Reembolsable</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section class="mb-12 scroll-mt-28" id="resp">
-                    <h2 class="text-2xl font-bold mb-4" data-key="sec4-titulo">4. Responsabilidades del Huésped</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800">
-                            <p class="font-bold text-sm mb-1">Cuidado del Inmueble</p>
-                            <p class="text-sm text-gray-500">Mantener el mobiliario y las instalaciones en buen estado durante su estancia.</p>
-                        </div>
-                        <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800">
-                            <p class="font-bold text-sm mb-1">Capacidad Máxima</p>
-                            <p class="text-sm text-gray-500">No exceder el número de personas registradas al momento de la reserva.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="mb-12 scroll-mt-28" id="intellect">
-                    <h2 class="text-2xl font-bold mb-4" data-key="sec5-titulo">5. Propiedad Intelectual</h2>
-                    <p class="leading-relaxed text-gray-600 dark:text-gray-300">
-                        Todo el contenido de este sitio web, incluyendo textos, logotipos, imágenes y diseño de interfaz, es propiedad exclusiva de Santamartabeachfront. Queda prohibida su reproducción total o parcial sin autorización expresa.
-                    </p>
-                </section>
-
-                <footer class="pt-8 border-t border-gray-100 dark:border-gray-700 text-center">
-                    <p class="text-sm text-gray-400">© 2026 Santamartabeachfront - Todos los derechos reservados.</p>
-                </footer>
+    <section class="hero">
+        <div class="wrap">
+            <span class="kicker"><?= icon('shield') ?><?= $e($L['kicker']) ?></span>
+            <h1><?= $e($L['title']) ?></h1>
+            <p class="lead"><?= $e($L['lead']) ?></p>
+            <div class="meta">
+                <span class="chip"><?= icon('calendar') ?><?= $e($L['updated']) ?></span>
+                <span class="chip"><?= icon('clock') ?><?= $e($L['reading']) ?></span>
+                <button type="button" class="chip" onclick="window.print()"><?= icon('print') ?><?= $e($L['print']) ?></button>
             </div>
         </div>
-    </main>
+    </section>
 
-    <script src="/js/pliticayterminos.js"></script>
+    <div class="wrap layout">
+        <aside>
+            <details class="toc" id="toc" open>
+                <summary><span style="display:flex;align-items:center;gap:10px"><?= icon('list') ?><?= $e($L['toc_title']) ?></span><?= icon('chevron', 'ico chev') ?></summary>
+                <nav aria-label="<?= $e($L['toc_title']) ?>">
+<?php $i = 0; foreach ($L['parts'] as $part): ?>
+                    <p class="part"><?= $e($part['title']) ?></p>
+<?php foreach ($part['sections'] as $s): $i++; ?>
+                    <a href="#<?= $e($s['id']) ?>"><?= icon($s['icon']) ?><span><?= $i ?>. <?= $e($s['title']) ?></span></a>
+<?php endforeach; endforeach; ?>
+                </nav>
+                <div class="help">
+                    <b><?= $e($L['help_title']) ?></b>
+                    <p><?= $e($L['help_desc']) ?></p>
+                    <a class="btn btn-primary" href="mailto:<?= LEGAL_EMAIL ?>"><?= icon('mail') ?><?= LEGAL_EMAIL ?></a>
+                </div>
+            </details>
+        </aside>
 
+        <main id="contenido">
+<?php foreach ($L['parts'] as $part): ?>
+            <div class="part" id="<?= $e($part['id']) ?>">
+                <h2 class="part-title"><?= $e($part['title']) ?></h2>
+<?php foreach ($part['sections'] as $s): $n++; ?>
+                <section class="sec" id="<?= $e($s['id']) ?>" aria-labelledby="h-<?= $e($s['id']) ?>">
+                    <h2 id="h-<?= $e($s['id']) ?>"><span class="num"><?= icon($s['icon']) ?></span><span><span class="num-text"><?= $n ?>.</span> <?= $e($s['title']) ?></span></h2>
+                    <?= implode("\n                    ", array_map($block, $s['blocks'])) ?>
+
+                </section>
+<?php endforeach; ?>
+            </div>
+<?php endforeach; ?>
+        </main>
+    </div>
+
+    <footer class="foot">
+        <div class="wrap">
+            <nav aria-label="<?= $e($L['lang_label']) ?>">
+<?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+                <a href="?lang=<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>"<?= $code === $lang ? ' aria-current="true"' : '' ?>><?= flag($code, 18) ?><?= $e($label) ?></a>
+<?php endforeach; ?>
+            </nav>
+            © <?= date('Y') ?> Santamartabeachfront — <?= $e($L['rights']) ?>
+        </div>
+    </footer>
+
+    <button id="toTop" type="button" aria-label="<?= $e($L['back_top']) ?>"><?= icon('up') ?></button>
+
+    <script>
+        (function () {
+            var progress = document.getElementById("progress"),
+                toTop = document.getElementById("toTop"),
+                toc = document.getElementById("toc"),
+                links = toc.querySelectorAll("nav a"),
+                lang = document.querySelector(".lang"),
+                desktop = matchMedia("(min-width: 1024px)"),
+                ticking = false;
+
+            // En móvil el índice empieza cerrado; en escritorio siempre abierto
+            function syncToc() { toc.open = desktop.matches; }
+            syncToc();
+            desktop.addEventListener("change", syncToc);
+
+            // Barra de progreso + botón "volver arriba" (un solo cálculo por frame)
+            function onScroll() {
+                var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+                progress.style.transform = "scaleX(" + (max > 0 ? h.scrollTop / max : 0) + ")";
+                toTop.classList.toggle("show", h.scrollTop > 600);
+                ticking = false;
+            }
+            addEventListener("scroll", function () {
+                if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+            }, { passive: true });
+            onScroll();
+            toTop.addEventListener("click", function () { scrollTo({ top: 0 }); });
+
+            // Resaltar la sección visible en el índice
+            var byId = {};
+            links.forEach(function (a) { byId[a.hash.slice(1)] = a; });
+            if ("IntersectionObserver" in window) {
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (en) {
+                        if (!en.isIntersecting) return;
+                        links.forEach(function (a) { a.classList.remove("active"); a.removeAttribute("aria-current"); });
+                        var a = byId[en.target.id];
+                        if (a) { a.classList.add("active"); a.setAttribute("aria-current", "location"); }
+                    });
+                }, { rootMargin: "-20% 0px -70% 0px" });
+                document.querySelectorAll(".sec").forEach(function (s) { io.observe(s); });
+            }
+
+            // En móvil cerrar el índice al elegir una sección
+            links.forEach(function (a) {
+                a.addEventListener("click", function () { if (!desktop.matches) toc.open = false; });
+            });
+
+            // Menú hamburguesa (móvil/tablet): Inicio + idiomas
+            var menuBtn = document.getElementById("menuBtn"),
+                mnav = document.getElementById("mnav"),
+                backdrop = document.getElementById("mnavBackdrop");
+            function setMenu(open) {
+                mnav.classList.toggle("open", open);
+                menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                document.body.classList.toggle("menu-open", open);
+            }
+            menuBtn.addEventListener("click", function () { setMenu(!mnav.classList.contains("open")); });
+            backdrop.addEventListener("click", function () { setMenu(false); });
+            matchMedia("(min-width: 769px)").addEventListener("change", function (m) { if (m.matches) setMenu(false); });
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape" && mnav.classList.contains("open")) { setMenu(false); menuBtn.focus(); }
+            });
+
+            // Cerrar el menú de idioma al hacer clic fuera o con Escape
+            document.addEventListener("click", function (e) { if (lang.open && !lang.contains(e.target)) lang.open = false; });
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape") lang.open = false; });
+        })();
+    </script>
 </body>
-
 </html>

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Compila el CSS de Tailwind del index (antes se generaba en el navegador con cdn.tailwindcss.com).",
   "scripts": {
-    "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o ../css/tailwind.min.css --minify"
+    "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o ../css/tailwind.min.css --minify",
+    "build:css:apartamento": "tailwindcss -c tailwind.apartamento.config.js -i tailwind.input.css -o ../css/apartamento-tailwind.min.css --minify"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17",

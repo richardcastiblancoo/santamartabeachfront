@@ -122,50 +122,239 @@ if ($id_apartamento > 0) {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Idioma y SEO
+// El cambio de idioma lo hace js/apartamento-main.js SIN recargar la página.
+// Aquí solo se elige el idioma inicial (?lang=xx o cookie "lang" del sitio) para
+// <html lang>, el título y la descripción, y se generan las URLs por idioma.
+// ---------------------------------------------------------------------------
+require_once __DIR__ . '/../../include/i18n.php';
+
+$lang = i18n_detect();
+header('Content-Language: ' . $lang);
+
+function apt_h($s): string
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+}
+
+$tituloApt = $apartamento ? trim((string) $apartamento['titulo']) : '';
+
+// URL canónica (amigable si hay slug) y una URL por idioma para hreflang
+if ($apartamento && !empty($apartamento['slug'])) {
+    $urlBase = SITE_URL . '/apartamento/' . rawurlencode($apartamento['slug']);
+} else {
+    $urlBase = SITE_URL . '/php/reserva-apartamento/apartamento.php?id=' . (int) $id_apartamento;
+}
+$aptUrl = static function (string $l) use ($urlBase): string {
+    if ($l === I18N_DEFAULT) return $urlBase;
+    return $urlBase . (str_contains($urlBase, '?') ? '&' : '?') . 'lang=' . $l;
+};
+
+// Título y descripción por idioma (también los usa el JS al cambiar de idioma)
+$metaTextos = [
+    'es' => ['Apartamento frente al mar en Santa Marta', 'Reserva el {t} en Reserva del Mar 1, Playa Salguero, Santa Marta: vista al mar, piscinas, wifi y seguridad 24/7. Consulta disponibilidad y precios.'],
+    'en' => ['Beachfront apartment in Santa Marta', 'Book {t} at Reserva del Mar 1, Playa Salguero, Santa Marta: sea views, pools, wifi and 24/7 security. Check availability and prices.'],
+    'fr' => ['Appartement en bord de mer à Santa Marta', 'Réservez {t} à Reserva del Mar 1, Playa Salguero, Santa Marta : vue sur la mer, piscines, wifi et sécurité 24h/24. Consultez disponibilités et tarifs.'],
+    'it' => ['Appartamento fronte mare a Santa Marta', 'Prenota {t} a Reserva del Mar 1, Playa Salguero, Santa Marta: vista mare, piscine, wi-fi e sicurezza 24/7. Verifica disponibilità e prezzi.'],
+    'pt' => ['Apartamento à beira-mar em Santa Marta', 'Reserve o {t} no Reserva del Mar 1, Playa Salguero, Santa Marta: vista para o mar, piscinas, wi-fi e segurança 24/7. Confira disponibilidade e preços.'],
+];
+$aptMeta = [];
+foreach ($metaTextos as $l => [$tagline, $desc]) {
+    $nombre = $tituloApt !== '' ? $tituloApt : 'Apartamento';
+    $aptMeta[$l] = [
+        'title' => $nombre . ' – ' . $tagline . ' | Santamartabeachfront',
+        'desc'  => str_replace('{t}', $nombre, $desc),
+    ];
+}
+
+$imgPrincipalUrl = ($apartamento && !empty($apartamento['imagen_principal']))
+    ? '/assets/img/apartamentos/' . $apartamento['imagen_principal']
+    : '/public/img/og-santamartabeachfront.jpg';
+
+// Íconos de Material Symbols que usa esta página: Google Fonts entrega solo
+// estos (icon_names), en vez de la fuente completa.
+$iconosServicios = [
+    "Acomodación y dormitorios" => "bed",
+    "Entretenimiento" => "theater_comedy",
+    "Aire acondicionado" => "ac_unit",
+    "Vistas panorámicas" => "panorama",
+    "Agua caliente" => "water_drop",
+    "Amenities" => "soap",
+    "Lavadora y Secadora" => "local_laundry_service",
+    "Atención 24/7" => "support_agent",
+    "Seguridad 24/7" => "local_police",
+    "Coworking" => "work",
+    "Wifi" => "wifi",
+    "Televisión" => "tv",
+    "Gimnasio" => "fitness_center",
+    "Piscinas" => "pool",
+    "Vista a la bahía" => "water",
+    "Vista a la playa" => "beach_access",
+    "Vista a las montañas" => "landscape",
+    "Vista al mar" => "sailing",
+    "Beneficios para huéspedes" => "loyalty",
+    "Admitimos mascotas" => "pets",
+    "Estadías largas" => "calendar_month",
+    "Limpieza (cargo adicional)" => "cleaning_services",
+    "Estacionamiento gratuito" => "local_parking",
+    "Cafe · Bar Piso 1" => "coffee",
+    "Cafetería Piso 18" => "coffee_maker",
+    "Servicio de restaurantes" => "restaurant",
+    "Check in 15:00 - 18:00 Hr" => "login",
+    "Check out 11:00 Hr" => "logout",
+    "Horas de silencio 23:00 - 7:00 Hr" => "volume_off"
+];
+$iconosPagina = array_merge(array_values($iconosServicios), [
+    'add', 'call', 'check_circle', 'chevron_left', 'chevron_right', 'close', 'directions',
+    'expand_more', 'fullscreen', 'image', 'location_on', 'login', 'mail', 'menu',
+    'person_add', 'photo_library', 'play_arrow', 'play_circle', 'remove', 'share', 'star',
+]);
+$iconosPagina = array_unique($iconosPagina);
+sort($iconosPagina, SORT_STRING);
+
+// Datos estructurados (schema.org) para Google
+$jsonLd = null;
+if ($apartamento) {
+    $fotosAbs = [SITE_URL . $imgPrincipalUrl];
+    foreach (array_slice($imagenes_galeria, 0, 8) as $img) {
+        $fotosAbs[] = SITE_URL . '/assets/img/apartamentos/' . $img;
+    }
+    $serviciosLd = [];
+    $serviciosArr = json_decode((string) ($apartamento['servicios'] ?? ''), true);
+    if (is_array($serviciosArr)) {
+        foreach ($serviciosArr as $s) {
+            $serviciosLd[] = ['@type' => 'LocationFeatureSpecification', 'name' => (string) $s, 'value' => true];
+        }
+    }
+    $jsonLd = [
+        '@context' => 'https://schema.org',
+        '@graph'   => [
+            array_filter([
+                '@type'       => 'VacationRental',
+                '@id'         => $urlBase . '#rental',
+                'name'        => $tituloApt,
+                'url'         => $urlBase,
+                'description' => $aptMeta['es']['desc'],
+                'image'       => $fotosAbs,
+                'brand'       => ['@type' => 'Brand', 'name' => 'Santamartabeachfront'],
+                'address'     => [
+                    '@type'           => 'PostalAddress',
+                    'streetAddress'   => 'Calle 22 # 1 - 67, Playa Salguero, Reserva del Mar 1, Torre 4',
+                    'addressLocality' => 'Santa Marta',
+                    'addressRegion'   => 'Magdalena',
+                    'addressCountry'  => 'CO',
+                ],
+                'geo' => ['@type' => 'GeoCoordinates', 'latitude' => 11.1909354, 'longitude' => -74.2306332],
+                'checkinTime'  => '15:00',
+                'checkoutTime' => '11:00',
+                'containsPlace' => array_filter([
+                    '@type'                 => 'Accommodation',
+                    'additionalType'        => 'EntirePlace',
+                    'occupancy'             => ['@type' => 'QuantitativeValue', 'value' => (int) $apartamento['capacidad']],
+                    'numberOfBedrooms'      => (int) $apartamento['habitaciones'],
+                    'numberOfBathroomsTotal' => (int) $apartamento['banos'],
+                    'amenityFeature'        => $serviciosLd ?: null,
+                ]),
+                'aggregateRating' => $apartamento['total_resenas'] > 0 ? [
+                    '@type'       => 'AggregateRating',
+                    'ratingValue' => round((float) $apartamento['promedio_calificacion'], 1),
+                    'reviewCount' => (int) $apartamento['total_resenas'],
+                    'bestRating'  => 5,
+                ] : null,
+            ]),
+            [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Santamartabeachfront', 'item' => SITE_URL . '/'],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => $tituloApt, 'item' => $urlBase],
+                ],
+            ],
+        ],
+    ];
+} else {
+    // Apartamento inexistente: 404 real para que Google no lo indexe
+    http_response_code(404);
+}
+
+// Versión de los archivos estáticos (el navegador los guarda 1 año en caché)
+$verJs  = @filemtime(__DIR__ . '/../../js/apartamento-main.js') ?: 1;
+$verCss = @filemtime(__DIR__ . '/../../css/apartamento-main.css') ?: 1;
+$verTw  = @filemtime(__DIR__ . '/../../css/apartamento-tailwind.min.css') ?: 1;
 ?>
 <!DOCTYPE html>
-<html class="dark" lang="es">
+<html class="dark" lang="<?= $lang ?>">
 
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>Santamartabeachfront | reserva</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://npmcdn.com/flatpickr/dist/l10n/es.js"></script>
-    <link rel="stylesheet" href="/css/apartamento-main.css">
-    <link rel="shortcut icon" href="/public/img/logo-definitivo.webp" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="/js/apartamento-main.js"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#13a4ec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101c22",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
+    <title><?= apt_h($apartamento ? $aptMeta[$lang]['title'] : 'Apartamento no encontrado | Santamartabeachfront') ?></title>
+    <meta name="description" content="<?= apt_h($aptMeta[$lang]['desc']) ?>">
+    <meta name="theme-color" content="#101c22">
+    <?php if (!$apartamento || $isEmbed): ?>
+        <meta name="robots" content="noindex, follow">
+    <?php else: ?>
+        <meta name="robots" content="index, follow, max-image-preview:large">
+        <link rel="canonical" href="<?= apt_h($aptUrl($lang)) ?>">
+        <?php foreach (I18N_LANGS as $code): ?>
+            <link rel="alternate" hreflang="<?= $code ?>" href="<?= apt_h($aptUrl($code)) ?>">
+        <?php endforeach; ?>
+        <link rel="alternate" hreflang="x-default" href="<?= apt_h($aptUrl(I18N_DEFAULT)) ?>">
+
+        <!-- Open Graph / redes sociales -->
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Santamartabeachfront">
+        <meta property="og:url" content="<?= apt_h($aptUrl($lang)) ?>">
+        <meta property="og:title" content="<?= apt_h($aptMeta[$lang]['title']) ?>">
+        <meta property="og:description" content="<?= apt_h($aptMeta[$lang]['desc']) ?>">
+        <meta property="og:image" content="<?= apt_h(SITE_URL . $imgPrincipalUrl) ?>">
+        <meta property="og:locale" content="<?= I18N_LOCALES[$lang] ?>">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="<?= apt_h($aptMeta[$lang]['title']) ?>">
+        <meta name="twitter:description" content="<?= apt_h($aptMeta[$lang]['desc']) ?>">
+        <meta name="twitter:image" content="<?= apt_h(SITE_URL . $imgPrincipalUrl) ?>">
+        <script type="application/ld+json"><?= json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
+    <?php endif; ?>
+
+    <link rel="icon" href="/public/img/logo-def-Photoroom.png" type="image/png">
+    <link rel="manifest" href="/manifest.json">
+
+    <!-- Conexiones anticipadas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://flagcdn.com">
+    <link rel="dns-prefetch" href="https://unpkg.com">
+    <link rel="dns-prefetch" href="https://mt1.google.com">
+
+    <?php if ($apartamento): ?>
+        <!-- Foto principal (la imagen más grande de la pantalla): se pide primero -->
+        <link rel="preload" as="image" href="<?= apt_h($imgPrincipalUrl) ?>" fetchpriority="high">
+    <?php endif; ?>
+
+    <!-- Tailwind ya compilado (antes se generaba en el navegador con cdn.tailwindcss.com).
+         Para regenerarlo: cd build && npm run build:css:apartamento -->
+    <link rel="stylesheet" href="/css/apartamento-tailwind.min.css?v=<?= $verTw ?>">
+    <link rel="stylesheet" href="/css/apartamento-main.css?v=<?= $verCss ?>">
+
+    <!-- Fuentes -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=<?= implode(',', $iconosPagina) ?>&amp;display=block">
+
+    <!-- Calendario y redes sociales: no bloquean el primer pintado -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/fontawesome.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/brands.min.css" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css">
+    </noscript>
+
+    <!-- Textos por idioma para el cambio sin recarga -->
+    <script>
+        window.__APT__ = <?= json_encode(['meta' => $apartamento ? $aptMeta : null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
     </script>
+    <script src="/js/apartamento-main.js?v=<?= $verJs ?>"></script>
 </head>
 
 <body class="bg-background-light dark:bg-background-dark text-[#111618] dark:text-white transition-colors duration-300">
@@ -173,30 +362,31 @@ if ($id_apartamento > 0) {
         <header class="w-full bg-white dark:bg-background-dark border-b border-solid border-[#f0f3f4] dark:border-slate-800 px-4 md:px-10 lg:px-40 py-3">
             <div class="flex items-center justify-between max-w-[1280px] mx-auto">
                 <div class="flex items-center h-full">
-                    <a href="/" class="flex items-center gap-2 logo-container">
-                        <img src="/public/img/logo-def-Photoroom.png" alt="Logo" class="h-10 md:h-8 w-auto">
-                        <h1 class="hidden md:block brand-text text-slate-900 dark:text-white text-lg font-black tracking-tighter uppercase" data-i18n="Santamartabeachfront">
+                    <a href="/" class="flex items-center gap-2 logo-container" aria-label="Santamartabeachfront">
+                        <img src="/public/img/logo-def-Photoroom.png" alt="Santamartabeachfront" class="h-10 md:h-8 w-auto" width="40" height="40">
+                        <span class="hidden md:block brand-text text-slate-900 dark:text-white text-lg font-black tracking-tighter uppercase">
                             Santamarta<span class="text-blue-400">beachfront</span>
-                        </h1>
+                        </span>
                     </a>
                 </div>
 
+                <?php
+                $langFlags = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'];
+                ?>
                 <div class="hidden md:flex items-center gap-4 lg:gap-6">
-                    <div class="relative">
-                        <button onclick="toggleLangDesktop()" class="flex items-center gap-2 cursor-pointer px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                            <img id="current-lang-flag" src="https://flagcdn.com/co.svg" class="w-5 h-5 rounded-full object-cover" alt="Colombia">
-                            <span id="current-lang-text" class="text-sm font-medium text-slate-700 dark:text-slate-200">ES</span>
-                            <span class="material-symbols-outlined text-[18px] text-slate-400">expand_more</span>
+                    <div class="relative" id="lang-selector">
+                        <button id="lang-toggle-btn" type="button" onclick="toggleLangDesktop()" aria-haspopup="true" aria-expanded="false" aria-controls="lang-dropdown" data-i18n-aria="Idioma" aria-label="Idioma" class="flex items-center gap-2 cursor-pointer px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                            <img id="current-lang-flag" src="https://flagcdn.com/<?= $langFlags[$lang] ?>.svg" class="w-5 h-5 rounded-full object-cover" width="20" height="20" alt="<?= I18N_LANG_LABELS[$lang] ?>">
+                            <span id="current-lang-text" class="text-sm font-medium text-slate-700 dark:text-slate-200"><?= strtoupper($lang) ?></span>
+                            <span class="material-symbols-outlined text-[18px] text-slate-400" aria-hidden="true">expand_more</span>
                         </button>
-                        <div id="lang-dropdown" class="hidden absolute right-0 mt-2 w-40 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden z-50">
-                            <button onclick="selectLang('ES', 'https://flagcdn.com/co.svg')" class="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors text-slate-700 dark:text-slate-200">
-                                <img src="https://flagcdn.com/co.svg" class="w-5 h-5 rounded-full object-cover" alt="ES">
-                                <span data-i18n="Español">Español</span>
-                            </button>
-                            <button onclick="selectLang('EN', 'https://flagcdn.com/us.svg')" class="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors text-slate-700 dark:text-slate-200">
-                                <img src="https://flagcdn.com/us.svg" class="w-5 h-5 rounded-full object-cover" alt="EN">
-                                <span data-i18n="English">English</span>
-                            </button>
+                        <div id="lang-dropdown" class="hidden absolute right-0 mt-2 w-44 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden z-50">
+                            <?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+                                <a href="?lang=<?= $code ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $lang ? 'true' : 'false' ?>" class="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors text-slate-700 dark:text-slate-200<?= $code === $lang ? ' font-bold' : '' ?>">
+                                    <img src="https://flagcdn.com/<?= $langFlags[$code] ?>.svg" class="w-5 h-5 rounded-full object-cover" width="20" height="20" alt="" loading="lazy">
+                                    <span><?= $label ?></span>
+                                </a>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 
@@ -206,51 +396,49 @@ if ($id_apartamento > 0) {
                     </div>
                 </div>
 
-                <button onclick="toggleMobileMenu()" class="md:hidden p-2 text-slate-600 dark:text-slate-300">
-                    <span class="material-symbols-outlined text-3xl">menu</span>
+                <button type="button" onclick="toggleMobileMenu()" class="md:hidden p-2 text-slate-600 dark:text-slate-300" aria-controls="mobile-menu" data-i18n-aria="Menú" aria-label="Menú">
+                    <span class="material-symbols-outlined text-3xl" aria-hidden="true">menu</span>
                 </button>
             </div>
         </header>
 
-        <div id="mobile-menu" class="fixed inset-0 z-[100] bg-white dark:bg-background-dark transform translate-x-full transition-transform duration-300 md:hidden flex flex-col">
+        <div id="mobile-menu" aria-hidden="true" class="fixed inset-0 z-[100] bg-white dark:bg-background-dark transform translate-x-full transition-transform duration-300 md:hidden flex flex-col">
             <div class="flex items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800">
 
-                <button onclick="toggleMobileMenu()" class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
-                    <span class="material-symbols-outlined text-2xl">close</span>
+                <button type="button" onclick="toggleMobileMenu(false)" class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors" data-i18n-aria="Cerrar" aria-label="Cerrar">
+                    <span class="material-symbols-outlined text-2xl" aria-hidden="true">close</span>
                 </button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
                 <div class="border rounded-xl border-slate-200 dark:border-slate-700 p-4">
-                    <button onclick="toggleLangMobile()" class="w-full flex items-center justify-between">
+                    <button type="button" onclick="toggleLangMobile()" class="w-full flex items-center justify-between" aria-controls="mobile-lang-options">
                         <div class="flex items-center gap-3">
                             <span class="text-sm font-medium text-slate-500 dark:text-slate-400" data-i18n="Idioma">Idioma</span>
                             <div class="flex items-center gap-2 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                                <img id="mobile-current-flag" src="https://flagcdn.com/co.svg" class="w-4 h-4 rounded-full object-cover" alt="Flag">
-                                <span id="mobile-current-text" class="text-sm font-bold text-slate-700 dark:text-slate-200">ES</span>
+                                <img id="mobile-current-flag" src="https://flagcdn.com/<?= $langFlags[$lang] ?>.svg" class="w-4 h-4 rounded-full object-cover" width="16" height="16" alt="<?= I18N_LANG_LABELS[$lang] ?>">
+                                <span id="mobile-current-text" class="text-sm font-bold text-slate-700 dark:text-slate-200"><?= strtoupper($lang) ?></span>
                             </div>
                         </div>
-                        <span class="material-symbols-outlined text-slate-400">expand_more</span>
+                        <span class="material-symbols-outlined text-slate-400" aria-hidden="true">expand_more</span>
                     </button>
                     <div id="mobile-lang-options" class="hidden mt-4 space-y-2 border-t border-slate-100 dark:border-slate-700 pt-4">
-                        <button onclick="selectLang('ES', 'https://flagcdn.com/co.svg')" class="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                            <img src="https://flagcdn.com/co.svg" class="w-5 h-5 rounded-full object-cover" alt="ES">
-                            <span class="text-slate-700 dark:text-slate-200 font-medium" data-i18n="Español">Español</span>
-                        </button>
-                        <button onclick="selectLang('EN', 'https://flagcdn.com/us.svg')" class="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                            <img src="https://flagcdn.com/us.svg" class="w-5 h-5 rounded-full object-cover" alt="EN">
-                            <span class="text-slate-700 dark:text-slate-200 font-medium" data-i18n="English">English</span>
-                        </button>
+                        <?php foreach (I18N_LANG_LABELS as $code => $label): ?>
+                            <a href="?lang=<?= $code ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $lang ? 'true' : 'false' ?>" class="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-slate-700 dark:text-slate-200<?= $code === $lang ? ' font-bold' : '' ?>">
+                                <img src="https://flagcdn.com/<?= $langFlags[$code] ?>.svg" class="w-5 h-5 rounded-full object-cover" width="20" height="20" alt="" loading="lazy">
+                                <span><?= $label ?></span>
+                            </a>
+                        <?php endforeach; ?>
                     </div>
                 </div>
 
                 <div class="flex flex-col gap-3">
                     <a href="/auth/login.php" class="flex items-center gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                        <span class="material-symbols-outlined text-slate-400">login</span>
+                        <span class="material-symbols-outlined text-slate-400" aria-hidden="true">login</span>
                         <span data-i18n="Iniciar sesión">Iniciar sesión</span>
                     </a>
                     <a href="/auth/registro.php" class="flex items-center gap-3 p-4 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/30 hover:bg-primary/90 transition-all">
-                        <span class="material-symbols-outlined">person_add</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
                         <span data-i18n="Registrarse">Registrarse</span>
                     </a>
                 </div>
@@ -261,15 +449,21 @@ if ($id_apartamento > 0) {
         <?php if ($apartamento): ?>
             <div class="flex flex-wrap justify-between items-end gap-4 py-4">
                 <div class="flex flex-col gap-2">
-                    <h1 class="text-[#111618] dark:text-white text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em]"><?php echo $apartamento['titulo']; ?></h1>
-                    <div class="flex items-center gap-2 text-[#617c89] dark:text-slate-400">
-                        <span class="material-symbols-outlined text-sm">location_on</span>
-                        <p class="text-base font-normal"><?php echo $apartamento['ubicacion']; ?> · ★ <?php echo $apartamento['total_resenas'] > 0 ? number_format($apartamento['promedio_calificacion'], 1) : '0 (Sin reseñas)'; ?> (<?php echo $apartamento['total_resenas']; ?> reseñas)</p>
+                    <h1 class="text-[#111618] dark:text-white text-2xl sm:text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em] break-words"><?= apt_h($apartamento['titulo']) ?></h1>
+                    <div class="flex items-start gap-2 text-[#617c89] dark:text-slate-400">
+                        <span class="material-symbols-outlined text-sm mt-1" aria-hidden="true">location_on</span>
+                        <p class="text-sm sm:text-base font-normal"><?= apt_h($apartamento['ubicacion']) ?> ·
+                            <?php if ($apartamento['total_resenas'] > 0): ?>
+                                <span class="whitespace-nowrap">★ <?= number_format($apartamento['promedio_calificacion'], 1) ?> (<?= (int) $apartamento['total_resenas'] ?> <span data-i18n="reseñas">reseñas</span>)</span>
+                            <?php else: ?>
+                                <span class="whitespace-nowrap">★ <span data-i18n="Sin reseñas">Sin reseñas</span></span>
+                            <?php endif; ?>
+                        </p>
                     </div>
                 </div>
                 <div class="flex gap-3">
-                    <button onclick="shareApartment()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#111618] text-white border border-[#111618] text-sm font-bold hover:bg-black/90 transition-colors shadow-lg">
-                        <span class="material-symbols-outlined text-[20px]">share</span>
+                    <button type="button" onclick="shareApartment()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#111618] text-white border border-[#111618] text-sm font-bold hover:bg-black/90 transition-colors shadow-lg">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>
                         <span data-i18n="Compartir">Compartir</span>
                     </button>
 
@@ -281,12 +475,12 @@ if ($id_apartamento > 0) {
             $ruta_img = '/assets/img/apartamentos/' . $apartamento['imagen_principal'];
             ?>
 
-            <div class="grid grid-cols-2 md:grid-cols-4 grid-rows-2 gap-3 h-[600px] md:h-[550px] mt-4 rounded-2xl overflow-hidden relative">
+            <div class="grid grid-cols-2 md:grid-cols-4 grid-rows-2 gap-2 sm:gap-3 h-[420px] sm:h-[520px] md:h-[550px] mt-4 rounded-2xl overflow-hidden relative">
 
                 <div class="col-span-2 md:row-span-2 relative group overflow-hidden" onclick="openGallery()">
                     <div class="w-full h-full bg-center bg-no-repeat bg-cover transition-transform duration-700 group-hover:scale-105 cursor-pointer"
-                        data-alt="<?php echo $apartamento['titulo']; ?>"
-                        style='background-image: url("<?php echo $ruta_img; ?>");'></div>
+                        role="img" aria-label="<?= apt_h($apartamento['titulo']) ?>"
+                        style='background-image: url("<?= apt_h($ruta_img) ?>");'></div>
                     <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 cursor-pointer">
                         <div class="w-16 h-16 rounded-full bg-white/30 backdrop-blur-md flex items-center justify-center border border-white/50">
                             <span class="material-symbols-outlined text-white text-4xl">fullscreen</span>
@@ -309,10 +503,11 @@ if ($id_apartamento > 0) {
                         <div class="relative group overflow-hidden cursor-pointer h-full min-h-[120px]" onclick="openGallery()">
                             <?php if ($item['type'] == 'image'): ?>
                                 <div class="w-full h-full bg-center bg-no-repeat bg-cover transition-transform duration-500 group-hover:scale-105"
-                                    style='background-image: url("<?php echo $item['src']; ?>");'></div>
+                                    role="img" data-i18n-aria="Foto del apartamento" aria-label="Foto del apartamento"
+                                    style='background-image: url("<?= apt_h($item['src']) ?>");'></div>
                             <?php else: ?>
                                 <div class="w-full h-full bg-black relative">
-                                    <video src="<?php echo $item['src']; ?>" class="w-full h-full object-cover opacity-80"></video>
+                                    <video src="<?= apt_h($item['src']) ?>" class="w-full h-full object-cover opacity-80" preload="metadata" muted playsinline></video>
                                     <div class="absolute inset-0 flex items-center justify-center">
                                         <span class="material-symbols-outlined text-white text-2xl drop-shadow-lg">play_circle</span>
                                     </div>
@@ -326,9 +521,9 @@ if ($id_apartamento > 0) {
                                 $total_videos = count($videos_galeria);
                                 ?>
                                 <div class="absolute bottom-2 right-2 md:bottom-4 md:right-4 flex flex-col gap-1 md:gap-2 z-10">
-                                    <button onclick="openGallery()" class="bg-[#111618] px-2 py-1.5 md:px-4 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold flex items-center gap-1 md:gap-2 text-white shadow-xl">
-                                        <span class="material-symbols-outlined text-[14px] md:text-[18px]">photo_library</span>
-                                        <span><?php echo $total_fotos; ?> <span class="hidden xs:inline" data-i18n="Fotos">Fotos</span></span>
+                                    <button type="button" onclick="event.stopPropagation(); openGallery()" class="bg-[#111618] px-2 py-1.5 md:px-4 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold flex items-center gap-1 md:gap-2 text-white shadow-xl" data-i18n-aria="Ver todas las fotos" aria-label="Ver todas las fotos">
+                                        <span class="material-symbols-outlined text-[14px] md:text-[18px]" aria-hidden="true">photo_library</span>
+                                        <span><?php echo $total_fotos; ?> <span class="hidden sm:inline" data-i18n="Fotos">Fotos</span></span>
                                     </button>
                                 </div>
                             <?php endif; ?>
@@ -346,65 +541,33 @@ if ($id_apartamento > 0) {
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 py-10">
                 <div class="lg:col-span-2">
                     <div class="border-b border-slate-200 dark:border-slate-800 pb-6 mb-8">
-                        <h2 class="text-2xl font-bold mb-2">Alojamiento Completo: <?php echo $apartamento['titulo']; ?></h2>
-                        <p class="text-[#617c89] dark:text-slate-400">6 - <?php echo $apartamento['capacidad']; ?> Huéspedes · <?php echo $apartamento['habitaciones']; ?> habitaciones · <?php echo isset($apartamento['cama']) ? $apartamento['cama'] : 0; ?> camas . <?php echo $apartamento['banos']; ?> Baños</p>
+                        <h2 class="text-xl sm:text-2xl font-bold mb-2"><span data-i18n="Alojamiento completo">Alojamiento completo</span>: <?= apt_h($apartamento['titulo']) ?></h2>
+                        <p class="text-[#617c89] dark:text-slate-400">6 - <?= (int) $apartamento['capacidad'] ?> <span data-i18n="huéspedes">huéspedes</span> · <?= (int) $apartamento['habitaciones'] ?> <span data-i18n="habitaciones">habitaciones</span> · <?= isset($apartamento['cama']) ? (int) $apartamento['cama'] : 0 ?> <span data-i18n="camas">camas</span> · <?= (int) $apartamento['banos'] ?> <span data-i18n="baños">baños</span></p>
                     </div>
                     <section class="mb-10">
-                        <h3 class="text-xl font-bold mb-4">Sobre este apartamento</h3>
-                        <p class="text-[#4b5563] dark:text-slate-300 leading-relaxed">
-                            <?php echo nl2br($apartamento['descripcion']); ?>
+                        <h2 class="text-xl font-bold mb-4" data-i18n="Sobre este apartamento">Sobre este apartamento</h2>
+                        <p class="text-[#4b5563] dark:text-slate-300 leading-relaxed break-words">
+                            <?= nl2br((string) $apartamento['descripcion']) ?>
                         </p>
                     </section>
 
                     <section class="mb-10 pt-8 border-t border-slate-200 dark:border-slate-800">
-                        <h3 class="text-xl font-bold mb-6">Lo que este lugar ofrece</h3>
+                        <h2 class="text-xl font-bold mb-6" data-i18n="Lo que este lugar ofrece">Lo que este lugar ofrece</h2>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <?php
                             if (!empty($apartamento['servicios'])) {
                                 $servicios = json_decode($apartamento['servicios'], true);
-
-                                $iconMap = [
-                                    "Acomodación y dormitorios" => "bed",
-                                    "Entretenimiento" => "theater_comedy",
-                                    "Aire acondicionado" => "ac_unit",
-                                    "Vistas panorámicas" => "panorama",
-                                    "Agua caliente" => "water_drop",
-                                    "Amenities" => "soap",
-                                    "Lavadora y Secadora" => "local_laundry_service",
-                                    "Atención 24/7" => "support_agent",
-                                    "Seguridad 24/7" => "local_police",
-                                    "Coworking" => "work",
-                                    "Wifi" => "wifi",
-                                    "Televisión" => "tv",
-                                    "Gimnasio" => "fitness_center",
-                                    "Piscinas" => "pool",
-                                    "Vista a la bahía" => "water",
-                                    "Vista a la playa" => "beach_access",
-                                    "Vista a las montañas" => "landscape",
-                                    "Vista al mar" => "sailing",
-                                    "Beneficios para huéspedes" => "loyalty",
-                                    "Admitimos mascotas" => "pets",
-                                    "Estadías largas" => "calendar_month",
-                                    "Limpieza (cargo adicional)" => "cleaning_services",
-                                    "Estacionamiento gratuito" => "local_parking",
-                                    "Cafe · Bar Piso 1" => "coffee",
-                                    "Cafetería Piso 18" => "coffee_maker",
-                                    "Servicio de restaurantes" => "restaurant",
-                                    "Check in 15:00 - 18:00 Hr" => "login",
-                                    "Check out 11:00 Hr" => "logout",
-                                    "Horas de silencio 23:00 - 7:00 Hr" => "volume_off"
-                                ];
 
                                 if (is_array($servicios)) {
                                     $count = 0;
                                     foreach ($servicios as $servicio) {
                                         $count++;
                                         $hiddenClass = ($count > 8) ? 'hidden service-item-extra' : '';
-                                        $icono = isset($iconMap[$servicio]) ? $iconMap[$servicio] : 'check_circle';
+                                        $icono = $iconosServicios[$servicio] ?? 'check_circle';
                             ?>
                                         <div class="flex items-center gap-4 py-2 <?php echo $hiddenClass; ?>">
-                                            <span class="material-symbols-outlined text-primary text-2xl"><?php echo $icono; ?></span>
-                                            <span class="text-base font-medium"><?php echo $servicio; ?></span>
+                                            <span class="material-symbols-outlined text-primary text-2xl" aria-hidden="true"><?= $icono ?></span>
+                                            <span class="text-base font-medium" data-i18n="<?= apt_h($servicio) ?>"><?= apt_h($servicio) ?></span>
                                         </div>
                                     <?php
                                     }
@@ -412,15 +575,13 @@ if ($id_apartamento > 0) {
                                     if (count($servicios) > 8) {
                                     ?>
                                         <div class="md:col-span-2 mt-4">
-                                            <button id="toggle-services-btn" onclick="toggleServices()" class="border border-slate-900 dark:border-white text-slate-900 dark:text-white px-6 py-2.5 rounded-lg font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm tracking-wide">
-                                                Mostrar más
-                                            </button>
+                                            <button type="button" id="toggle-services-btn" onclick="toggleServices()" data-i18n="Mostrar más" class="border border-slate-900 dark:border-white text-slate-900 dark:text-white px-6 py-2.5 rounded-lg font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm tracking-wide">Mostrar más</button>
                                         </div>
                             <?php
                                     }
                                 }
                             } else {
-                                echo '<p class="text-slate-500">No hay servicios especificados.</p>';
+                                echo '<p class="text-slate-500" data-i18n="No hay servicios especificados.">No hay servicios especificados.</p>';
                             }
                             ?>
                         </div>
@@ -428,31 +589,31 @@ if ($id_apartamento > 0) {
 
                     <div class="max-w-[600px] mx-auto bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden font-sans text-gray-800">
 
-                        <div class="p-8 pb-6 bg-white">
-                            <h2 id="status-text" class="text-3xl font-bold text-gray-900 transition-all duration-300">Seleccione su llegada</h2>
+                        <div class="p-5 sm:p-8 pb-4 sm:pb-6 bg-white">
+                            <h2 id="status-text" data-i18n="Seleccione su llegada" class="text-2xl sm:text-3xl font-bold text-gray-900 transition-all duration-300">Seleccione su llegada</h2>
                             <p id="helper-text" class="text-gray-500 mt-2">Apartamento 1730 Reserva del Mar 1</p>
                         </div>
 
-                        <div class="px-8 pb-8">
-                            <div class="flex justify-between items-center mb-6">
-                                <h3 id="calendar-month-year" class="font-bold text-lg text-gray-700"></h3>
+                        <div class="px-3 sm:px-8 pb-6 sm:pb-8">
+                            <div class="flex justify-between items-center mb-4 sm:mb-6 px-2 sm:px-0">
+                                <h3 id="calendar-month-year" class="font-bold text-lg text-gray-700 first-letter:uppercase" aria-live="polite"></h3>
                                 <div class="flex space-x-2">
-                                    <button id="prev-month" class="p-2 hover:bg-gray-100 rounded-full border border-gray-200 transition">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <button type="button" id="prev-month" data-i18n-aria="Mes anterior" aria-label="Mes anterior" class="p-2 hover:bg-gray-100 rounded-full border border-gray-200 transition">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                                         </svg>
                                     </button>
-                                    <button id="next-month" class="p-2 hover:bg-gray-100 rounded-full border border-gray-200 transition">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <button type="button" id="next-month" data-i18n-aria="Mes siguiente" aria-label="Mes siguiente" class="p-2 hover:bg-gray-100 rounded-full border border-gray-200 transition">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                                         </svg>
                                     </button>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-7 mb-2 border-b border-gray-50 pb-2">
+                            <div class="grid grid-cols-7 mb-2 border-b border-gray-50 pb-2" id="custom-calendar-weekdays">
                                 <?php foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $d): ?>
-                                    <div class="text-center text-xs font-bold text-gray-400 uppercase tracking-widest"><?= $d ?></div>
+                                    <div class="text-center text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-wider sm:tracking-widest"><?= $d ?></div>
                                 <?php endforeach; ?>
                             </div>
 
@@ -462,7 +623,7 @@ if ($id_apartamento > 0) {
 
                             <div class="mt-8 pt-6 border-t border-gray-100 flex flex-col gap-3">
                                 <div class="flex justify-between items-center">
-                                    <button id="custom-reset-btn" class="text-sm font-bold underline text-black hover:bg-gray-50 px-4 py-2 rounded-lg">Borrar fechas</button>
+                                    <button type="button" id="custom-reset-btn" data-i18n="Borrar fechas" class="text-sm font-bold underline text-black hover:bg-gray-50 px-4 py-2 rounded-lg">Borrar fechas</button>
                                 </div>
                             </div>
                         </div>
@@ -484,14 +645,14 @@ if ($id_apartamento > 0) {
                     <!-- Reseñas -->
                     <section class="mb-10 pt-8 border-t border-slate-200 dark:border-slate-800">
                         <div class="flex items-center gap-2 mb-6">
-                            <span class="material-symbols-outlined text-primary fill-1">star</span>
-                            <h3 class="text-xl font-bold" id="resenas-header">
+                            <span class="material-symbols-outlined text-primary fill-1" aria-hidden="true">star</span>
+                            <h2 class="text-xl font-bold" id="resenas-header">
                                 <?php if ($apartamento['total_resenas'] > 0): ?>
                                     <?php echo number_format($apartamento['promedio_calificacion'], 1); ?> · <?php echo $apartamento['total_resenas']; ?> <span data-i18n="reseñas">reseñas</span>
                                 <?php else: ?>
                                     <span data-i18n="Sin reseñas">Sin reseñas</span>
                                 <?php endif; ?>
-                            </h3>
+                            </h2>
                         </div>
 
                         <?php if ($resenas_total > 0): ?>
@@ -503,7 +664,8 @@ if ($id_apartamento > 0) {
                                     $index++;
                                     $hiddenClass = ($index > $max_initial) ? 'hidden review-item-extra' : '';
                                     $nombre = trim(($resena['nombre'] ?? '') . ' ' . ($resena['apellido'] ?? ''));
-                                    if ($nombre === '') $nombre = '<span data-i18n="Huésped">Huésped</span>';
+                                    $nombreAnonimo = ($nombre === '');
+                                    if ($nombreAnonimo) $nombre = 'Huésped';
 
                                     $img = '';
                                     if (!empty($resena['imagen'])) {
@@ -518,8 +680,11 @@ if ($id_apartamento > 0) {
                                     }
 
                                     $fechaTexto = '';
+                                    $fechaIso = '';
                                     if ($resenas_fecha_col && !empty($resena[$resenas_fecha_col])) {
-                                        $fechaTexto = date('F Y', strtotime($resena[$resenas_fecha_col]));
+                                        $ts = strtotime($resena[$resenas_fecha_col]);
+                                        $fechaTexto = date('m/Y', $ts);
+                                        $fechaIso = date('Y-m-d', $ts); // el JS la muestra como "mes año" en el idioma actual
                                     }
                                     $cal = (int)($resena['calificacion'] ?? 0);
                                     if ($cal < 0) $cal = 0;
@@ -528,9 +693,9 @@ if ($id_apartamento > 0) {
                                 ?>
                                     <div class="flex flex-col gap-3 <?php echo $hiddenClass; ?>">
                                         <div class="flex items-center gap-4">
-                                            <div class="w-12 h-12 rounded-full bg-cover bg-center border border-slate-200 dark:border-slate-800" style="background-image: url('<?php echo htmlspecialchars($img); ?>');"></div>
-                                            <div>
-                                                <p class="font-bold"><?php echo htmlspecialchars($nombre); ?></p>
+                                            <img src="<?= apt_h($img) ?>" alt="" width="48" height="48" loading="lazy" decoding="async" class="w-12 h-12 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-800">
+                                            <div class="min-w-0">
+                                                <p class="font-bold break-words"<?= $nombreAnonimo ? ' data-i18n="Huésped"' : '' ?>><?= apt_h($nombre) ?></p>
                                                 <div class="flex items-center gap-2 text-xs text-[#617c89] dark:text-slate-400">
                                                     <div class="flex items-center gap-0.5">
                                                         <?php for ($s = 1; $s <= 5; $s++): ?>
@@ -539,17 +704,17 @@ if ($id_apartamento > 0) {
                                                     </div>
                                                     <?php if ($fechaTexto !== ''): ?>
                                                         <span class="w-1 h-1 bg-slate-300 dark:bg-slate-600 rounded-full"></span>
-                                                        <span><?php echo htmlspecialchars($fechaTexto); ?></span>
+                                                        <time datetime="<?= apt_h($fechaIso) ?>" data-date="<?= apt_h($fechaIso) ?>"><?= apt_h($fechaTexto) ?></time>
                                                     <?php endif; ?>
                                                 </div>
                                             </div>
                                         </div>
-                                        <p class="text-sm text-[#4b5563] dark:text-slate-300"><?php echo $comentario; ?></p>
+                                        <p class="text-sm text-[#4b5563] dark:text-slate-300 break-words"><?php echo $comentario; ?></p>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
                             <?php if ($resenas_total > 4): ?>
-                                <button id="toggle-reviews-btn" onclick="toggleReviews()" class="mt-8 text-primary font-bold hover:underline" data-i18n="Mostrar todas las reseñas">Mostrar todas las reseñas</button>
+                                <button type="button" id="toggle-reviews-btn" onclick="toggleReviews()" class="mt-8 text-primary font-bold hover:underline" data-i18n="Mostrar todas las reseñas">Mostrar todas las reseñas</button>
                             <?php endif; ?>
                         <?php else: ?>
                             <div id="no-reviews-container" class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -560,21 +725,21 @@ if ($id_apartamento > 0) {
 
                     <!-- inicio del del mapa -->
                     <section class="pt-8 border-t border-slate-200 dark:border-slate-800">
-                        <h3 class="text-xl font-bold mb-6 text-slate-900 dark:text-white" data-i18n="Dónde te quedarás">Dónde te quedarás</h3>
+                        <h2 class="text-xl font-bold mb-6 text-slate-900 dark:text-white" data-i18n="Dónde te quedarás">Dónde te quedarás</h2>
 
-                        <div class="relative w-full h-80 rounded-2xl overflow-hidden shadow-inner border border-slate-200 dark:border-slate-700">
+                        <div class="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden shadow-inner border border-slate-200 dark:border-slate-700 bg-slate-200 dark:bg-slate-800">
                             <div id="map" class="w-full h-full z-0"></div>
 
-                            <a href="https://www.google.com/maps/dir/?api=1&destination=11.1909354,-74.2306332"
-                                target="_blank"
+                            <a href="https://www.google.com/maps/dir/?api=1&amp;destination=11.1909354,-74.2306332"
+                                target="_blank" rel="noopener"
                                 class="absolute bottom-4 right-4 z-[1000] bg-white/90 backdrop-blur-sm dark:bg-slate-900/90 text-slate-800 dark:text-white px-4 py-2 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 hover:bg-white transition-all border border-slate-100 dark:border-slate-800">
-                                <span class="material-symbols-outlined text-[18px]">directions</span>
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions</span>
                                 <span data-i18n="Cómo llegar">Cómo llegar</span>
                             </a>
                         </div>
 
                         <div class="mt-5 flex items-start gap-3">
-                            <span class="material-symbols-outlined text-blue-500 mt-1">location_on</span>
+                            <span class="material-symbols-outlined text-blue-500 mt-1" aria-hidden="true">location_on</span>
                             <div>
                                 <p class="font-bold text-lg text-slate-900 dark:text-white leading-tight">Apartamento 1730 - Torre 4 - Reserva del Mar 1</p>
                                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -585,36 +750,72 @@ if ($id_apartamento > 0) {
                     </section>
 
                     <script>
-                        document.addEventListener('DOMContentLoaded', function() {
-                            const lat = 11.1909354;
-                            const lng = -74.2306332;
+                        // El mapa (Leaflet) se descarga solo cuando el usuario se acerca a él:
+                        // así no retrasa la carga inicial de la página.
+                        (function() {
+                            const mapEl = document.getElementById('map');
+                            if (!mapEl) return;
+                            let started = false;
 
-                            // Inicializar mapa sin zoom de scroll molesto
-                            const map = L.map('map', {
-                                scrollWheelZoom: false,
-                                zoomControl: false
-                            }).setView([lat, lng], 16);
+                            function loadCss(href) {
+                                const l = document.createElement('link');
+                                l.rel = 'stylesheet';
+                                l.href = href;
+                                document.head.appendChild(l);
+                            }
 
-                            // Capa de Google Maps (Estándar/Calles)
-                            L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-                                maxZoom: 20,
-                                attribution: '&copy; Google Maps'
-                            }).addTo(map);
+                            function initMap() {
+                                if (started) return;
+                                started = true;
+                                loadCss('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+                                loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js').then(function() {
+                                    const lat = 11.1909354;
+                                    const lng = -74.2306332;
 
-                            // Añadir control de zoom en una posición menos invasiva
-                            L.control.zoom({
-                                position: 'topright'
-                            }).addTo(map);
+                                    // Inicializar mapa sin zoom de scroll molesto
+                                    const map = L.map('map', {
+                                        scrollWheelZoom: false,
+                                        zoomControl: false
+                                    }).setView([lat, lng], 16);
 
-                            // Marcador y textos seguros
-                            const marker = L.marker([lat, lng]).addTo(map);
-                            const lang = localStorage.getItem('preferredLang') || 'es';
+                                    // Capa de Google Maps (Estándar/Calles)
+                                    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                                        maxZoom: 20,
+                                        attribution: '&copy; Google Maps'
+                                    }).addTo(map);
 
-                            const towerText = (typeof translations !== 'undefined' && translations[lang] && translations[lang]['Torre 4']) || 'Torre 4';
-                            const resText = (typeof translations !== 'undefined' && translations[lang] && translations[lang]['Reserva del Mar 1']) || 'Reserva del Mar 1';
+                                    // Añadir control de zoom en una posición menos invasiva
+                                    L.control.zoom({
+                                        position: 'topright'
+                                    }).addTo(map);
 
-                            marker.bindPopup(`<b style='font-family: sans-serif;'>${resText}</b><br>${towerText}`).openPopup();
-                        });
+                                    const marker = L.marker([lat, lng]).addTo(map);
+                                    const popupHtml = () => `<b style='font-family: sans-serif;'>Reserva del Mar 1</b><br>${t('Torre 4')}`;
+                                    marker.bindPopup(popupHtml()).openPopup();
+
+                                    // Al cambiar de idioma se actualiza el texto del marcador
+                                    document.addEventListener('langchange', function() {
+                                        marker.setPopupContent(popupHtml());
+                                    });
+                                }).catch(function(e) {
+                                    console.error('No se pudo cargar el mapa', e);
+                                });
+                            }
+
+                            if ('IntersectionObserver' in window) {
+                                const io = new IntersectionObserver(function(entries) {
+                                    if (entries.some(e => e.isIntersecting)) {
+                                        io.disconnect();
+                                        initMap();
+                                    }
+                                }, {
+                                    rootMargin: '400px 0px'
+                                });
+                                io.observe(mapEl);
+                            } else {
+                                window.addEventListener('load', initMap);
+                            }
+                        })();
                     </script>
                     <!-- Fin del mapa -->
                 </div>
@@ -718,7 +919,7 @@ if ($id_apartamento > 0) {
                         <button onclick="goToReservation()" class="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 mb-4" data-i18n="Reservar ahora">
                             Reservar ahora
                         </button>
-                        <p class="text-center text-sm text-[#617c89] mb-6" data-i18n="No abra cargos todavía">No abra cargos todavía</p>
+                        <p class="text-center text-sm text-[#617c89] mb-6" data-i18n="No se te cobrará nada todavía">No se te cobrará nada todavía</p>
 
                         <div id="price-breakdown" class="hidden space-y-3 mb-6">
                             <div class="flex justify-between text-base">
@@ -765,7 +966,8 @@ if ($id_apartamento > 0) {
                             <div class="w-24 h-24 md:w-32 md:h-32 shrink-0">
                                 <img
                                     src="/public/img/logo-def-Photoroom.png"
-                                    alt="logo"
+                                    alt="Santamartabeachfront"
+                                    width="128" height="128" loading="lazy" decoding="async"
                                     class="w-full h-full object-contain">
                             </div>
 
@@ -898,20 +1100,13 @@ if ($id_apartamento > 0) {
                     <!-- QR / RESEÑAS -->
                     <section class="lg:col-span-2 flex flex-col items-center lg:items-start text-center lg:text-left">
 
-                        <h2 class="font-bold mb-5 text-white uppercase tracking-wider text-xs">
-                            Comparte y califícanos
-                        </h2>
+                        <h2 class="font-bold mb-5 text-white uppercase tracking-wider text-xs" data-i18n="Comparte y califícanos">Comparte y califícanos</h2>
 
                         <div class="bg-white p-3 rounded-2xl shadow-xl">
-                            <div id="qrcode-footer"></div>
+                            <div id="qrcode-footer" class="w-[150px] h-[150px]"></div>
                         </div>
 
-                        <p class="text-gray-300 text-xs leading-relaxed mt-4 max-w-[180px]">
-                            Escanea el código QR para visitar nuestro perfil en Google y
-                            <span class="text-blue-400 font-semibold">
-                                dejar tu reseña.
-                            </span>
-                        </p>
+                        <p class="text-gray-300 text-xs leading-relaxed mt-4 max-w-[180px]" data-i18n="qr_text_html">Escanea el código QR para visitar nuestro perfil en Google y <span class="text-blue-400 font-semibold">dejar tu reseña.</span></p>
 
 
 
@@ -933,7 +1128,7 @@ if ($id_apartamento > 0) {
                             Todos los derechos reservados.
                         </span>
                         |
-                        Hecho por
+                        <span data-i18n="Hecho por">Hecho por</span>
                         <a
                             href="https://richardcastiblanco.xyz/"
                             target="_blank"
@@ -952,8 +1147,7 @@ if ($id_apartamento > 0) {
                                 <a
                                     class="hover:text-white transition-colors"
                                     href="/php/politica-terminos/politica-privacidad.php"
-                                    data-key="foo_privacy">
-                                    Políticas de Privacidad
+                                    data-i18n="foo_privacy">Políticas de Privacidad
                                 </a>
                             </li>
 
@@ -961,8 +1155,7 @@ if ($id_apartamento > 0) {
                                 <a
                                     class="hover:text-white transition-colors"
                                     href="/php/politica-terminos/politica-privacidad.php"
-                                    data-key="foo_terms">
-                                    Términos y Condiciones
+                                    data-i18n="foo_terms">Términos y Condiciones
                                 </a>
                             </li>
 
@@ -976,27 +1169,41 @@ if ($id_apartamento > 0) {
 
         </footer>
 
-        <!-- LIBRERÍA QR -->
-        <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-
-        <!-- GENERACIÓN DEL QR -->
+        <!-- GENERACIÓN DEL QR: la librería se descarga solo cuando el pie de página se acerca -->
         <script>
-            document.addEventListener("DOMContentLoaded", function() {
-
+            (function() {
                 const qrContainer = document.getElementById("qrcode-footer");
+                if (!qrContainer) return;
 
-                if (qrContainer) {
-                    new QRCode(qrContainer, {
-                        text: "https://share.google/7p47kpoNR6FN3WJRe",
-                        width: 150,
-                        height: 150,
-                        colorDark: "#101c22",
-                        colorLight: "#ffffff",
-                        correctLevel: QRCode.CorrectLevel.H
-                    });
+                function drawQr() {
+                    loadScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js").then(function() {
+                        new QRCode(qrContainer, {
+                            text: "https://share.google/7p47kpoNR6FN3WJRe",
+                            width: 150,
+                            height: 150,
+                            colorDark: "#101c22",
+                            colorLight: "#ffffff",
+                            correctLevel: QRCode.CorrectLevel.H
+                        });
+                        const img = qrContainer.querySelector("img");
+                        if (img) img.alt = "QR Google";
+                    }).catch(console.error);
                 }
 
-            });
+                if ('IntersectionObserver' in window) {
+                    const io = new IntersectionObserver(function(entries) {
+                        if (entries.some(e => e.isIntersecting)) {
+                            io.disconnect();
+                            drawQr();
+                        }
+                    }, {
+                        rootMargin: '300px 0px'
+                    });
+                    io.observe(qrContainer);
+                } else {
+                    window.addEventListener('load', drawQr);
+                }
+            })();
         </script>
 
         <script>
@@ -1008,8 +1215,8 @@ if ($id_apartamento > 0) {
 
         <div id="gallery-modal" class="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl hidden flex-col transition-all duration-300">
             <div class="p-4 flex justify-between items-center text-white border-b border-white/10 bg-black/20 sticky top-0 w-full z-20">
-                <button onclick="closeGallery()" class="p-2 hover:bg-white/10 rounded-full transition-all group">
-                    <span class="material-symbols-outlined group-hover:rotate-90 transition-transform">close</span>
+                <button type="button" onclick="closeGallery()" class="p-2 hover:bg-white/10 rounded-full transition-all group" data-i18n-aria="Cerrar" aria-label="Cerrar">
+                    <span class="material-symbols-outlined group-hover:rotate-90 transition-transform" aria-hidden="true">close</span>
                 </button>
                 <div class="flex flex-col items-center">
                     <span class="font-bold text-lg tracking-wide" data-i18n="Galería del Apartamento">Galería del Apartamento</span>
@@ -1025,9 +1232,10 @@ if ($id_apartamento > 0) {
                     <?php if ($apartamento['imagen_principal']): ?>
                         <div class="col-span-2 row-span-2 relative rounded-2xl overflow-hidden cursor-pointer group shadow-2xl"
                             onclick="openLightbox(<?php echo $globalIndex++; ?>)">
-                            <img src="<?php echo $ruta_img; ?>"
+                            <img src="<?= apt_h($ruta_img) ?>"
                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                alt="Principal">
+                                loading="lazy" decoding="async"
+                                data-i18n-alt="Vista principal" alt="Vista principal">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
                                 <p class="text-white text-sm font-light" data-i18n="Vista principal">Vista principal</p>
                             </div>
@@ -1037,9 +1245,10 @@ if ($id_apartamento > 0) {
                     <?php foreach ($imagenes_galeria as $img): ?>
                         <div class="relative rounded-xl md:rounded-2xl overflow-hidden cursor-pointer group shadow-lg"
                             onclick="openLightbox(<?php echo $globalIndex++; ?>)">
-                            <img src="/assets/img/apartamentos/<?php echo $img; ?>"
+                            <img src="/assets/img/apartamentos/<?= apt_h($img) ?>"
                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                alt="Galería">
+                                loading="lazy" decoding="async"
+                                data-i18n-alt="Foto del apartamento" alt="Foto del apartamento">
                             <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors"></div>
                         </div>
                     <?php endforeach; ?>
@@ -1047,7 +1256,7 @@ if ($id_apartamento > 0) {
                     <?php foreach ($videos_galeria as $vid): ?>
                         <div class="relative rounded-xl md:rounded-2xl overflow-hidden bg-zinc-900 cursor-pointer group shadow-lg border border-white/5"
                             onclick="openLightbox(<?php echo $globalIndex++; ?>)">
-                            <video src="/assets/video/apartamentos/<?php echo $vid; ?>"
+                            <video src="/assets/video/apartamentos/<?= apt_h($vid) ?>" preload="none" muted playsinline
                                 class="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity"></video>
 
                             <div class="absolute inset-0 flex flex-col items-center justify-center">
@@ -1068,41 +1277,45 @@ if ($id_apartamento > 0) {
 
         <!-- Modal para ver imagen/video individual en grande -->
         <div id="lightbox-modal" class="fixed inset-0 z-[110] bg-black/95 hidden flex justify-center items-center p-4">
-            <button onclick="closeLightbox()" class="absolute top-4 right-4 p-2 text-white hover:bg-white/20 rounded-full transition-colors z-30">
-                <span class="material-symbols-outlined text-3xl">close</span>
+            <button type="button" onclick="closeLightbox()" class="absolute top-4 right-4 p-2 text-white hover:bg-white/20 rounded-full transition-colors z-30" data-i18n-aria="Cerrar" aria-label="Cerrar">
+                <span class="material-symbols-outlined text-3xl" aria-hidden="true">close</span>
             </button>
 
-            <button onclick="changeSlide(-1)" class="absolute left-4 p-2 text-white hover:bg-white/20 rounded-full transition-colors z-30 hidden md:block">
-                <span class="material-symbols-outlined text-5xl">chevron_left</span>
+            <button type="button" onclick="changeSlide(-1)" class="absolute left-1 md:left-4 p-1 md:p-2 text-white bg-black/30 md:bg-transparent hover:bg-white/20 rounded-full transition-colors z-30" data-i18n-aria="Anterior" aria-label="Anterior">
+                <span class="material-symbols-outlined text-4xl md:text-5xl" aria-hidden="true">chevron_left</span>
             </button>
 
-            <div id="lightbox-content" class="w-full max-w-6xl h-full flex justify-center items-center relative p-4">
+            <div id="lightbox-content" class="w-full max-w-6xl h-full flex justify-center items-center relative p-2 md:p-4">
                 <!-- Contenido dinámico -->
             </div>
 
-            <button onclick="changeSlide(1)" class="absolute right-4 p-2 text-white hover:bg-white/20 rounded-full transition-colors z-30 hidden md:block">
-                <span class="material-symbols-outlined text-5xl">chevron_right</span>
+            <button type="button" onclick="changeSlide(1)" class="absolute right-1 md:right-4 p-1 md:p-2 text-white bg-black/30 md:bg-transparent hover:bg-white/20 rounded-full transition-colors z-30" data-i18n-aria="Siguiente" aria-label="Siguiente">
+                <span class="material-symbols-outlined text-4xl md:text-5xl" aria-hidden="true">chevron_right</span>
             </button>
         </div>
 
 
     <?php endif; ?>
 
-
+    <?php if ($apartamento): ?>
+    <!-- Calendario (flatpickr): al final del body para no bloquear el primer pintado -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
     <script>
+        // Traducir ya (antes del primer pintado) si el idioma elegido no es español
+        applyTranslations(getLang());
+
         // --- 1. UTILIDADES Y COMPARTIR ---
         function shareApartment() {
-            const lang = localStorage.getItem('preferredLang') || 'es';
-            const shareText = (translations[lang] && translations[lang]['Mira este increíble apartamento en Santa Marta']) || 'Mira este increíble apartamento en Santa Marta';
-            const copyText = (translations[lang] && translations[lang]['¡Enlace copiado al portapapeles!']) || '¡Enlace copiado al portapapeles!';
+            const shareText = t('Mira este increíble apartamento en Santa Marta');
+            const copyText = t('¡Enlace copiado al portapapeles!');
 
             if (navigator.share) {
                 navigator.share({
-                    title: <?php echo json_encode($apartamento['titulo'] ?? 'Apartamento'); ?>,
+                    title: <?php echo json_encode($apartamento['titulo'] ?? 'Apartamento', JSON_HEX_TAG); ?>,
                     text: shareText,
                     url: window.location.href
                 }).catch(console.error);
-            } else {
+            } else if (navigator.clipboard) {
                 navigator.clipboard.writeText(window.location.href).then(() => {
                     alert(copyText);
                 });
@@ -1112,7 +1325,6 @@ if ($id_apartamento > 0) {
         function toggleServices() {
             const extras = document.querySelectorAll('.service-item-extra');
             const btn = document.getElementById('toggle-services-btn');
-            const lang = localStorage.getItem('preferredLang') || 'es';
             let isHidden = true;
 
             extras.forEach(item => {
@@ -1125,11 +1337,9 @@ if ($id_apartamento > 0) {
                 }
             });
 
-            btn.setAttribute('data-i18n', isHidden ? 'Mostrar más' : 'Mostrar menos');
-
-            if (typeof applyTranslations === 'function') {
-                applyTranslations(lang);
-            }
+            const key = isHidden ? 'Mostrar más' : 'Mostrar menos';
+            btn.setAttribute('data-i18n', key);
+            btn.textContent = t(key);
         }
 
         // --- 2. GALERÍA Y LIGHTBOX ---
@@ -1176,15 +1386,16 @@ if ($id_apartamento > 0) {
         function updateLightboxContent() {
             const item = galleryItems[currentIndex];
             const content = document.getElementById('lightbox-content');
+            if (!item) return;
 
             // Detener videos anteriores
             const oldVideo = content.querySelector('video');
             if (oldVideo) oldVideo.pause();
 
             if (item.type === 'image') {
-                content.innerHTML = `<img src="${item.src}" class="max-w-full max-h-full object-contain shadow-2xl rounded-lg">`;
+                content.innerHTML = `<img src="${item.src}" alt="${t('Foto del apartamento')}" class="max-w-full max-h-full object-contain shadow-2xl rounded-lg">`;
             } else {
-                content.innerHTML = `<video src="${item.src}" controls autoplay class="max-w-full max-h-full shadow-2xl rounded-lg"></video>`;
+                content.innerHTML = `<video src="${item.src}" controls autoplay playsinline class="max-w-full max-h-full shadow-2xl rounded-lg"></video>`;
             }
         }
 
@@ -1205,14 +1416,36 @@ if ($id_apartamento > 0) {
 
         // Navegación por teclado
         document.addEventListener('keydown', function(e) {
-            if (document.getElementById('lightbox-modal').classList.contains('hidden')) return;
+            if (document.getElementById('lightbox-modal').classList.contains('hidden')) {
+                if (e.key === 'Escape' && !document.getElementById('gallery-modal').classList.contains('hidden')) closeGallery();
+                return;
+            }
             if (e.key === 'ArrowLeft') changeSlide(-1);
             if (e.key === 'ArrowRight') changeSlide(1);
             if (e.key === 'Escape') closeLightbox();
         });
 
+        // Deslizar con el dedo en el móvil para pasar de foto
+        (function() {
+            const box = document.getElementById('lightbox-modal');
+            let startX = null;
+            box.addEventListener('touchstart', e => {
+                startX = e.touches[0].clientX;
+            }, {
+                passive: true
+            });
+            box.addEventListener('touchend', e => {
+                if (startX === null) return;
+                const dx = e.changedTouches[0].clientX - startX;
+                if (Math.abs(dx) > 50) changeSlide(dx < 0 ? 1 : -1);
+                startX = null;
+            }, {
+                passive: true
+            });
+        })();
+
         // --- 3. LÓGICA DE RESERVA Y PRECIOS ---
-        const basePrice = <?php echo $apartamento['precio']; ?>;
+        const basePrice = <?php echo (float) $apartamento['precio']; ?>;
         const maxCapacity = 8;
         const cleaningFee = 80000;
 
@@ -1234,9 +1467,39 @@ if ($id_apartamento > 0) {
         let isDatePickerOpen = false;
         let fp;
 
+        // Idioma del calendario de flatpickr (inglés viene incluido; el resto se descarga al usarlo)
+        function flatpickrLocale(lang) {
+            if (lang === 'en' || typeof flatpickr === 'undefined') return Promise.resolve('default');
+            if (flatpickr.l10ns && flatpickr.l10ns[lang]) return Promise.resolve(lang);
+            return loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/' + lang + '.js')
+                .then(() => (flatpickr.l10ns && flatpickr.l10ns[lang]) ? lang : 'default')
+                .catch(() => 'default');
+        }
+
+        function applyFlatpickrLocale(lang) {
+            if (!fp) return;
+            flatpickrLocale(lang).then(code => {
+                if (lang !== getLang()) return; // el usuario ya eligió otro idioma
+                const base = code === 'default' ? flatpickr.l10ns.default : flatpickr.l10ns[code];
+                // La semana empieza el lunes en todos los idiomas, como el calendario de la página
+                fp.set('locale', Object.assign({}, base, {
+                    firstDayOfWeek: 1
+                }));
+            });
+        }
+
+        function setStatus(key) {
+            const el = document.getElementById('status-text');
+            if (!el) return;
+            el.setAttribute('data-i18n', key);
+            el.textContent = t(key);
+        }
+
         if (typeof flatpickr !== 'undefined') {
             fp = flatpickr("#checkin-input", {
-                locale: "es",
+                locale: {
+                    firstDayOfWeek: 1
+                },
                 minDate: "today",
                 dateFormat: "Y-m-d",
                 altInput: true,
@@ -1259,7 +1522,7 @@ if ($id_apartamento > 0) {
                         isDatePickerOpen = false;
 
                         // Actualizar calendario personalizado
-                        if (document.getElementById('status-text')) document.getElementById('status-text').innerText = "¡Listo!";
+                        setStatus('¡Listo!');
                     } else {
                         selectedDates.checkin = dates[0] || null;
                         selectedDates.checkout = null;
@@ -1267,7 +1530,7 @@ if ($id_apartamento > 0) {
                         document.getElementById('price-breakdown').classList.add('hidden');
 
                         // Actualizar texto estado
-                        if (document.getElementById('status-text')) document.getElementById('status-text').innerText = selectedDates.checkin ? "Seleccione su salida" : "Seleccione su llegada";
+                        setStatus(selectedDates.checkin ? 'Seleccione su salida' : 'Seleccione su llegada');
                     }
                     // Siempre renderizar el calendario para mostrar selección
                     if (typeof renderCustomCalendar === 'function') {
@@ -1275,6 +1538,9 @@ if ($id_apartamento > 0) {
                     }
                 }
             });
+            // El placeholder del campo visible (altInput) también se traduce
+            if (fp.altInput) fp.altInput.setAttribute('data-i18n-placeholder', 'Agrega fecha');
+            applyFlatpickrLocale(getLang());
         } else {
             console.error("Librería flatpickr no encontrada");
         }
@@ -1283,8 +1549,8 @@ if ($id_apartamento > 0) {
         window.addEventListener('beforeunload', function(e) {
             if (isDatePickerOpen) {
                 e.preventDefault();
-                e.returnValue = '¿Estás seguro de que quieres salir? Los cambios que hayas hecho podrían no guardarse.';
-                return '¿Estás seguro de que quieres salir? Los cambios que hayas hecho podrían no guardarse.';
+                e.returnValue = '';
+                return '';
             }
         });
 
@@ -1306,6 +1572,10 @@ if ($id_apartamento > 0) {
                 guestDropdown.classList.add('hidden');
             }
         });
+
+        function closeGuestDropdown() {
+            guestDropdown.classList.add('hidden');
+        }
 
         function updateGuest(type, change) {
             const newValue = guests[type] + change;
@@ -1332,27 +1602,21 @@ if ($id_apartamento > 0) {
         }
 
         function updateGuestUI() {
-            const lang = localStorage.getItem('preferredLang') || 'es';
             document.getElementById('count-adults').textContent = guests.adults;
             document.getElementById('count-children').textContent = guests.children;
             document.getElementById('count-infants').textContent = guests.infants;
 
             let totalGuests = guests.adults + guests.children;
-            let guestText = totalGuests > 1 ?
-                (translations[lang] && translations[lang]['Huéspedes'] || 'Huéspedes') :
-                (translations[lang] && translations[lang]['Huésped'] || 'Huésped');
+            let guestText = totalGuests > 1 ? t('Huéspedes') : t('Huésped');
 
             let summary = `${totalGuests} ${guestText}`;
 
             if (guests.infants > 0) {
-                let infantText = guests.infants > 1 ?
-                    (translations[lang] && translations[lang]['Bebés'] || 'Bebés') :
-                    (translations[lang] && translations[lang]['Bebé'] || 'Bebé');
+                let infantText = guests.infants > 1 ? t('Bebés') : t('Bebé');
                 summary += `, ${guests.infants} ${infantText}`;
             }
             if (guests.guideDog) {
-                let guideDogText = (translations[lang] && translations[lang]['Perro de guía'] || 'Perro de guía');
-                summary += `, ${guideDogText}`;
+                summary += `, ${t('Perro de guía')}`;
             }
 
             document.getElementById('guest-summary').textContent = summary;
@@ -1386,11 +1650,9 @@ if ($id_apartamento > 0) {
 
                 const nightsText = document.getElementById('nights-text');
                 if (nightsText) {
-                    nightsText.setAttribute('data-i18n', nights > 1 ? 'noches' : 'noche');
-                    const lang = localStorage.getItem('preferredLang') || 'es';
-                    if (typeof applyTranslations === 'function') {
-                        applyTranslations(lang);
-                    }
+                    const key = nights > 1 ? 'noches' : 'noche';
+                    nightsText.setAttribute('data-i18n', key);
+                    nightsText.textContent = t(key);
                 }
                 document.getElementById('price-breakdown').classList.remove('hidden');
             }
@@ -1400,26 +1662,19 @@ if ($id_apartamento > 0) {
             // Verificación de seguridad para flatpickr
             if (typeof fp === 'undefined') {
                 console.error("Flatpickr no inicializado");
-                alert("Error: El sistema de reservas no se ha cargado correctamente. Por favor recarga la página.");
+                alert(t('error_sistema_reservas'));
                 return;
             }
 
             if (!selectedDates.checkin || !selectedDates.checkout) {
-                const lang = localStorage.getItem('preferredLang') || 'es';
-                let alertMsg = 'Por favor, selecciona las fechas de llegada y salida.';
-
-                if (typeof translations !== 'undefined' && translations[lang] && translations[lang]['Por favor, selecciona las fechas de llegada y salida.']) {
-                    alertMsg = translations[lang]['Por favor, selecciona las fechas de llegada y salida.'];
-                }
-
-                alert(alertMsg);
+                alert(t('Por favor, selecciona las fechas de llegada y salida.'));
                 fp.open();
                 return;
             }
 
             try {
                 const params = new URLSearchParams({
-                    id: <?php echo $id_apartamento; ?>,
+                    id: <?php echo (int) $id_apartamento; ?>,
                     checkin: fp.formatDate(selectedDates.checkin, "Y-m-d"),
                     checkout: fp.formatDate(selectedDates.checkout, "Y-m-d"),
                     adults: guests.adults,
@@ -1433,11 +1688,10 @@ if ($id_apartamento > 0) {
                 <?php endif; ?>
 
                 // Redirección explícita
-                console.log("Redirigiendo a reservar.php con params:", params.toString());
                 window.location.href = '/php/reserva-apartamento/reservar.php?' + params.toString();
             } catch (e) {
                 console.error("Error al procesar reserva:", e);
-                alert("Ocurrió un error al procesar la solicitud. Intenta nuevamente.");
+                alert(t('error_procesar'));
             }
         }
 
@@ -1445,29 +1699,40 @@ if ($id_apartamento > 0) {
         function toggleReviews() {
             const extra = document.querySelectorAll('.review-item-extra');
             const btn = document.getElementById('toggle-reviews-btn');
-            const lang = localStorage.getItem('preferredLang') || 'es';
             if (!btn) return;
 
             const isHidden = extra.length > 0 && extra[0].classList.contains('hidden');
             extra.forEach(el => el.classList.toggle('hidden'));
 
-            btn.setAttribute('data-i18n', isHidden ? 'Mostrar menos' : 'Mostrar todas las reseñas');
-
-            if (typeof applyTranslations === 'function') {
-                applyTranslations(lang);
-            }
+            const key = isHidden ? 'Mostrar menos' : 'Mostrar todas las reseñas';
+            btn.setAttribute('data-i18n', key);
+            btn.textContent = t(key);
         }
 
         // --- 5. LOGICA CALENDARIO PERSONALIZADO (Integrada) ---
-        // Variables globales para el calendario personalizado
-        const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        // Los nombres de meses y días salen del navegador (Intl) en el idioma actual
         let currDate = new Date();
         let currMonth = currDate.getMonth();
         let currYear = currDate.getFullYear();
 
         const calendarGrid = document.getElementById('custom-calendar-grid');
         const monthYearLabel = document.getElementById('calendar-month-year');
-        const statusText = document.getElementById('status-text');
+
+        function calendarLocale() {
+            return LANG_LOCALES[getLang()] || 'es-CO';
+        }
+
+        function renderWeekdays() {
+            const wrap = document.getElementById('custom-calendar-weekdays');
+            if (!wrap) return;
+            const fmt = new Intl.DateTimeFormat(calendarLocale(), {
+                weekday: 'short'
+            });
+            // 2024-01-01 fue lunes
+            Array.from(wrap.children).forEach((cell, i) => {
+                cell.textContent = fmt.format(new Date(2024, 0, 1 + i)).replace('.', '');
+            });
+        }
 
         function formatDateISO(date) {
             return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
@@ -1475,6 +1740,7 @@ if ($id_apartamento > 0) {
 
         function initCustomCalendar() {
             if (!calendarGrid) return;
+            renderWeekdays();
             renderCustomCalendar(currMonth, currYear);
 
             // Event Listeners para navegación
@@ -1503,23 +1769,26 @@ if ($id_apartamento > 0) {
             if (resetBtn) resetBtn.addEventListener('click', () => {
                 // Limpiar Flatpickr también limpiará el calendario personalizado a través de onChange
                 if (fp) fp.clear();
-                statusText.innerText = "Seleccione su llegada";
+                setStatus('Seleccione su llegada');
             });
         }
 
         function renderCustomCalendar(month, year) {
             if (!calendarGrid) return;
-            monthYearLabel.innerText = `${monthNames[month]} ${year}`;
+            monthYearLabel.textContent = new Intl.DateTimeFormat(calendarLocale(), {
+                month: 'long',
+                year: 'numeric'
+            }).format(new Date(year, month, 1));
             calendarGrid.innerHTML = "";
 
             const firstDay = new Date(year, month, 1).getDay(); // 0 = Sun
             const adjustedFirstDay = firstDay === 0 ? 7 : firstDay; // 1 = Mon
             const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const frag = document.createDocumentFragment();
 
             // Rellenar días vacíos
             for (let i = 1; i < adjustedFirstDay; i++) {
-                const div = document.createElement('div');
-                calendarGrid.appendChild(div);
+                frag.appendChild(document.createElement('div'));
             }
 
             const today = new Date();
@@ -1539,10 +1808,10 @@ if ($id_apartamento > 0) {
                 });
 
                 const cellWrapper = document.createElement('div');
-                cellWrapper.className = 'relative flex justify-center items-center py-4';
+                cellWrapper.className = 'relative flex justify-center items-center py-1 sm:py-3';
 
                 const cell = document.createElement('div');
-                cell.className = 'day-cell z-10 w-12 h-12 flex items-center justify-center rounded-full text-base transition-all';
+                cell.className = 'day-cell z-10 w-9 h-9 sm:w-12 sm:h-12 flex items-center justify-center rounded-full text-sm sm:text-base transition-all';
                 cell.innerText = d;
 
                 const rangeBg = document.createElement('div');
@@ -1581,8 +1850,9 @@ if ($id_apartamento > 0) {
 
                 cellWrapper.appendChild(rangeBg);
                 cellWrapper.appendChild(cell);
-                calendarGrid.appendChild(cellWrapper);
+                frag.appendChild(cellWrapper);
             }
+            calendarGrid.appendChild(frag);
         }
 
         function handleCustomDateClick(date) {
@@ -1596,21 +1866,15 @@ if ($id_apartamento > 0) {
 
             if (!newCheckin || (newCheckin && newCheckout)) {
                 // Nueva selección
-                newCheckin = date;
-                newCheckout = null;
-                statusText.innerText = "Seleccione su salida";
+                setStatus('Seleccione su salida');
                 fp.setDate([date], true); // true dispara onChange
             } else if (date > newCheckin) {
                 // Completar rango
-                // Validar si hay reservas en medio (Flatpickr lo hace, pero validamos aquí para UX inmediata)
-                // Simplemente intentamos setear en fp, si falla o recorta, fp se encarga
                 fp.setDate([newCheckin, date], true);
-                statusText.innerText = "¡Listo!";
+                setStatus('¡Listo!');
             } else {
                 // Reiniciar con nueva fecha si es anterior
-                newCheckin = date;
-                newCheckout = null;
-                statusText.innerText = "Seleccione su salida";
+                setStatus('Seleccione su salida');
                 fp.setDate([date], true);
             }
         }
@@ -1655,14 +1919,13 @@ if ($id_apartamento > 0) {
         function submitReview(e) {
             e.preventDefault();
             const form = document.getElementById('review-form');
-            const lang = localStorage.getItem('preferredLang') || 'es';
             if (!form) return;
 
             const formData = new FormData(form);
             const rating = formData.get('calificacion');
 
             if (!rating || rating === '0') {
-                alert((translations[lang] && translations[lang]['Por favor selecciona una calificación']) || 'Por favor selecciona una calificación');
+                alert(t('Por favor selecciona una calificación'));
                 return;
             }
 
@@ -1676,16 +1939,31 @@ if ($id_apartamento > 0) {
                         closeReviewModal();
                         window.location.reload();
                     } else {
-                        const errorMsg = (translations[lang] && translations[lang]['Error: No se pudo guardar la reseña']) || 'Error: No se pudo guardar la reseña';
+                        const errorMsg = t('Error: No se pudo guardar la reseña');
                         alert(errorMsg + (data.message ? ': ' + data.message : ''));
                     }
                 })
                 .catch(() => {
-                    const errorMsg = (translations[lang] && translations[lang]['Ocurrió un error al enviar la reseña']) || 'Ocurrió un error al enviar la reseña';
-                    alert(errorMsg);
+                    alert(t('Ocurrió un error al enviar la reseña'));
                 });
         }
+
+        // --- 6. CAMBIO DE IDIOMA SIN RECARGAR ---
+        // Lo que esta página genera por JS se vuelve a pintar en el nuevo idioma.
+        document.addEventListener('langchange', function(e) {
+            const lang = e.detail.lang;
+            updateGuestUI();
+            renderWeekdays();
+            renderCustomCalendar(currMonth, currYear);
+            applyFlatpickrLocale(lang);
+            const lbImg = document.querySelector('#lightbox-content img');
+            if (lbImg) lbImg.alt = t('Foto del apartamento');
+        });
+
+        // Resumen de huéspedes en el idioma actual desde el inicio
+        updateGuestUI();
     </script>
+    <?php endif; ?>
 
 </body>
 
