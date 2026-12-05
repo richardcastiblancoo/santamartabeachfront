@@ -19,16 +19,16 @@
     }
 
     ::-webkit-scrollbar-track {
-        background: #f1f1f1;
+        background: #0a0a0a;
     }
 
     ::-webkit-scrollbar-thumb {
-        background: #13a4ec;
+        background: #d4af37;
         border-radius: 0px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-        background: #0f8bc7;
+        background: #e6c766;
     }
 
     /* --- COMPORTAMIENTO HEADER --- */
@@ -57,7 +57,7 @@
             position: fixed;
             height: 80px;
             top: 0;
-            background: rgba(15, 23, 42, 0.98) !important;
+            background: rgba(12, 12, 12, 0.98) !important;
             backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         }
@@ -110,7 +110,7 @@
     }
 
     .glass-booking {
-        background: rgba(15, 23, 42, 0.85);
+        background: rgba(10, 10, 10, 0.85);
         backdrop-filter: blur(20px);
         border: 1px solid rgba(255, 255, 255, 0.1);
     }
@@ -166,9 +166,9 @@
 
     /* --- MEGA CALENDARIO PERSONALIZADO --- */
     .flatpickr-calendar {
-        background: rgba(15, 23, 42, 0.98) !important;
+        background: rgba(12, 12, 12, 0.98) !important;
         backdrop-filter: blur(25px);
-        border: 1px solid rgba(59, 130, 246, 0.5) !important;
+        border: 1px solid rgba(212, 175, 55, 0.45) !important;
         border-radius: 24px !important;
         box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.8) !important;
         width: 350px !important;
@@ -184,7 +184,7 @@
     .cal-instruction {
         text-align: center;
         padding: 15px 0;
-        color: #fbbf24;
+        color: #d4af37;
         font-size: 15px;
         font-weight: 900;
         text-transform: uppercase;
@@ -204,8 +204,15 @@
         font-size: 1.1rem !important;
     }
 
+    .flatpickr-months .flatpickr-month,
+    .flatpickr-weekdays,
+    span.flatpickr-weekday,
+    .flatpickr-current-month .flatpickr-monthDropdown-months {
+        background: transparent !important;
+    }
+
     span.flatpickr-weekday {
-        color: #60a5fa !important;
+        color: #e6c766 !important;
         font-weight: 800 !important;
         font-size: 13px !important;
     }
@@ -222,19 +229,19 @@
     }
 
     .flatpickr-day:hover {
-        background: rgba(59, 130, 246, 0.3) !important;
+        background: rgba(212, 175, 55, 0.25) !important;
     }
 
     .flatpickr-day.selected,
     .flatpickr-day.startRange,
     .flatpickr-day.endRange {
-        background: #2563eb !important;
-        box-shadow: 0 0 20px rgba(37, 99, 235, 0.6) !important;
+        background: #d4af37 !important;
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.45) !important;
         color: white !important;
     }
 
     .flatpickr-day.inRange {
-        background: rgba(37, 99, 235, 0.2) !important;
+        background: rgba(212, 175, 55, 0.18) !important;
         box-shadow: none !important;
     }
 
@@ -253,6 +260,17 @@
         color: white !important;
         fill: white !important;
     }
+    /* --- Título de portada: escribe y borra en bucle ("Vive y Disfruta la experiencia en") --- */
+    .tw-c { transition: opacity .12s ease; }
+    .tw-c.off { opacity: 0; }
+    .tw-c.caret { position: relative; }
+    .tw-c.caret::after {
+        content: ""; position: absolute; top: .12em; bottom: .08em; right: -.08em;
+        width: 3px; border-radius: 2px; background: #d4af37;
+        animation: twBlink 1s steps(1) infinite;
+    }
+    .tw-c.caret.off::after { right: auto; left: -.04em; }
+    @keyframes twBlink { 50% { opacity: 0; } }
 </style>
 
 <?php
@@ -276,7 +294,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
                 <img src="/public/img/logo-def-Photoroom.png" alt="Logo Santamarta Beachfront" width="350" height="350" class="h-8 w-auto mr-2" fetchpriority="high">
             </picture>
             <span class="brand-text text-white text-lg md:text-xl font-black tracking-tighter uppercase hidden md:inline-block">
-                Santamarta<span class="bg-gradient-to-r from-blue-800 to-indigo-900 bg-clip-text text-transparent">
+                Santamarta<span class="text-gold-400">
                     beachfront
                 </span>
             </span>
@@ -298,10 +316,10 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
                     <span data-lang-code><?= strtoupper($curLang) ?></span>
                     <span class="material-symbols-outlined text-sm" aria-hidden="true">expand_more</span>
                 </button>
-                <ul id="langMenu" class="lang-dropdown absolute top-full right-0 mt-1 w-40 bg-slate-900 border border-white/10 rounded-xl py-2 shadow-2xl">
+                <ul id="langMenu" class="lang-dropdown absolute top-full right-0 mt-1 w-40 bg-neutral-900 border border-white/10 rounded-xl py-2 shadow-2xl">
                     <?php foreach (I18N_LANG_LABELS as $code => $label): ?>
                         <li>
-                            <a href="<?= $langHref($code) ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $curLang ? 'true' : 'false' ?>" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-blue-600 transition-colors">
+                            <a href="<?= $langHref($code) ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $curLang ? 'true' : 'false' ?>" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 transition-colors">
                                 <?= $flagSvgs[$code] ?>
                                 <span><?= mb_strtoupper($label) ?></span>
                             </a>
@@ -317,7 +335,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
     </button>
 </header>
 
-<div id="mobile-menu" class="fixed inset-0 bg-slate-950/98 backdrop-blur-xl z-[100] flex flex-col md:hidden">
+<div id="mobile-menu" class="fixed inset-0 bg-neutral-950/98 backdrop-blur-xl z-[100] flex flex-col md:hidden">
     <div class="flex justify-between items-center p-6 border-b border-white/10">
         <div class="relative">
             <!-- Botón del selector de idioma móvil -->
@@ -327,10 +345,10 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
             </button>
 
             <!-- Menú desplegable móvil con los 5 idiomas -->
-            <ul id="langMenuMobile" class="lang-dropdown absolute left-0 mt-2 w-40 bg-slate-900 border border-white/10 rounded-xl py-2 shadow-2xl">
+            <ul id="langMenuMobile" class="lang-dropdown absolute left-0 mt-2 w-40 bg-neutral-900 border border-white/10 rounded-xl py-2 shadow-2xl">
                 <?php foreach (I18N_LANG_LABELS as $code => $label): ?>
                     <li>
-                        <a href="<?= $langHref($code) ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $curLang ? 'true' : 'false' ?>" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-blue-600 transition-colors">
+                        <a href="<?= $langHref($code) ?>" data-set-lang="<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" aria-current="<?= $code === $curLang ? 'true' : 'false' ?>" class="flex items-center gap-2.5 px-4 py-2 text-white text-[11px] font-bold hover:bg-gold-400 transition-colors">
                             <?= $flagSvgs[$code] ?>
                             <span><?= mb_strtoupper($label) ?></span>
                         </a>
@@ -347,7 +365,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
         <a href="#apartamentos" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_apartment"><?= t('nav_apartment') ?></a>
         <a href="#ubicacion" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_location"><?= t('nav_location') ?></a>
         <a href="/php/gastronomia.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_food"><?= t('nav_food') ?></a>
-        <a href="/auth/login.php" class="mt-4 px-12 py-4 bg-blue-600 text-white rounded-full font-black uppercase tracking-widest" data-i18n="nav_login"><?= t('nav_login') ?></a>
+        <a href="/auth/login.php" class="mt-4 px-12 py-4 bg-gold-400 text-black rounded-full font-black uppercase tracking-widest" data-i18n="nav_login"><?= t('nav_login') ?></a>
     </nav>
 </div>
 
@@ -376,38 +394,38 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
             <div class="flex flex-col items-end gap-6">
                 <div class="glass-booking w-full max-w-md p-8 rounded-3xl shadow-2xl">
                     <h2 class="text-white text-lg font-bold mb-6 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-blue-400" aria-hidden="true">event_available</span>
+                        <span class="material-symbols-outlined text-gold-400" aria-hidden="true">event_available</span>
                         <span data-i18n="book_title"><?= t('book_title') ?></span>
                     </h2>
                     <form id="reservaForm" class="space-y-4">
                         <div class="space-y-1">
-                            <label for="full-name" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_name"><?= t('f_name') ?></label>
+                            <label for="full-name" class="text-gold-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_name"><?= t('f_name') ?></label>
                             <input id="full-name" type="text" autocomplete="name" placeholder="<?= t('f_name_ph') ?>" data-i18n-ph="f_name_ph" class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="space-y-1">
-                                <label for="whatsapp" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_whatsapp"><?= t('f_whatsapp') ?></label>
+                                <label for="whatsapp" class="text-gold-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_whatsapp"><?= t('f_whatsapp') ?></label>
                                 <input id="whatsapp" type="tel" autocomplete="tel" placeholder="+57..." class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
                             </div>
                             <div class="space-y-1">
-                                <label for="email" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_email"><?= t('f_email') ?></label>
+                                <label for="email" class="text-gold-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_email"><?= t('f_email') ?></label>
                                 <input id="email" type="email" autocomplete="email" placeholder="<?= t('f_email_ph') ?>" data-i18n-ph="f_email_ph" class="glass-input w-full rounded-xl px-4 py-3 text-sm" required>
                             </div>
                         </div>
                         <div class="space-y-1">
-                            <label for="accommodation" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_accom"><?= t('f_accom') ?></label>
-                            <select id="accommodation" name="accommodation" class="glass-input w-full rounded-xl px-4 py-3 text-sm bg-slate-800">
+                            <label for="accommodation" class="text-gold-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_accom"><?= t('f_accom') ?></label>
+                            <select id="accommodation" name="accommodation" class="glass-input w-full rounded-xl px-4 py-3 text-sm bg-neutral-800">
                                 <option value="Reserva del Mar 1 - Torre 4 - Apartamento 1730" data-i18n="f_accom_opt"><?= t('f_accom_opt') ?></option>
                             </select>
                         </div>
                         <div class="space-y-1">
-                            <label for="date-range" class="text-blue-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_dates"><?= t('f_dates') ?></label>
+                            <label for="date-range" class="text-gold-300 text-[9px] font-black uppercase tracking-widest ml-1" data-i18n="f_dates"><?= t('f_dates') ?></label>
                             <div class="relative">
                                 <input id="date-range" type="text" placeholder="<?= t('f_dates_ph') ?>" data-i18n-ph="f_dates_ph" class="glass-input w-full rounded-xl px-4 py-3 text-sm cursor-pointer" readonly required>
                                 <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" aria-hidden="true">calendar_month</span>
                             </div>
                         </div>
-                        <button type="submit" class="w-full h-14 bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-widest text-[11px] rounded-xl transition-all shadow-xl shadow-blue-600/30 mt-4" data-i18n="f_submit">
+                        <button type="submit" class="w-full h-14 bg-gold-400 hover:bg-gold-300 text-black font-black uppercase tracking-widest text-[11px] rounded-xl transition-all shadow-xl shadow-black/40 mt-4" data-i18n="f_submit">
                             <?= t('f_submit') ?>
                         </button>
                     </form>
@@ -415,7 +433,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
 
                 <div class="w-full max-w-md">
                     <a href="/auth/login.php" class="btn-login-premium w-full h-12 rounded-2xl flex items-center justify-center gap-3 text-white/80 hover:text-white group">
-                        <span class="material-symbols-outlined text-blue-400 group-hover:rotate-12 transition-transform" aria-hidden="true">person</span>
+                        <span class="material-symbols-outlined text-gold-400 group-hover:rotate-12 transition-transform" aria-hidden="true">person</span>
                         <span class="text-[10px] font-black uppercase tracking-[0.2em]" data-i18n="nav_login"><?= t('nav_login') ?></span>
                     </a>
                 </div>
@@ -463,7 +481,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
 
     function refreshCalStatus(instance) {
         const n = instance.selectedDates.length;
-        if (n === 1) calStatus('cal_departure', 'person_pin_circle', '#60a5fa', true);
+        if (n === 1) calStatus('cal_departure', 'person_pin_circle', '#e6c766', true);
         else if (n === 2) calStatus('cal_ready', 'check_circle', '#4ade80', false);
         else calStatus('cal_arrival', 'person_pin_circle', '#fbbf24', true);
     }
@@ -577,4 +595,68 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
         ].join('\n');
         window.open('https://wa.me/' + telefonoVentas + '?text=' + encodeURIComponent(mensaje), '_blank', 'noopener');
     });
+</script>
+
+<script>
+    // Animación del título de portada: la primera línea se borra letra por letra y se vuelve
+    // a escribir, sin fin. Las letras ocultas siguen ocupando su espacio (no mueve el diseño).
+    (function () {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var h1 = document.querySelector('h1.hero-title'), timer = null;
+        if (!h1) return;
+
+        function split(parent, out) {
+            var nodes = Array.prototype.slice.call(parent.childNodes);
+            for (var i = 0; i < nodes.length; i++) {
+                var n = nodes[i];
+                if (n.nodeName === 'BR') return true;            // solo la primera línea
+                if (n.nodeType === 3) {
+                    var frag = document.createDocumentFragment();
+                    Array.from(n.textContent).forEach(function (ch) {
+                        var sp = document.createElement('span');
+                        sp.className = 'tw-c';
+                        sp.textContent = ch;
+                        frag.appendChild(sp);
+                        out.push(sp);
+                    });
+                    parent.replaceChild(frag, n);
+                } else if (n.nodeType === 1 && split(n, out)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function start() {
+            clearTimeout(timer);
+            var copy = h1.cloneNode(true);
+            copy.querySelectorAll('br').forEach(function (br) { br.replaceWith(' '); });
+            h1.setAttribute('aria-label', copy.textContent.replace(/\s+/g, ' ').trim());
+            var chars = [];
+            split(h1, chars);
+            if (!chars.length) return;
+            var shown = chars.length, dir = -1;
+
+            function paint() {
+                chars.forEach(function (c, i) {
+                    c.classList.toggle('off', i >= shown);
+                    c.classList.remove('caret');
+                });
+                chars[Math.max(shown - 1, 0)].classList.add('caret');
+            }
+            function step() {
+                shown += dir;
+                paint();
+                var wait = dir < 0 ? 45 : 85;                    // borrar rápido, escribir pausado
+                if (shown <= 0) { dir = 1; wait = 700; }          // pausa con todo borrado
+                else if (shown >= chars.length) { dir = -1; wait = 2600; } // pausa con la frase completa
+                timer = setTimeout(step, wait);
+            }
+            paint();
+            timer = setTimeout(step, 2600);                       // primero se lee completa
+        }
+
+        start();
+        document.addEventListener('i18n:change', start);         // al cambiar de idioma
+    })();
 </script>

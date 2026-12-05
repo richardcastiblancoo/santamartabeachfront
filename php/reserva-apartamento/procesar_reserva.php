@@ -9,6 +9,7 @@ session_start();
 include '../../auth/conexion_be.php';
 
 require_once __DIR__ . '/reserva_mailer.php';
+require_once __DIR__ . '/campos_reserva.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: /');
@@ -35,9 +36,17 @@ $identificacion  = trim($_POST['identificacion'] ?? ''); // Nuevo campo
 $cuenta_banco    = trim($_POST['cuenta_devolucion'] ?? '');
 $banco_detalle   = trim($_POST['banco_detalle'] ?? ''); // Nuevo campo
 
+// 1b. Campos nuevos: indicativo, tipo de documento, datos de registro y datos bancarios
+$form           = rf_leer_formulario();
+$metodo_pago    = $form['metodo_pago'];
+$telefono       = $form['telefono'];
+$identificacion = $form['identificacion'];
+$banco_detalle  = $form['banco_detalle'];
+$cuenta_banco   = $form['cuenta_devolucion'];
+
 // 2. Procesar Lista de Huéspedes
-$lista_huespedes = isset($_POST['huespedes']) ? $_POST['huespedes'] : [];
-$huespedes_nombres = implode(", ", array_map('trim', $lista_huespedes));
+$lista_huespedes = isset($_POST['huespedes']) && is_array($_POST['huespedes']) ? $_POST['huespedes'] : [];
+$huespedes_nombres = implode(', ', array_filter(array_map(static fn($n) => mb_substr(trim((string) $n), 0, 80), $lista_huespedes)));
 
 // 3. Manejo de Múltiples Documentos (Fotos o PDFs)
 $documentos_subidos = [];
@@ -88,13 +97,19 @@ $stmtApto->close();
 
 // 5. Insertar en BD (19 parámetros)
 $estado = 'pendiente';
-$insertSql = "INSERT INTO reservas (apartamento_id, nombre_cliente, apellido_cliente, email_cliente, telefono, identificacion, huespedes_nombres, documento_ruta, cuenta_devolucion, banco_detalle, fecha_checkin, fecha_checkout, adultos, ninos, bebes, perro_guia, precio_total, estado, metodo_pago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+// usuario_id: vincula la reserva a la cuenta del huésped (para "Mi reserva actual" e historial)
+$usuario_id = isset($_SESSION['id']) && (int) $_SESSION['id'] > 0 ? (int) $_SESSION['id'] : null;
+$insertSql = "INSERT INTO reservas (usuario_id, fecha_inicio, fecha_fin, total, apartamento_id, nombre_cliente, apellido_cliente, email_cliente, telefono, identificacion, huespedes_nombres, documento_ruta, cuenta_devolucion, banco_detalle, fecha_checkin, fecha_checkout, adultos, ninos, bebes, perro_guia, precio_total, estado, metodo_pago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 $insertStmt = $conn->prepare($insertSql);
 
 if ($insertStmt) {
     $insertStmt->bind_param(
-        'isssssssssssiiiidss',
+        'issdisssssssssssiiiidss',
+        $usuario_id,
+        $checkin,
+        $checkout,
+        $total_price,
         $id_apartamento,
         $nombre,
         $apellido,
@@ -135,6 +150,11 @@ if ($insertStmt) {
             'total_price' => $total_price,
             'metodo_pago' => $metodo_pago,
             'nombre_apartamento' => $nombre_apartamento,
+            // Detalle completo solo para el correo
+            'whatsapp' => $form['whatsapp'],
+            'extra' => $form['extra'],
+            'banco' => $form['banco'],
+            'devolucion' => $form['devolucion'],
         ];
 
         $rutasAdjuntas = array_map(

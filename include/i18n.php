@@ -59,7 +59,7 @@ function i18n_strings(): array
             'lang_label'   => 'Idioma',
 
             // Portada
-            'hero_title_html' => 'Vive&nbsp;&nbsp;y&nbsp;&nbsp;<span class="text-amber-400">Disfruta</span> la experiencia en<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Santa Marta frente al mar</span>',
+            'hero_title_html' => 'Vive&nbsp;&nbsp;y&nbsp;&nbsp;<span class="text-gold-400 italic">Disfruta</span> la experiencia en<br><span class="text-gold-300">Santa Marta frente al mar</span>',
             'hero_sub'        => 'Exclusividad y Confort en los Mejores Apartamentos de la Costa Caribeña Colombiana.',
             'video_label'     => 'Video aéreo del Parque Tayrona en Santa Marta',
 
@@ -141,7 +141,7 @@ function i18n_strings(): array
 
             // Ubicación
             'loc_tag'        => 'Ubicación Privilegiada',
-            'loc_title_html' => 'Playa Salguero: <br><span class="text-blue-400">El corazón de Santa Marta</span>',
+            'loc_title_html' => 'Playa Salguero: <br><span class="text-gold-400">El corazón de Santa Marta</span>',
             'loc_desc_html'  => 'Descubre la tranquilidad de <strong>Reserva del Mar 1</strong>, ubicado en la zona más exclusiva y con acceso directo al mar.',
             'loc_tower'      => 'Reserva del Mar 1- Torre 4',
             'loc_apt'        => 'Apartamento 1730',
@@ -191,7 +191,7 @@ function i18n_strings(): array
             'menu_close'   => 'Close menu',
             'lang_label'   => 'Language',
 
-            'hero_title_html' => 'Live&nbsp;&nbsp;and&nbsp;&nbsp;<span class="text-amber-400">Enjoy</span> the experience in<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Santa Marta by the sea</span>',
+            'hero_title_html' => 'Live&nbsp;&nbsp;and&nbsp;&nbsp;<span class="text-gold-400 italic">Enjoy</span> the experience in<br><span class="text-gold-300">Santa Marta by the sea</span>',
             'hero_sub'        => 'Exclusivity and Comfort in the Finest Apartments on the Colombian Caribbean Coast.',
             'video_label'     => 'Aerial video of Tayrona Park in Santa Marta',
 
@@ -267,7 +267,7 @@ function i18n_strings(): array
             'place_ny' => 'New York, USA',
 
             'loc_tag'        => 'Prime Location',
-            'loc_title_html' => 'Playa Salguero: <br><span class="text-blue-400">The heart of Santa Marta</span>',
+            'loc_title_html' => 'Playa Salguero: <br><span class="text-gold-400">The heart of Santa Marta</span>',
             'loc_desc_html'  => 'Discover the tranquility of <strong>Reserva del Mar 1</strong>, located in the most exclusive area with direct access to the sea.',
             'loc_tower'      => 'Reserva del Mar 1 - Tower 4',
             'loc_apt'        => 'Apartment 1730',
@@ -316,7 +316,7 @@ function i18n_strings(): array
             'menu_close'   => 'Fermer le menu',
             'lang_label'   => 'Langue',
 
-            'hero_title_html' => 'Vivez&nbsp;&nbsp;et&nbsp;&nbsp;<span class="text-amber-400">Profitez</span> de l’expérience à<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Santa Marta face à la mer</span>',
+            'hero_title_html' => 'Vivez&nbsp;&nbsp;et&nbsp;&nbsp;<span class="text-gold-400 italic">Profitez</span> de l’expérience à<br><span class="text-gold-300">Santa Marta face à la mer</span>',
             'hero_sub'        => 'Exclusivité et confort dans les meilleurs appartements de la côte caraïbe colombienne.',
             'video_label'     => 'Vidéo aérienne du parc Tayrona à Santa Marta',
 
@@ -392,7 +392,7 @@ function i18n_strings(): array
             'place_ny' => 'New York, USA',
 
             'loc_tag'        => 'Emplacement privilégié',
-            'loc_title_html' => 'Playa Salguero : <br><span class="text-blue-400">Le cœur de Santa Marta</span>',
+            'loc_title_html' => 'Playa Salguero : <br><span class="text-gold-400">Le cœur de Santa Marta</span>',
             'loc_desc_html'  => 'Découvrez la tranquillité de <strong>Reserva del Mar 1</strong>, situé dans le quartier le plus exclusif avec un accès direct à la mer.',
             'loc_tower'      => 'Reserva del Mar 1 - Tour 4',
             'loc_apt'        => 'Appartement 1730',
@@ -441,7 +441,7 @@ function i18n_strings(): array
             'menu_close'   => 'Chiudi il menu',
             'lang_label'   => 'Lingua',
 
-            'hero_title_html' => 'Vivi&nbsp;&nbsp;e&nbsp;&nbsp;<span class="text-amber-400">Goditi</span> l’esperienza a<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Santa Marta fronte mare</span>',
+            'hero_title_html' => 'Vivi&nbsp;&nbsp;e&nbsp;&nbsp;<span class="text-gold-400 italic">Goditi</span> l’esperienza a<br><span class="text-gold-300">Santa Marta fronte mare</span>',
             'hero_sub'        => 'Esclusività e comfort nei migliori appartamenti della costa caraibica colombiana.',
             'video_label'     => 'Video aereo del Parco Tayrona a Santa Marta',
 
@@ -517,7 +517,7 @@ function i18n_strings(): array
             'place_ny' => 'New York, USA',
 
             'loc_tag'        => 'Posizione privilegiata',
-            'loc_title_html' => 'Playa Salguero: <br><span class="text-blue-400">Il cuore di Santa Marta</span>',
+            'loc_title_html' => 'Playa Salguero: <br><span class="text-gold-400">Il cuore di Santa Marta</span>',
             'loc_desc_html'  => 'Scopri la tranquillità di <strong>Reserva del Mar 1</strong>, situato nella zona più esclusiva e con accesso diretto al mare.',
             'loc_tower'      => 'Reserva del Mar 1 - Torre 4',
             'loc_apt'        => 'Appartamento 1730',
@@ -566,7 +566,7 @@ function i18n_strings(): array
             'menu_close'   => 'Fechar menu',
             'lang_label'   => 'Idioma',
 
-            'hero_title_html' => 'Viva&nbsp;&nbsp;e&nbsp;&nbsp;<span class="text-amber-400">Aproveite</span> a experiência em<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Santa Marta de frente para o mar</span>',
+            'hero_title_html' => 'Viva&nbsp;&nbsp;e&nbsp;&nbsp;<span class="text-gold-400 italic">Aproveite</span> a experiência em<br><span class="text-gold-300">Santa Marta de frente para o mar</span>',
             'hero_sub'        => 'Exclusividade e conforto nos melhores apartamentos da costa caribenha colombiana.',
             'video_label'     => 'Vídeo aéreo do Parque Tayrona em Santa Marta',
 
@@ -642,7 +642,7 @@ function i18n_strings(): array
             'place_ny' => 'Nova York, EUA',
 
             'loc_tag'        => 'Localização privilegiada',
-            'loc_title_html' => 'Playa Salguero: <br><span class="text-blue-400">O coração de Santa Marta</span>',
+            'loc_title_html' => 'Playa Salguero: <br><span class="text-gold-400">O coração de Santa Marta</span>',
             'loc_desc_html'  => 'Descubra a tranquilidade do <strong>Reserva del Mar 1</strong>, localizado na área mais exclusiva e com acesso direto ao mar.',
             'loc_tower'      => 'Reserva del Mar 1 - Torre 4',
             'loc_apt'        => 'Apartamento 1730',

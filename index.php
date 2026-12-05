@@ -119,7 +119,7 @@ $jsonLd = [
     <meta name="keywords" content="reserva del mar 1, Santamartabeachfront, apartamentos, beachfront, mar, reserva, Santa Marta Colombia, Playa Salguero, El Rodadero, sur de Santa Marta, sector exclusivo Playa Salguero, edificios frente al mar, zona turística, cerca del Aeropuerto Santa Marta, salida directa al mar, zona residencial tranquila, renta vacacional Playa Salguero, condominios de lujo, alojamiento cerca de Arrecife, vista al mar Caribe, atardeceres en Santa Marta, vacaciones frente al océano, apartamentos modernos con vista, experiencia premium, despertar frente al mar, turismo de sol y playa Colombia, lujo asequible, confort y mar, piscina con vista al mar, edificio con jacuzzi y sauna, gimnasio frente al mar, zona BBQ, parqueadero privado, seguridad 24 horas, acceso privado a la playa, salón social, zonas verdes, vigilancia permanente, apartamentos familiares, vacaciones con niños, alojamiento para grupos, apartamentos pet-friendly, cocina equipada, alojamiento seguro, alquiler por días, estancias largas, nómadas digitales, retiro de fin de semana, hospedaje para parejas, buceo Santa Marta, restaurantes Playa Salguero, vida nocturna El Rodadero, Marina de Santa Marta, centro histórico, gastronomía costeña, guía turística, kayak, alquiler vacacional, Airbnb Santa Marta, Booking Reserva del Mar 1, apartamentos amoblados, renta por temporada, short term rentals, luxury rentals Colombia, best beachfront condos, holiday rentals, inmobiliaria Santa Marta, condominio Reserva del Mar 1, apartamentos turísticos, propiedad raíz, La Perla de América, playas de Santa Marta, Caribe Colombiano vacaciones, clima Santa Marta, playas tranquilas, Sierra Nevada de Santa Marta, experiencia caribeña auténtica, Reserva del Mar 1 Colombia">
     <meta name="author" content="Santamartabeachfront, Mauro Perlaza, Harold Perlaza">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <meta name="theme-color" content="#101c22">
+    <meta name="theme-color" content="#0b0b0b">
     <title><?= t('meta_title') ?></title>
     <meta name="description" content="<?= t('meta_desc') ?>">
 
@@ -322,33 +322,33 @@ $jsonLd = [
 
 
     <!-- disponible? -->
-    <section class="py-16 px-6 md:px-20 bg-[#101c22]" id="disponibilidad">
+    <section class="py-16 px-6 md:px-20 bg-[#0a0a0a]" id="disponibilidad">
         <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-12 items-center">
 
             <div class="flex-1 space-y-6">
-                <span class="text-blue-400 font-bold uppercase tracking-wider text-sm" data-i18n="av_tag"><?= t('av_tag') ?></span>
+                <span class="text-gold-400 font-bold uppercase tracking-wider text-sm" data-i18n="av_tag"><?= t('av_tag') ?></span>
                 <h2 class="text-3xl md:text-5xl font-bold text-white leading-tight" data-i18n="av_title">
                     <?= t('av_title') ?>
                 </h2>
-                <p class="text-gray-400 text-lg" data-i18n="av_desc">
+                <p class="text-neutral-400 text-lg" data-i18n="av_desc">
                     <?= t('av_desc') ?>
                 </p>
 
                 <div class="flex flex-col gap-4 pt-4">
                     <div class="flex items-center gap-3">
-                        <div class="size-3 rounded-full bg-blue-600"></div>
-                        <span class="text-sm font-medium text-gray-300" data-i18n="av_available"><?= t('av_available') ?></span>
+                        <div class="size-3 rounded-full bg-gold-400"></div>
+                        <span class="text-sm font-medium text-neutral-300" data-i18n="av_available"><?= t('av_available') ?></span>
                     </div>
                     <div class="flex items-center gap-3">
-                        <div class="size-3 rounded-full bg-gray-700"></div>
-                        <span class="text-sm font-medium text-gray-300" data-i18n="av_unavailable"><?= t('av_unavailable') ?></span>
+                        <div class="size-3 rounded-full bg-neutral-700"></div>
+                        <span class="text-sm font-medium text-neutral-300" data-i18n="av_unavailable"><?= t('av_unavailable') ?></span>
                     </div>
                 </div>
 
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6 pt-6">
                     <a href="https://wa.me/573183813381?text=Hola!%20Me%20gustaría%20consultar%20disponibilidad%20para%20una%20reserva."
                         target="_blank" rel="noopener"
-                        class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-blue-600/20 active:scale-95">
+                        class="flex items-center gap-2 bg-gold-400 hover:bg-gold-300 text-black px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-black/40 active:scale-95">
                         <span class="material-symbols-outlined" aria-hidden="true">calendar_add_on</span>
                         <span data-i18n="av_btn"><?= t('av_btn') ?></span>
                     </a>
@@ -356,17 +356,17 @@ $jsonLd = [
             </div>
 
             <div class="flex-1 w-full flex justify-center lg:justify-end">
-                <div class="bg-[#1e2930] rounded-2xl shadow-2xl p-6 border border-white/10 max-w-2xl w-full relative overflow-hidden">
+                <div class="bg-[#131313] rounded-2xl shadow-2xl p-6 border border-white/10 max-w-2xl w-full relative overflow-hidden">
 
                     <div id="calendar-container" class="flex flex-col md:flex-row gap-8 justify-center transition-opacity duration-300">
 
                         <div class="flex min-w-[280px] flex-1 flex-col gap-2">
                             <div class="flex items-center p-1 justify-between mb-2">
-                                <button type="button" onclick="changeMonth(-1)" class="hover:bg-gray-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_prev" aria-label="<?= t('av_prev') ?>">
+                                <button type="button" onclick="changeMonth(-1)" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_prev" aria-label="<?= t('av_prev') ?>">
                                     <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
                                 </button>
                                 <p id="month1-name" class="text-white text-base font-bold text-center w-full capitalize"></p>
-                                <div class="md:hidden"> <button type="button" onclick="changeMonth(1)" class="hover:bg-gray-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
+                                <div class="md:hidden"> <button type="button" onclick="changeMonth(1)" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
                                         <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                                     </button>
                                 </div>
@@ -374,13 +374,13 @@ $jsonLd = [
                             <div class="grid grid-cols-7 gap-y-2 text-center" id="grid-month1"></div>
                         </div>
 
-                        <div class="h-px w-full bg-gray-700 md:hidden"></div>
+                        <div class="h-px w-full bg-neutral-700 md:hidden"></div>
 
                         <div class="flex min-w-[280px] flex-1 flex-col gap-2">
                             <div class="flex items-center p-1 justify-between mb-2">
                                 <div class="hidden md:block w-8"></div>
                                 <p id="month2-name" class="text-white text-base font-bold text-center w-full capitalize"></p>
-                                <button type="button" onclick="changeMonth(1)" class="hover:bg-gray-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
+                                <button type="button" onclick="changeMonth(1)" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
                                     <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                                 </button>
                             </div>
@@ -395,10 +395,10 @@ $jsonLd = [
 
 
     <!-- apartamento -->
-    <section class="py-20 bg-[#101c22] overflow-hidden" id="apartamentos">
+    <section class="py-20 bg-[#0a0a0a] overflow-hidden" id="apartamentos">
         <div class="px-6 md:px-20 mb-10 text-center">
             <h2 class="text-3xl font-bold text-white mb-2" data-i18n="apt_title"><?= t('apt_title') ?></h2>
-            <p class="text-gray-400 text-sm" data-i18n="apt_sub"><?= t('apt_sub') ?></p>
+            <p class="text-neutral-400 text-sm" data-i18n="apt_sub"><?= t('apt_sub') ?></p>
         </div>
 
         <div class="relative max-w-[1600px] mx-auto px-4">
@@ -437,13 +437,13 @@ $jsonLd = [
                         $aptTitle = (string) $row['titulo'];
                         $aptLink  = $row['slug'] ? '/apartamento/' . rawurlencode((string) $row['slug']) : '/php/reserva-apartamento/apartamento.php?id=' . $aptId;
                 ?>
-                        <article class="flex-1 min-w-[320px] max-w-full bg-[#1e2930]/60 backdrop-blur-xl rounded-3xl overflow-hidden shadow-2xl group border border-white/10 transition-all duration-500 hover:border-blue-500/50 hover:-translate-y-2">
+                        <article class="flex-1 min-w-[320px] max-w-full bg-[#131313]/60 backdrop-blur-xl rounded-3xl overflow-hidden shadow-2xl group border border-white/10 transition-all duration-500 hover:border-gold-400/50 hover:-translate-y-2">
 
                             <div class="grid grid-cols-4 gap-1 h-64 sm:h-72 lg:h-80 overflow-hidden bg-white/5">
 
                                 <div class="col-span-3 relative overflow-hidden group/img">
-                                    <div class="absolute top-4 left-4 z-10 bg-[#101c22]/80 backdrop-blur-md px-3 py-1.5 rounded-full text-[11px] font-bold text-white flex items-center gap-1.5 border border-white/10">
-                                        <span class="material-symbols-outlined text-yellow-500 text-sm" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
+                                    <div class="absolute top-4 left-4 z-10 bg-[#0a0a0a]/80 backdrop-blur-md px-3 py-1.5 rounded-full text-[11px] font-bold text-white flex items-center gap-1.5 border border-white/10">
+                                        <span class="material-symbols-outlined text-gold-400 text-sm" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
                                         <?= number_format((float) $row['promedio_calificacion'], 1) ?>
                                     </div>
 
@@ -453,8 +453,8 @@ $jsonLd = [
                                         loading="lazy" decoding="async" width="900" height="600"
                                         class="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover/img:scale-110">
 
-                                    <div class="absolute inset-0 bg-gradient-to-t from-[#101c22] via-transparent to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-300 flex items-end p-6">
-                                        <a href="<?= h($aptLink) ?>" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-widest shadow-xl transition-all text-center" data-i18n="apt_book_now">
+                                    <div class="absolute inset-0 bg-black/55 opacity-0 group-hover/img:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                                        <a href="<?= h($aptLink) ?>" class="w-full bg-gold-400 hover:bg-gold-300 text-black font-bold py-3 rounded-xl text-xs uppercase tracking-widest shadow-xl transition-all text-center" data-i18n="apt_book_now">
                                             <?= t('apt_book_now') ?>
                                         </a>
                                     </div>
@@ -480,10 +480,10 @@ $jsonLd = [
                             <div class="p-6">
                                 <div class="flex justify-between items-start mb-2">
                                     <div>
-                                        <div class="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-1">
+                                        <div class="text-[10px] font-bold text-gold-400 uppercase tracking-widest mb-1">
                                             <?= h($row['ubicacion']) ?>
                                         </div>
-                                        <h3 class="text-xl font-bold text-white group-hover:text-blue-400 transition-colors">
+                                        <h3 class="text-xl font-bold text-white group-hover:text-gold-400 transition-colors">
                                             <?= h($aptTitle) ?>
                                         </h3>
                                     </div>
@@ -491,20 +491,20 @@ $jsonLd = [
 
                                 <div class="grid grid-cols-4 gap-2 mb-6">
                                     <div class="flex flex-col items-center gap-1 p-2 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors">
-                                        <span class="material-symbols-outlined text-blue-400 text-lg" aria-hidden="true">bed</span>
-                                        <span class="text-[10px] text-gray-300"><?= h($row['habitaciones']) ?> <span data-i18n="apt_rooms"><?= t('apt_rooms') ?></span></span>
+                                        <span class="material-symbols-outlined text-gold-400 text-lg" aria-hidden="true">bed</span>
+                                        <span class="text-[10px] text-neutral-300"><?= h($row['habitaciones']) ?> <span data-i18n="apt_rooms"><?= t('apt_rooms') ?></span></span>
                                     </div>
                                     <div class="flex flex-col items-center gap-1 p-2 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors">
-                                        <span class="material-symbols-outlined text-blue-400 text-lg" aria-hidden="true">shower</span>
-                                        <span class="text-[10px] text-gray-300"><?= h($row['banos']) ?> <span data-i18n="apt_baths"><?= t('apt_baths') ?></span></span>
+                                        <span class="material-symbols-outlined text-gold-400 text-lg" aria-hidden="true">shower</span>
+                                        <span class="text-[10px] text-neutral-300"><?= h($row['banos']) ?> <span data-i18n="apt_baths"><?= t('apt_baths') ?></span></span>
                                     </div>
                                     <div class="flex flex-col items-center gap-1 p-2 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors">
-                                        <span class="material-symbols-outlined text-blue-400 text-lg" aria-hidden="true">groups</span>
-                                        <span class="text-[10px] text-gray-300"><?= h($row['capacidad']) ?> <span data-i18n="apt_people"><?= t('apt_people') ?></span></span>
+                                        <span class="material-symbols-outlined text-gold-400 text-lg" aria-hidden="true">groups</span>
+                                        <span class="text-[10px] text-neutral-300"><?= h($row['capacidad']) ?> <span data-i18n="apt_people"><?= t('apt_people') ?></span></span>
                                     </div>
                                     <div class="flex flex-col items-center gap-1 p-2 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors">
-                                        <span class="material-symbols-outlined text-blue-400 text-lg" aria-hidden="true">single_bed</span>
-                                        <span class="text-[10px] text-gray-300"><?= h($row['cama']) ?> <span data-i18n="apt_beds"><?= t('apt_beds') ?></span></span>
+                                        <span class="material-symbols-outlined text-gold-400 text-lg" aria-hidden="true">single_bed</span>
+                                        <span class="text-[10px] text-neutral-300"><?= h($row['cama']) ?> <span data-i18n="apt_beds"><?= t('apt_beds') ?></span></span>
                                     </div>
                                 </div>
 
@@ -512,11 +512,11 @@ $jsonLd = [
                                     <div>
                                         <div class="flex items-baseline gap-1">
                                             <span class="text-2xl font-black text-white">$<?= number_format((float) $row['precio'], 0, ',', '.') ?></span>
-                                            <span class="text-gray-400 text-[10px]" data-i18n="apt_night"><?= t('apt_night') ?></span>
+                                            <span class="text-neutral-400 text-[10px]" data-i18n="apt_night"><?= t('apt_night') ?></span>
                                         </div>
                                     </div>
                                     <a href="<?= h($aptLink) ?>"
-                                        class="bg-blue-500/10 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/20 px-6 py-2.5 rounded-xl font-bold text-[11px] transition-all shadow-lg" data-i18n="apt_gallery">
+                                        class="bg-gold-400/10 hover:bg-gold-300 text-gold-400 hover:text-white border border-gold-400/20 px-6 py-2.5 rounded-xl font-bold text-[11px] transition-all shadow-lg" data-i18n="apt_gallery">
                                         <?= t('apt_gallery') ?>
                                     </a>
                                 </div>
@@ -528,7 +528,7 @@ $jsonLd = [
                         $stmtGaleria->close();
                     }
                 } else {
-                    echo '<div class="w-full text-center py-20"><p class="text-gray-500 text-lg italic" data-i18n="apt_none">' . t('apt_none') . '</p></div>';
+                    echo '<div class="w-full text-center py-20"><p class="text-neutral-500 text-lg italic" data-i18n="apt_none">' . t('apt_none') . '</p></div>';
                 }
                 ?>
             </div>
@@ -540,11 +540,11 @@ $jsonLd = [
     <?php include 'include/testimonios.php'; ?>
 
     <!-- mapa mundi -->
-    <section class="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] min-h-[500px] bg-[#101c22] overflow-hidden" id="ubicacion">
+    <section class="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] min-h-[500px] bg-[#0a0a0a] overflow-hidden" id="ubicacion">
 
         <article class="p-10 lg:p-16 flex flex-col justify-center order-2 lg:order-1">
             <header>
-                <div class="flex items-center gap-2 text-blue-400 font-bold mb-6">
+                <div class="flex items-center gap-2 text-gold-400 font-bold mb-6">
                     <span class="material-symbols-outlined text-3xl" aria-hidden="true">location_on</span>
                     <span class="uppercase tracking-[0.3em] text-sm" data-i18n="loc_tag"><?= t('loc_tag') ?></span>
                 </div>
@@ -553,14 +553,14 @@ $jsonLd = [
                 </h2>
             </header>
 
-            <p class="text-gray-400 mb-10 text-lg leading-relaxed max-w-xl" data-i18n-html="loc_desc_html">
+            <p class="text-neutral-400 mb-10 text-lg leading-relaxed max-w-xl" data-i18n-html="loc_desc_html">
                 <?= t_html('loc_desc_html') ?>
             </p>
 
-            <address class="not-italic mb-10 space-y-3 border-l-4 border-blue-600 pl-6 py-2 bg-blue-900/10 rounded-r-xl max-w-md">
+            <address class="not-italic mb-10 space-y-3 border-l-4 border-gold-400 pl-6 py-2 bg-gold-900/10 rounded-r-xl max-w-md">
                 <p class="text-xl font-black text-white" data-i18n="loc_tower"><?= t('loc_tower') ?></p>
-                <p class="text-lg text-slate-300" data-i18n="loc_apt"><?= t('loc_apt') ?></p>
-                <p class="text-sm text-slate-400 uppercase tracking-[0.2em]" data-i18n="loc_city"><?= t('loc_city') ?></p>
+                <p class="text-lg text-neutral-300" data-i18n="loc_apt"><?= t('loc_apt') ?></p>
+                <p class="text-sm text-neutral-400 uppercase tracking-[0.2em]" data-i18n="loc_city"><?= t('loc_city') ?></p>
             </address>
 
             <ul class="space-y-4 mb-10" role="list">
@@ -568,35 +568,35 @@ $jsonLd = [
                     <div class="size-10 shrink-0 rounded-full bg-cyan-900/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
                         <span class="material-symbols-outlined text-xl" aria-hidden="true">beach_access</span>
                     </div>
-                    <span class="text-gray-300 font-medium text-base" data-i18n="loc_b1"><?= t('loc_b1') ?></span>
+                    <span class="text-neutral-300 font-medium text-base" data-i18n="loc_b1"><?= t('loc_b1') ?></span>
                 </li>
                 <li class="flex items-center gap-4 group">
                     <div class="size-10 shrink-0 rounded-full bg-green-900/30 flex items-center justify-center text-green-400 group-hover:scale-110 transition-transform">
                         <span class="material-symbols-outlined text-xl" aria-hidden="true">flight</span>
                     </div>
-                    <span class="text-gray-300 font-medium text-base" data-i18n="loc_b2"><?= t('loc_b2') ?></span>
+                    <span class="text-neutral-300 font-medium text-base" data-i18n="loc_b2"><?= t('loc_b2') ?></span>
                 </li>
                 <li class="flex items-center gap-4 group">
-                    <div class="size-10 shrink-0 rounded-full bg-blue-900/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+                    <div class="size-10 shrink-0 rounded-full bg-gold-900/30 flex items-center justify-center text-gold-400 group-hover:scale-110 transition-transform">
                         <span class="material-symbols-outlined text-xl" aria-hidden="true">restaurant</span>
                     </div>
-                    <span class="text-gray-300 font-medium text-base" data-i18n="loc_b3"><?= t('loc_b3') ?></span>
+                    <span class="text-neutral-300 font-medium text-base" data-i18n="loc_b3"><?= t('loc_b3') ?></span>
                 </li>
             </ul>
 
-            <a href="https://www.google.com/maps/place/Santamartabeachfront+-+Reserva+del+Mar+1/@11.1914198,-74.2311532,19z/data=!4m6!3m5!1s0x8ef45f0cefa29521:0x25c7f603ab64ade5!8m2!3d11.1914234!4d-74.2310167!16s%2Fg%2F11mznm5s9h?entry=ttu&g_ep=EgoyMDI2MDIwNC4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener" class="self-start px-10 py-4 bg-blue-600 text-white font-bold rounded-full hover:bg-blue-700 transition-all shadow-lg hover:shadow-blue-500/20 active:scale-95 text-center" data-i18n="loc_btn">
+            <a href="https://www.google.com/maps/place/Santamartabeachfront+-+Reserva+del+Mar+1/@11.1914198,-74.2311532,19z/data=!4m6!3m5!1s0x8ef45f0cefa29521:0x25c7f603ab64ade5!8m2!3d11.1914234!4d-74.2310167!16s%2Fg%2F11mznm5s9h?entry=ttu&g_ep=EgoyMDI2MDIwNC4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener" class="self-start px-10 py-4 bg-gold-400 text-black font-bold rounded-full hover:bg-gold-300 transition-all shadow-lg hover:shadow-gold-400/10 active:scale-95 text-center" data-i18n="loc_btn">
                 <?= t('loc_btn') ?>
             </a>
         </article>
 
         <aside class="relative w-full min-h-[400px] lg:min-h-full order-1 lg:order-2">
-            <div id="map-ubicacion" class="absolute inset-0 w-full h-full bg-[#0b141a]" role="img" data-i18n-aria="map_label" aria-label="<?= t('map_label') ?>"></div>
+            <div id="map-ubicacion" class="absolute inset-0 w-full h-full bg-[#0a0a0a]" role="img" data-i18n-aria="map_label" aria-label="<?= t('map_label') ?>"></div>
 
-            <div class="absolute top-6 left-6 z-[1000] bg-[#101c22]/90 px-4 py-2 rounded-2xl border border-white/10 backdrop-blur-md shadow-2xl">
+            <div class="absolute top-6 left-6 z-[1000] bg-[#0a0a0a]/90 px-4 py-2 rounded-2xl border border-white/10 backdrop-blur-md shadow-2xl">
                 <div class="flex items-center gap-3">
                     <span class="relative flex h-2 w-2">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-gold-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-gold-400"></span>
                     </span>
                     <p id="map-status" class="text-[9px] font-black text-white uppercase tracking-[0.2em] whitespace-nowrap"><?= t('map_init') ?></p>
                 </div>
@@ -705,7 +705,7 @@ $jsonLd = [
                         L.marker(coords.reservaMar).addTo(markerLayer)
                             .bindPopup(`
                             <div style="text-align: center;">
-                                <strong style="color: #60a5fa;">Reserva del Mar 1</strong><br>
+                                <strong style="color: #e6c766;">Reserva del Mar 1</strong><br>
                                 ${tr('map_popup')}<br>
                                 <span style="font-size: 10px; opacity: 0.7;">Playa Salguero</span>
                             </div>
@@ -742,19 +742,19 @@ $jsonLd = [
         }
 
         .leaflet-popup-content-wrapper {
-            background: #101c22 !important;
+            background: #0a0a0a !important;
             color: white !important;
             border-radius: 8px;
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
         .leaflet-popup-tip {
-            background: #101c22 !important;
+            background: #0a0a0a !important;
         }
     </style>
 
     <!-- footer -->
-    <footer class="bg-[#101c22] text-white pt-10 pb-10 mt-[-2rem]" id="contacto">
+    <footer class="bg-[#0a0a0a] text-white pt-10 pb-10 mt-[-2rem]" id="contacto">
         <div class="max-w-7xl mx-auto px-6 md:px-10">
 
             <!-- CONTENIDO PRINCIPAL -->
@@ -777,13 +777,13 @@ $jsonLd = [
                         </div>
 
                         <span class="text-xl md:text-2xl font-bold text-white tracking-tighter -ml-2 md:-ml-4">
-                            Santamarta<span class="text-blue-400">beachfront</span>
+                            Santamarta<span class="text-gold-400">beachfront</span>
                         </span>
 
                     </a>
 
                     <p
-                        class="text-gray-300 text-sm leading-relaxed max-w-xs md:pl-5 md:border-l md:border-blue-400/20"
+                        class="text-neutral-300 text-sm leading-relaxed max-w-xs md:pl-5 md:border-l md:border-gold-400/20"
                         data-i18n="footer-desc">
                         <?= t('footer-desc') ?>
                     </p>
@@ -801,13 +801,13 @@ $jsonLd = [
 
                     <address class="not-italic">
 
-                        <ul class="space-y-5 text-sm text-gray-300 text-center md:text-left">
+                        <ul class="space-y-5 text-sm text-neutral-300 text-center md:text-left">
 
                             <li>
                                 <a
                                     href="mailto:17clouds@gmail.com"
-                                    class="flex items-center justify-center md:justify-start gap-3 hover:text-blue-400 transition-colors">
-                                    <span class="material-symbols-outlined text-blue-400" aria-hidden="true">mail</span>
+                                    class="flex items-center justify-center md:justify-start gap-3 hover:text-gold-400 transition-colors">
+                                    <span class="material-symbols-outlined text-gold-400" aria-hidden="true">mail</span>
                                     17clouds@gmail.com
                                 </a>
                             </li>
@@ -816,15 +816,15 @@ $jsonLd = [
                                 <a
                                     href="https://wa.me/573183813381"
                                     target="_blank" rel="noopener"
-                                    class="flex items-center justify-center md:justify-start gap-3 hover:text-blue-400 transition-colors">
-                                    <span class="material-symbols-outlined text-blue-400" aria-hidden="true">call</span>
+                                    class="flex items-center justify-center md:justify-start gap-3 hover:text-gold-400 transition-colors">
+                                    <span class="material-symbols-outlined text-gold-400" aria-hidden="true">call</span>
                                     +57 318 3813381
                                 </a>
                             </li>
 
                             <li class="flex items-start justify-center md:justify-start gap-3">
 
-                                <span class="material-symbols-outlined text-blue-400 shrink-0" aria-hidden="true">location_on</span>
+                                <span class="material-symbols-outlined text-gold-400 shrink-0" aria-hidden="true">location_on</span>
 
                                 <span>
                                     <span data-i18n="foo_addr_apt"><?= t('foo_addr_apt') ?></span><br>
@@ -857,34 +857,34 @@ $jsonLd = [
 
                             <li>
                                 <a
-                                    class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] transition-all duration-300 group"
+                                    class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-gold-400 hover:border-gold-400 transition-all duration-300 group"
                                     href="#"
                                     target="_blank"
                                     rel="noopener"
                                     aria-label="Instagram">
-                                    <svg class="w-5 h-5 text-gray-300 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63a5.9 5.9 0 0 0-2.13 1.38A5.9 5.9 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13a5.9 5.9 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.9 5.9 0 0 0 2.13-1.38 5.9 5.9 0 0 0 1.38-2.13c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.9 5.9 0 0 0-1.38-2.13A5.9 5.9 0 0 0 19.86.63C19.1.33 18.22.13 16.95.07 15.67.01 15.26 0 12 0zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>
+                                    <svg class="w-5 h-5 text-neutral-300 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63a5.9 5.9 0 0 0-2.13 1.38A5.9 5.9 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13a5.9 5.9 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.9 5.9 0 0 0 2.13-1.38 5.9 5.9 0 0 0 1.38-2.13c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.9 5.9 0 0 0-1.38-2.13A5.9 5.9 0 0 0 19.86.63C19.1.33 18.22.13 16.95.07 15.67.01 15.26 0 12 0zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>
                                 </a>
                             </li>
 
                             <li>
                                 <a
-                                    class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-black transition-all duration-300 group"
+                                    class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-gold-400 hover:border-gold-400 transition-all duration-300 group"
                                     href="#"
                                     target="_blank"
                                     rel="noopener"
                                     aria-label="X (Twitter)">
-                                    <svg class="w-5 h-5 text-gray-300 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.48l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z"/></svg>
+                                    <svg class="w-5 h-5 text-neutral-300 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.48l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z"/></svg>
                                 </a>
                             </li>
 
                             <li>
                                 <a
-                                    class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-[#ff0050] transition-all duration-300 group"
+                                    class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-gold-400 hover:border-gold-400 transition-all duration-300 group"
                                     href="#"
                                     target="_blank"
                                     rel="noopener"
                                     aria-label="TikTok">
-                                    <svg class="w-5 h-5 text-gray-300 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+                                    <svg class="w-5 h-5 text-neutral-300 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
                                 </a>
                             </li>
 
@@ -906,9 +906,9 @@ $jsonLd = [
                         <div id="qrcode-footer" role="img" aria-label="<?= t('qr_title') ?>" data-i18n-aria="qr_title"></div>
                     </div>
 
-                    <p class="text-gray-300 text-xs leading-relaxed mt-4 max-w-[180px]">
+                    <p class="text-neutral-300 text-xs leading-relaxed mt-4 max-w-[180px]">
                         <span data-i18n="qr_desc_1"><?= t('qr_desc_1') ?></span>
-                        <span class="text-blue-400 font-semibold" data-i18n="qr_desc_2">
+                        <span class="text-gold-400 font-semibold" data-i18n="qr_desc_2">
                             <?= t('qr_desc_2') ?>
                         </span>
                     </p>
@@ -920,7 +920,7 @@ $jsonLd = [
 
             <!-- PARTE INFERIOR -->
             <aside
-                class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-gray-800 text-xs text-gray-400 text-center gap-4">
+                class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-neutral-800 text-xs text-neutral-400 text-center gap-4">
 
                 <p>
                     ©
@@ -1006,7 +1006,7 @@ $jsonLd = [
                     text: "https://share.google/7p47kpoNR6FN3WJRe",
                     width: 150,
                     height: 150,
-                    colorDark: "#101c22",
+                    colorDark: "#0a0a0a",
                     colorLight: "#ffffff",
                     correctLevel: QRCode.CorrectLevel.H
                 });

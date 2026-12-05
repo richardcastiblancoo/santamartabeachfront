@@ -1,3 +1,20 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Títulos en serif elegante (negro y dorado). Fuente servida desde el propio sitio. */
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(/assets/fonts/playfair-display-latin.woff2) format("woff2");
+}
+h1.hero-title,
+h2[class*="text-3xl"],
+h2[class*="text-4xl"] {
+  font-family: "Playfair Display", Georgia, serif;
+  letter-spacing: -0.01em;
+}
+html { scrollbar-color: #d4af37 #0a0a0a; }
+::selection { background: rgba(212, 175, 55, 0.35); color: #fff; }

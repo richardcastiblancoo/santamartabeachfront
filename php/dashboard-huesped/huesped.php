@@ -41,24 +41,72 @@ if ($result_pqr && $result_pqr->num_rows > 0) {
     }
 }
 
-// Obtener próximas reservas (activas o futuras)
-$fecha_actual = date('Y-m-d');
-$sql_reservas = "SELECT r.*, a.titulo, a.ubicacion, a.imagen_principal 
-                 FROM reservas r 
-                 JOIN apartamentos a ON r.apartamento_id = a.id 
-                 WHERE r.usuario_id = '$usuario_id' 
-                 AND r.fecha_fin >= '$fecha_actual' 
-                 ORDER BY r.fecha_inicio ASC";
-$result_reservas = $conn->query($sql_reservas);
+// ---------- Reservas del huésped ----------
+// 1. Guardar en su cuenta las reservas que hizo con el mismo correo (antes no se guardaba el usuario)
+$email_usuario = trim((string) ($_SESSION['email'] ?? ''));
+//    Solo con correo verificado (o Google), para que nadie reclame reservas de un correo ajeno.
+if ($is_verified && $email_usuario !== '') {
+    $stmt_link = $conn->prepare("UPDATE reservas SET usuario_id = ? WHERE usuario_id IS NULL AND LOWER(email_cliente) = LOWER(?)");
+    if ($stmt_link) {
+        $stmt_link->bind_param('is', $usuario_id, $email_usuario);
+        $stmt_link->execute();
+        $stmt_link->close();
+    }
+}
 
-// Obtener reservas pasadas
-$sql_reservas_pasadas = "SELECT r.*, a.titulo, a.ubicacion, a.imagen_principal 
-                 FROM reservas r 
-                 JOIN apartamentos a ON r.apartamento_id = a.id 
-                 WHERE r.usuario_id = '$usuario_id' 
-                 AND r.fecha_fin < '$fecha_actual' 
-                 ORDER BY r.fecha_inicio DESC";
-$result_reservas_pasadas = $conn->query($sql_reservas_pasadas);
+// 2. Todas sus reservas, de la más reciente a la más antigua
+//    (las fechas reales están en fecha_checkin/checkout; fecha_inicio/fin solo en datos antiguos)
+$fecha_actual = date('Y-m-d');
+$reservas_todas = [];
+$stmt_res = $conn->prepare(
+    "SELECT r.*, a.titulo, a.ubicacion, a.imagen_principal,
+            COALESCE(r.fecha_checkin, NULLIF(r.fecha_inicio, '0000-00-00')) AS f_in,
+            COALESCE(r.fecha_checkout, NULLIF(r.fecha_fin, '0000-00-00')) AS f_out,
+            COALESCE(NULLIF(r.precio_total, 0), r.total, 0) AS monto
+     FROM reservas r
+     JOIN apartamentos a ON r.apartamento_id = a.id
+     WHERE r.usuario_id = ?
+     ORDER BY r.creado_en DESC, r.id DESC"
+);
+if ($stmt_res) {
+    $stmt_res->bind_param('i', $usuario_id);
+    $stmt_res->execute();
+    $reservas_todas = $stmt_res->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt_res->close();
+}
+
+/** Estado para mostrar: una reserva confirmada cuya salida ya pasó se ve como finalizada. */
+function estadoReserva(array $r, string $hoy): string
+{
+    $estado = strtolower((string) $r['estado']);
+    if ($estado === 'confirmada' && !empty($r['f_out']) && $r['f_out'] < $hoy) {
+        return 'finalizada';
+    }
+    return in_array($estado, ['pendiente', 'confirmada', 'cancelada', 'finalizada'], true) ? $estado : 'pendiente';
+}
+
+const ESTADOS_RESERVA = [
+    'pendiente'  => ['bg-yellow-500', 'status-pending', 'Pendiente'],
+    'confirmada' => ['bg-green-500', 'status-confirmed', 'Confirmada'],
+    'cancelada'  => ['bg-red-500', 'status-cancelled', 'Cancelada'],
+    'finalizada' => ['bg-gray-500', 'status-finished', 'Finalizada'],
+];
+
+// Mi reserva actual: pendientes o confirmadas cuya salida aún no pasa (la más próxima primero)
+$reservas_activas = array_values(array_filter(
+    $reservas_todas,
+    static fn(array $r): bool => in_array(estadoReserva($r, $fecha_actual), ['pendiente', 'confirmada'], true)
+        && (empty($r['f_out']) || $r['f_out'] >= $fecha_actual),
+));
+usort($reservas_activas, static fn(array $a, array $b): int => strcmp((string) $a['f_in'], (string) $b['f_in']));
+
+// Para el botón "Dejar una reseña" de la portada
+$reserva = $reservas_activas[0] ?? $reservas_todas[0] ?? null;
+
+$fmtFecha = static fn(?string $d, string $f = 'd M Y'): string => $d ? date($f, strtotime($d)) : '—';
+$fmtPrecio = static fn($v): string => '$' . number_format((float) $v, 0, ',', '.');
+$noches = static fn(array $r): int => (!empty($r['f_in']) && !empty($r['f_out']))
+    ? max(0, (int) (new DateTime($r['f_in']))->diff(new DateTime($r['f_out']))->days) : 0;
 
 // Determinar imagen de perfil (Google vs Local)
 $profile_image = 'https://avatar.iran.liara.run/public/30';
@@ -225,10 +273,20 @@ if (!empty($_SESSION['imagen'])) {
 
             <div class="hidden md:flex flex-1 justify-end gap-6 items-center">
 
-                <div class="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
-                    <button onclick="changeLanguage('es')" id="btn-es" class="px-3 py-1 text-xs font-bold rounded-md transition-all bg-primary text-white">ES</button>
-                    <button onclick="changeLanguage('en')" id="btn-en" class="px-3 py-1 text-xs font-bold rounded-md transition-all text-gray-500 hover:text-primary">EN</button>
-                </div>
+                <details class="relative" id="lang-desktop">
+                    <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 cursor-pointer bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 py-1.5 pl-1.5 pr-3 rounded-full transition-colors" aria-label="Idioma">
+                        <img data-lang-flag src="https://flagcdn.com/w40/co.png" alt="" width="26" height="26" class="size-[26px] rounded-full object-cover">
+                        <span data-lang-code class="text-xs font-black">ES</span>
+                        <span class="material-symbols-outlined text-base opacity-60">expand_more</span>
+                    </summary>
+                    <div class="absolute right-0 top-full mt-2 w-52 p-1.5 rounded-2xl bg-white dark:bg-[#111d2b] border border-gray-100 dark:border-gray-700 shadow-2xl z-50">
+                        <button type="button" onclick="changeLanguage('es')" data-lang-btn="es" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/co.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Español</span></button>
+                        <button type="button" onclick="changeLanguage('en')" data-lang-btn="en" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/us.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>English</span></button>
+                        <button type="button" onclick="changeLanguage('fr')" data-lang-btn="fr" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/fr.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Français</span></button>
+                        <button type="button" onclick="changeLanguage('it')" data-lang-btn="it" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/it.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Italiano</span></button>
+                        <button type="button" onclick="changeLanguage('pt')" data-lang-btn="pt" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/pt.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Português</span></button>
+                    </div>
+                </details>
 
                 <div class="flex items-center gap-4">
                     <button id="notification-btn" class="relative p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-[#111618] dark:text-white transition-colors" onclick="toggleNotifications()">
@@ -261,8 +319,8 @@ if (!empty($_SESSION['imagen'])) {
                         <img src="<?php echo $profile_image; ?>" class="w-full h-full object-cover" alt="Perfil">
                     </div>
                     <div>
-                        <p class="text-lg font-bold text-[#111618] dark:text-white">Mi Perfil</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Ver configuración</p>
+                        <p class="text-lg font-bold text-[#111618] dark:text-white" data-key="menu-profile">Mi Perfil</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400" data-key="menu-settings">Ver configuración</p>
                     </div>
                 </div>
 
@@ -270,26 +328,28 @@ if (!empty($_SESSION['imagen'])) {
                     <button onclick="toggleNotifications()" class="flex items-center justify-between w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                         <div class="flex items-center gap-3 text-[#111618] dark:text-white">
                             <span class="material-symbols-outlined text-primary">notifications</span>
-                            <span class="font-medium">Notificaciones</span>
+                            <span class="font-medium" data-key="menu-notifications">Notificaciones</span>
                         </div>
                         <span id="notification-badge-mobile" class="hidden px-2 py-0.5 text-xs font-bold text-white bg-red-500 rounded-full">New</span>
                     </button>
 
-                    <div class="flex items-center justify-between w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-                        <div class="flex items-center gap-3 text-[#111618] dark:text-white">
+                    <div class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                        <div class="flex items-center gap-3 text-[#111618] dark:text-white mb-2">
                             <span class="material-symbols-outlined text-primary">language</span>
-                            <span class="font-medium">Idioma</span>
+                            <span class="font-medium" data-key="menu-language">Idioma</span>
                         </div>
-                        <div class="flex bg-white dark:bg-gray-700 rounded-lg p-1 shadow-sm">
-                            <button onclick="changeLanguage('es')" class="px-4 py-1 text-xs font-bold rounded bg-primary text-white">ES</button>
-                            <button onclick="changeLanguage('en')" class="px-4 py-1 text-xs font-bold rounded text-gray-500 dark:text-gray-300">EN</button>
+                        <div class="grid gap-0.5">
+                        <button type="button" onclick="changeLanguage('es')" data-lang-btn="es" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/co.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Español</span></button>
+                        <button type="button" onclick="changeLanguage('en')" data-lang-btn="en" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/us.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>English</span></button>
+                        <button type="button" onclick="changeLanguage('fr')" data-lang-btn="fr" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/fr.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Français</span></button>
+                        <button type="button" onclick="changeLanguage('it')" data-lang-btn="it" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/it.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Italiano</span></button>
+                        <button type="button" onclick="changeLanguage('pt')" data-lang-btn="pt" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/pt.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Português</span></button>
                         </div>
                     </div>
-                </div>
 
                 <a href="../../auth/cerrar_sesion.php" class="flex items-center justify-center w-full gap-2 p-3 text-red-600 bg-red-50 dark:bg-red-900/10 dark:text-red-400 font-bold rounded-xl transition-colors hover:bg-red-100 dark:hover:bg-red-900/30">
                     <span class="material-symbols-outlined">logout</span>
-                    <span>Cerrar Sesión</span>
+                    <span data-key="menu-logout">Cerrar Sesión</span>
                 </a>
             </div>
         </div>
@@ -297,7 +357,7 @@ if (!empty($_SESSION['imagen'])) {
 
     <div id="notification-dropdown" class="absolute top-20 right-4 md:right-10 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700 hidden z-50 overflow-hidden">
         <div class="p-3 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-            <h3 class="font-bold text-sm text-[#111618] dark:text-white">Notificaciones</h3>
+            <h3 class="font-bold text-sm text-[#111618] dark:text-white" data-key="menu-notifications">Notificaciones</h3>
             <span class="text-xs text-primary font-medium cursor-pointer hover:underline" onclick="markAllRead()">Marcar leídas</span>
         </div>
         <div id="notification-list" class="max-h-[300px] overflow-y-auto">
@@ -462,7 +522,7 @@ if (!empty($_SESSION['imagen'])) {
                             <p data-key="tab-upcoming" class="text-[#111618] dark:text-white text-sm font-bold tracking-[0.015em]">Mi reserva actual</p>
                         </a>
                         <a onclick="switchTab('past')" id="tab-past" class="group flex items-center gap-2 border-b-[3px] border-transparent pb-3 pt-2 cursor-pointer shrink-0 hover:border-gray-200 dark:hover:border-gray-700 transition-colors" href="javascript:void(0)">
-                            <p data-key="tab-past" class="text-gray-500 dark:text-gray-400 text-sm font-bold tracking-[0.015em]"></p>
+                            <p data-key="tab-past" class="text-gray-500 dark:text-gray-400 text-sm font-bold tracking-[0.015em]">Historial de reservas</p>
                         </a>
                         <a onclick="switchTab('apartments')" id="tab-apartments" class="group flex items-center gap-2 border-b-[3px] border-transparent pb-3 pt-2 cursor-pointer shrink-0 hover:border-gray-200 dark:hover:border-gray-700 transition-colors" href="javascript:void(0)">
                             <p data-key="tab-apartments" class="text-gray-500 dark:text-gray-400 text-sm font-bold tracking-[0.015em]">Apartamentos</p>
@@ -474,126 +534,128 @@ if (!empty($_SESSION['imagen'])) {
                     <div class="flex items-center justify-end">
                         <button onclick="switchTab('apartments')" class="flex items-center gap-2 text-primary hover:text-sky-600 text-sm font-bold px-3 py-2 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-900/10 transition-colors">
                             <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                            Nueva reserva
+                            <span data-key="btn-new-booking">Nueva reserva</span>
                         </button>
                     </div>
-                    <?php if ($result_reservas && $result_reservas->num_rows > 0): ?>
-                        <?php while ($reserva = $result_reservas->fetch_assoc()):
-                            $estadoColor = 'bg-yellow-500';
-                            $estadoTexto = 'Pendiente';
-
-                            if ($reserva['estado'] == 'Confirmada') {
-                                $estadoColor = 'bg-green-500';
-                                $estadoTexto = 'Confirmada';
-                            } elseif ($reserva['estado'] == 'Cancelada') {
-                                $estadoColor = 'bg-red-500';
-                                $estadoTexto = 'Cancelada';
-                            } else {
-                                $estadoTexto = $reserva['estado'];
-                            }
-
-                            $fecha_inicio = date('d M', strtotime($reserva['fecha_inicio']));
-                            $fecha_fin = date('d M, Y', strtotime($reserva['fecha_fin']));
-                            $huespedes = $reserva['adultos'] + $reserva['ninos'];
+                    <?php if ($reservas_activas): ?>
+                        <?php foreach ($reservas_activas as $r):
+                            [$estadoColor, $estadoKey, $estadoTexto] = ESTADOS_RESERVA[estadoReserva($r, $fecha_actual)];
+                            $huespedes = (int) $r['adultos'] + (int) $r['ninos'];
                         ?>
                             <div class="flex flex-col md:flex-row items-stretch rounded-xl bg-white dark:bg-[#1a2c35] shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden group hover:shadow-md transition-all">
-                                <div class="w-full md:w-64 md:min-w-64 h-48 md:h-auto bg-center bg-no-repeat bg-cover relative" style='background-image: url("../../assets/img/apartamentos/<?php echo htmlspecialchars($reserva['imagen_principal']); ?>");'>
-                                    <div class="absolute top-2 left-2 <?php echo $estadoColor; ?> text-white text-xs font-bold px-2 py-1 rounded shadow"><?php echo $estadoTexto; ?></div>
+                                <div class="w-full md:w-64 md:min-w-64 h-48 md:h-auto bg-center bg-no-repeat bg-cover relative" style='background-image: url("../../assets/img/apartamentos/<?= htmlspecialchars($r['imagen_principal']) ?>");'>
+                                    <div class="absolute top-2 left-2 <?= $estadoColor ?> text-white text-xs font-bold px-2 py-1 rounded shadow" data-key="<?= $estadoKey ?>"><?= $estadoTexto ?></div>
                                 </div>
                                 <div class="flex flex-1 flex-col justify-between p-5 gap-3">
                                     <div>
-                                        <div class="flex justify-between items-start">
-                                            <h3 class="text-[#111618] dark:text-white text-lg font-bold leading-tight"><?php echo htmlspecialchars($reserva['titulo']); ?></h3>
-                                            <button class="text-gray-400 hover:text-primary transition-colors">
-                                                <span class="material-symbols-outlined">favorite</span>
-                                            </button>
+                                        <div class="flex justify-between items-start gap-3">
+                                            <h3 class="text-[#111618] dark:text-white text-lg font-bold leading-tight"><?= htmlspecialchars($r['titulo']) ?></h3>
+                                            <span class="shrink-0 text-xs font-black text-primary bg-sky-50 dark:bg-sky-900/20 px-2 py-1 rounded">#<?= (int) $r['id'] ?></span>
                                         </div>
                                         <p class="text-gray-500 dark:text-gray-400 text-sm mt-1 flex items-center gap-1">
                                             <span class="material-symbols-outlined text-sm">location_on</span>
-                                            <?php echo htmlspecialchars($reserva['ubicacion']); ?>
+                                            <?= htmlspecialchars((string) $r['ubicacion']) ?>
                                         </p>
                                     </div>
-                                    <div class="flex flex-col gap-2">
-                                        <div class="flex items-center gap-3 text-sm text-[#617c89] dark:text-gray-300 bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <span class="material-symbols-outlined text-primary">date_range</span>
-                                            <span><?php echo $fecha_inicio; ?> - <?php echo $fecha_fin; ?></span>
-                                            <span class="w-1 h-1 bg-gray-300 rounded-full"></span>
-                                            <span><?php echo $huespedes; ?> Huéspedes</span>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
+                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-checkin">Llegada</p>
+                                            <p class="font-bold text-[#111618] dark:text-white"><?= $fmtFecha($r['f_in']) ?></p>
+                                        </div>
+                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
+                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-checkout">Salida</p>
+                                            <p class="font-bold text-[#111618] dark:text-white"><?= $fmtFecha($r['f_out']) ?></p>
+                                        </div>
+                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
+                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-guests">Huéspedes</p>
+                                            <p class="font-bold text-[#111618] dark:text-white"><?= $huespedes ?> · <?= $noches($r) ?> <span data-key="lbl-nights">noches</span></p>
+                                        </div>
+                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
+                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-total">Total</p>
+                                            <p class="font-black text-primary"><?= $fmtPrecio($r['monto']) ?></p>
                                         </div>
                                     </div>
-                                    <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100 dark:border-gray-700 mt-1">
-                                        <button onclick="this.innerHTML = '<span class=\'material-symbols-outlined text-sm mr-1\'>tag</span>#<?php echo $reserva['id']; ?>'; this.classList.add('text-primary', 'bg-blue-50', 'dark:bg-blue-900/20', 'border-primary');" class="flex items-center justify-center rounded-lg h-9 px-4 border border-gray-200 dark:border-gray-600 text-gray-500 hover:text-primary hover:border-primary transition-all text-xs font-bold">
-                                            Ver Nº Reserva
-                                        </button>
-                                        <button onclick="openBookingModal(<?php echo $reserva['apartamento_id']; ?>, '<?php echo htmlspecialchars($reserva['titulo'], ENT_QUOTES); ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-primary text-white text-sm font-bold shadow-md hover:bg-sky-600 hover:shadow-lg transition-all transform active:scale-95">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-700 mt-1">
+                                        <p class="text-xs text-gray-400"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y, H:i') ?></p>
+                                        <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-primary text-white text-sm font-bold shadow-md hover:bg-sky-600 hover:shadow-lg transition-all transform active:scale-95" data-key="view-details">
                                             Ver detalles
                                         </button>
                                     </div>
                                 </div>
                             </div>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     <?php else: ?>
                         <div class="flex flex-col items-center justify-center p-8 bg-white dark:bg-[#1a2c35] rounded-xl border border-gray-100 dark:border-gray-800 text-center">
                             <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-full mb-4">
                                 <span class="material-symbols-outlined text-4xl text-gray-400">event_busy</span>
                             </div>
-                            <h3 class="text-lg font-bold text-[#111618] dark:text-white mb-2">No tienes próximas reservas</h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-xs mx-auto">Explora nuestros apartamentos y planifica tu próxima escapada a Santa Marta.</p>
-                            <button onclick="switchTab('apartments')" class="bg-primary text-white px-6 py-2.5 rounded-lg font-bold hover:bg-sky-600 transition-colors">
+                            <h3 class="text-lg font-bold text-[#111618] dark:text-white mb-2" data-key="no-upcoming-title">No tienes próximas reservas</h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-xs mx-auto" data-key="no-upcoming-desc">Explora nuestros apartamentos y planifica tu próxima escapada a Santa Marta.</p>
+                            <button onclick="switchTab('apartments')" class="bg-primary text-white px-6 py-2.5 rounded-lg font-bold hover:bg-sky-600 transition-colors" data-key="btn-see-apartments">
                                 Ver apartamentos
                             </button>
                         </div>
                     <?php endif; ?>
                 </div>
 
+                <!-- HISTORIAL: todas las reservas del huésped, guardadas en su cuenta -->
                 <div id="past-bookings" class="flex flex-col gap-4 hidden">
-                    <?php if ($result_reservas_pasadas && $result_reservas_pasadas->num_rows > 0): ?>
-                        <?php while ($reserva = $result_reservas_pasadas->fetch_assoc()):
-                            $fecha_inicio = date('d M', strtotime($reserva['fecha_inicio']));
-                            $fecha_fin = date('d M, Y', strtotime($reserva['fecha_fin']));
-                            $huespedes = $reserva['adultos'] + $reserva['ninos'];
-                        ?>
-                            <div class="flex flex-col md:flex-row items-stretch rounded-xl bg-white dark:bg-[#1a2c35] shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden group hover:shadow-md transition-all">
-                                <div class="w-full md:w-64 md:min-w-64 h-48 md:h-auto bg-center bg-no-repeat bg-cover relative grayscale" style='background-image: url("../../assets/img/apartamentos/<?php echo htmlspecialchars($reserva['imagen_principal']); ?>");'>
-                                    <div class="absolute top-2 left-2 bg-gray-500 text-white text-xs font-bold px-2 py-1 rounded shadow">Completada</div>
-                                </div>
-                                <div class="flex flex-1 flex-col justify-between p-5 gap-3">
-                                    <div>
-                                        <div class="flex justify-between items-start">
-                                            <h3 class="text-[#111618] dark:text-white text-lg font-bold leading-tight"><?php echo htmlspecialchars($reserva['titulo']); ?></h3>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-[#111618] dark:text-white text-lg font-bold" data-key="history-title">Historial de reservas</h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400"><span data-key="history-count">Reservas guardadas</span>: <strong><?= count($reservas_todas) ?></strong></p>
+                        </div>
+                        <?php if ($reservas_todas): ?>
+                            <a href="exportar_mis_reservas.php" class="flex items-center gap-2 rounded-lg h-9 px-4 border border-primary text-primary text-sm font-bold hover:bg-sky-50 dark:hover:bg-sky-900/10 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">download</span>
+                                <span data-key="btn-download-history">Descargar historial (Excel)</span>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if ($reservas_todas): ?>
+                        <div class="flex flex-col gap-3">
+                            <?php foreach ($reservas_todas as $r):
+                                $estado = estadoReserva($r, $fecha_actual);
+                                [$estadoColor, $estadoKey, $estadoTexto] = ESTADOS_RESERVA[$estado];
+                                $huespedes = (int) $r['adultos'] + (int) $r['ninos'];
+                            ?>
+                                <article class="rounded-xl bg-white dark:bg-[#1a2c35] border border-gray-100 dark:border-gray-800 shadow-sm p-4 flex flex-col sm:flex-row gap-4">
+                                    <div class="w-full sm:w-28 h-28 sm:h-auto rounded-lg bg-cover bg-center shrink-0 <?= $estado === 'cancelada' ? 'grayscale opacity-70' : '' ?>" style='background-image: url("../../assets/img/apartamentos/<?= htmlspecialchars($r['imagen_principal']) ?>");'></div>
+                                    <div class="flex-1 min-w-0 flex flex-col gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="<?= $estadoColor ?> text-white text-[11px] font-bold px-2 py-0.5 rounded" data-key="<?= $estadoKey ?>"><?= $estadoTexto ?></span>
+                                            <span class="text-xs font-black text-primary">#<?= (int) $r['id'] ?></span>
+                                            <span class="text-xs text-gray-400 ml-auto"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y') ?></span>
                                         </div>
-                                        <p class="text-gray-500 dark:text-gray-400 text-sm mt-1 flex items-center gap-1">
-                                            <span class="material-symbols-outlined text-sm">location_on</span>
-                                            <?php echo htmlspecialchars($reserva['ubicacion']); ?>
-                                        </p>
-                                    </div>
-                                    <div class="flex flex-col gap-2">
-                                        <div class="flex items-center gap-3 text-sm text-[#617c89] dark:text-gray-300 bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <span class="material-symbols-outlined text-primary">date_range</span>
-                                            <span><?php echo $fecha_inicio; ?> - <?php echo $fecha_fin; ?></span>
-                                            <span class="w-1 h-1 bg-gray-300 rounded-full"></span>
-                                            <span><?php echo $huespedes; ?> Huéspedes</span>
+                                        <h4 class="font-bold text-[#111618] dark:text-white truncate"><?= htmlspecialchars($r['titulo']) ?></h4>
+                                        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-sm">
+                                            <p class="text-gray-500 dark:text-gray-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">date_range</span> <?= $fmtFecha($r['f_in'], 'd M') ?> – <?= $fmtFecha($r['f_out']) ?></p>
+                                            <p class="text-gray-500 dark:text-gray-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">group</span> <?= $huespedes ?> · <?= $noches($r) ?> <span data-key="lbl-nights">noches</span></p>
+                                            <p class="text-gray-500 dark:text-gray-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">payments</span> <?= htmlspecialchars(ucfirst((string) ($r['metodo_pago'] ?: '—'))) ?></p>
+                                            <p class="font-black text-[#111618] dark:text-white"><?= $fmtPrecio($r['monto']) ?></p>
+                                        </div>
+                                        <div class="flex flex-wrap justify-end gap-2 pt-1">
+                                            <?php if ($estado === 'finalizada'): ?>
+                                                <button onclick="prepararYAbrirModal(<?= (int) $r['apartamento_id'] ?>)" class="flex items-center rounded-lg h-8 px-3 bg-yellow-500 text-white text-xs font-bold hover:bg-yellow-600 transition-colors">
+                                                    <span class="mr-1 material-symbols-outlined text-sm">star</span><span data-key="btn-review">Dejar reseña</span>
+                                                </button>
+                                            <?php endif; ?>
+                                            <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center rounded-lg h-8 px-3 border border-gray-200 dark:border-gray-600 text-xs font-bold text-gray-600 dark:text-gray-300 hover:border-primary hover:text-primary transition-colors">
+                                                <span class="mr-1 material-symbols-outlined text-sm">replay</span><span data-key="btn-book-again">Reservar de nuevo</span>
+                                            </button>
                                         </div>
                                     </div>
-                                    <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100 dark:border-gray-700 mt-1">
-                                        <button onclick="prepararYAbrirModal(<?php echo $reserva['apartamento_id']; ?>)" class="flex items-center justify-center rounded-lg h-9 px-4 bg-yellow-500 text-white text-sm font-medium shadow-sm hover:bg-yellow-600 transition-colors">
-                                            <span class="mr-1 material-symbols-outlined text-sm">star</span>
-                                            Dejar reseña
-                                        </button>
-                                        <button onclick="openBookingModal(<?php echo $reserva['apartamento_id']; ?>, '<?php echo htmlspecialchars($reserva['titulo'], ENT_QUOTES); ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-primary text-white text-sm font-bold shadow-md hover:bg-sky-600 hover:shadow-lg transition-all transform active:scale-95">
-                                            Reservar de nuevo
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        <?php endwhile; ?>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
                     <?php else: ?>
                         <div class="flex flex-col items-center justify-center p-8 bg-white dark:bg-[#1a2c35] rounded-xl border border-gray-100 dark:border-gray-800 text-center">
                             <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-full mb-4">
                                 <span class="material-symbols-outlined text-4xl text-gray-400">history_toggle_off</span>
                             </div>
-                            <h3 class="text-lg font-bold text-[#111618] dark:text-white mb-2">No tienes estancias pasadas</h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-xs mx-auto">Tus viajes completados aparecerán aquí para que puedas recordarlos.</p>
+                            <h3 class="text-lg font-bold text-[#111618] dark:text-white mb-2" data-key="history-empty-title">Aún no tienes reservas guardadas</h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-xs mx-auto" data-key="history-empty-desc">Cada reserva que hagas quedará registrada aquí, con su estado y sus detalles.</p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -1073,11 +1135,11 @@ if (!empty($_SESSION['imagen'])) {
                 "welcome-sub": "Bienvenido a tu panel de control. Tu próxima aventura te espera.",
                 "checkin-days": "Check-in: 3 Días",
                 "hero-title": "Tu escapada a Santa Marta",
-                "hero-sub": "Apartamento Vista al Mar - Edificio El Rodadero. Todo está listo para tu llegada.",
+                "hero-sub": "Apartamento Reserva del Mar 1 - Edificio Torre 4. Todo está listo para tu llegada.",
                 "btn-arrival": "Ver detalles de llegada",
                 "btn-guide": "Guía de la casa",
                 "tab-upcoming": "Mi reserva actual",
-                "tab-past": "Estancias pasadas",
+                "tab-past": "Historial de reservas",
                 "tab-apartments": "Apartamentos",
                 "status-confirmed": "Confirmada",
                 "card1-title": "Apartamento de Lujo en Pozos Colorados",
@@ -1092,18 +1154,43 @@ if (!empty($_SESSION['imagen'])) {
                 "pqr-active": "1 Activa",
                 "btn-new-pqr": "Nueva Solicitud",
                 "available-apartments": "Apartamentos disponibles",
-                "no-apartments": "No hay apartamentos disponibles"
+                "no-apartments": "No hay apartamentos disponibles",
+                "menu-profile": "Mi Perfil",
+                "menu-settings": "Ver configuración",
+                "menu-notifications": "Notificaciones",
+                "menu-language": "Idioma",
+                "menu-logout": "Cerrar Sesión",
+                "view-details": "Ver detalles",
+                "btn-new-booking": "Nueva reserva",
+                "status-pending": "Pendiente",
+                "status-cancelled": "Cancelada",
+                "status-finished": "Finalizada",
+                "lbl-checkin": "Llegada",
+                "lbl-checkout": "Salida",
+                "lbl-guests": "Huéspedes",
+                "lbl-nights": "noches",
+                "lbl-total": "Total",
+                "lbl-booked-on": "Reservado el",
+                "no-upcoming-title": "No tienes próximas reservas",
+                "no-upcoming-desc": "Explora nuestros apartamentos y planifica tu próxima escapada a Santa Marta.",
+                "btn-see-apartments": "Ver apartamentos",
+                "history-title": "Historial de reservas",
+                "history-count": "Reservas guardadas",
+                "btn-download-history": "Descargar historial (Excel)",
+                "btn-book-again": "Reservar de nuevo",
+                "history-empty-title": "Aún no tienes reservas guardadas",
+                "history-empty-desc": "Cada reserva que hagas quedará registrada aquí, con su estado y sus detalles."
             },
             en: {
                 "welcome-user": "Hello, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
                 "welcome-sub": "Welcome to your dashboard. Your next adventure awaits.",
                 "checkin-days": "Check-in: 3 Days",
                 "hero-title": "Your Santa Marta Getaway",
-                "hero-sub": "Ocean View Apartment - El Rodadero Building. Everything is ready for you.",
+                "hero-sub": "Reserva del Mar 1 Apartment - Tower 4. Everything is ready for your arrival.",
                 "btn-arrival": "View Arrival Details",
                 "btn-guide": "House Guide",
                 "tab-upcoming": "My Current Booking",
-                "tab-past": "Past Stays",
+                "tab-past": "Booking history",
                 "tab-apartments": "Apartments",
                 "status-confirmed": "Confirmed",
                 "card1-title": "Luxury Apartment in Pozos Colorados",
@@ -1119,7 +1206,184 @@ if (!empty($_SESSION['imagen'])) {
                 "btn-new-pqr": "New Request",
                 "available-apartments": "Available Apartments",
                 "no-apartments": "No apartments available at the moment.",
-                "view-details": "View Details"
+                "view-details": "View Details",
+                "menu-profile": "My Profile",
+                "menu-settings": "View settings",
+                "menu-notifications": "Notifications",
+                "menu-language": "Language",
+                "menu-logout": "Log out",
+                "btn-new-booking": "New booking",
+                "status-pending": "Pending",
+                "status-cancelled": "Cancelled",
+                "status-finished": "Completed",
+                "lbl-checkin": "Check-in",
+                "lbl-checkout": "Check-out",
+                "lbl-guests": "Guests",
+                "lbl-nights": "nights",
+                "lbl-total": "Total",
+                "lbl-booked-on": "Booked on",
+                "no-upcoming-title": "You have no upcoming bookings",
+                "no-upcoming-desc": "Explore our apartments and plan your next getaway to Santa Marta.",
+                "btn-see-apartments": "See apartments",
+                "history-title": "Booking history",
+                "history-count": "Saved bookings",
+                "btn-download-history": "Download history (Excel)",
+                "btn-book-again": "Book again",
+                "history-empty-title": "You have no saved bookings yet",
+                "history-empty-desc": "Every booking you make will be recorded here, with its status and details."
+            },
+            fr: {
+                "welcome-user": "Bonjour, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "welcome-sub": "Bienvenue dans votre espace. Votre prochaine aventure vous attend.",
+                "checkin-days": "Arrivée : 3 jours",
+                "hero-title": "Votre escapade à Santa Marta",
+                "hero-sub": "Appartement vue mer - Résidence Reserva del Mar 1, Tour 4. Tout est prêt pour votre arrivée.",
+                "btn-arrival": "Voir les détails d’arrivée",
+                "btn-guide": "Guide de la maison",
+                "tab-upcoming": "Ma réservation actuelle",
+                "tab-past": "Historique des réservations",
+                "tab-apartments": "Appartements",
+                "status-confirmed": "Confirmée",
+                "card1-title": "Appartement de luxe à Pozos Colorados",
+                "card1-guests": "2 voyageurs",
+                "btn-review": "Écrire un avis",
+                "btn-manage": "Gérer la réservation",
+                "side-services": "Services de l’appartement",
+                "service-ac": "Climatisation",
+                "service-pool": "Piscine",
+                "service-parking": "Parking",
+                "pqr-title": "Mes demandes (PQR)",
+                "pqr-active": "1 active",
+                "btn-new-pqr": "Nouvelle demande",
+                "available-apartments": "Appartements disponibles",
+                "no-apartments": "Aucun appartement disponible pour le moment.",
+                "view-details": "Voir les détails",
+                "menu-profile": "Mon profil",
+                "menu-settings": "Voir les paramètres",
+                "menu-notifications": "Notifications",
+                "menu-language": "Langue",
+                "menu-logout": "Se déconnecter",
+                "btn-new-booking": "Nouvelle réservation",
+                "status-pending": "En attente",
+                "status-cancelled": "Annulée",
+                "status-finished": "Terminée",
+                "lbl-checkin": "Arrivée",
+                "lbl-checkout": "Départ",
+                "lbl-guests": "Voyageurs",
+                "lbl-nights": "nuits",
+                "lbl-total": "Total",
+                "lbl-booked-on": "Réservé le",
+                "no-upcoming-title": "Vous n’avez aucune réservation à venir",
+                "no-upcoming-desc": "Découvrez nos appartements et planifiez votre prochaine escapade à Santa Marta.",
+                "btn-see-apartments": "Voir les appartements",
+                "history-title": "Historique des réservations",
+                "history-count": "Réservations enregistrées",
+                "btn-download-history": "Télécharger l’historique (Excel)",
+                "btn-book-again": "Réserver à nouveau",
+                "history-empty-title": "Aucune réservation enregistrée pour le moment",
+                "history-empty-desc": "Chaque réservation que vous effectuez sera enregistrée ici, avec son statut et ses détails."
+            },
+            it: {
+                "welcome-user": "Ciao, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "welcome-sub": "Benvenuto nel tuo pannello. La tua prossima avventura ti aspetta.",
+                "checkin-days": "Check-in: 3 giorni",
+                "hero-title": "La tua fuga a Santa Marta",
+                "hero-sub": "Appartamento vista mare - Reserva del Mar 1, Torre 4. Tutto è pronto per il tuo arrivo.",
+                "btn-arrival": "Vedi dettagli di arrivo",
+                "btn-guide": "Guida della casa",
+                "tab-upcoming": "La mia prenotazione attuale",
+                "tab-past": "Storico prenotazioni",
+                "tab-apartments": "Appartamenti",
+                "status-confirmed": "Confermata",
+                "card1-title": "Appartamento di lusso a Pozos Colorados",
+                "card1-guests": "2 ospiti",
+                "btn-review": "Scrivi una recensione",
+                "btn-manage": "Gestisci prenotazione",
+                "side-services": "Servizi dell’appartamento",
+                "service-ac": "Aria condizionata",
+                "service-pool": "Piscina",
+                "service-parking": "Parcheggio",
+                "pqr-title": "Le mie richieste (PQR)",
+                "pqr-active": "1 attiva",
+                "btn-new-pqr": "Nuova richiesta",
+                "available-apartments": "Appartamenti disponibili",
+                "no-apartments": "Nessun appartamento disponibile al momento.",
+                "view-details": "Vedi dettagli",
+                "menu-profile": "Il mio profilo",
+                "menu-settings": "Vedi impostazioni",
+                "menu-notifications": "Notifiche",
+                "menu-language": "Lingua",
+                "menu-logout": "Esci",
+                "btn-new-booking": "Nuova prenotazione",
+                "status-pending": "In attesa",
+                "status-cancelled": "Annullata",
+                "status-finished": "Completata",
+                "lbl-checkin": "Arrivo",
+                "lbl-checkout": "Partenza",
+                "lbl-guests": "Ospiti",
+                "lbl-nights": "notti",
+                "lbl-total": "Totale",
+                "lbl-booked-on": "Prenotato il",
+                "no-upcoming-title": "Non hai prenotazioni in arrivo",
+                "no-upcoming-desc": "Scopri i nostri appartamenti e pianifica la tua prossima fuga a Santa Marta.",
+                "btn-see-apartments": "Vedi appartamenti",
+                "history-title": "Storico prenotazioni",
+                "history-count": "Prenotazioni salvate",
+                "btn-download-history": "Scarica lo storico (Excel)",
+                "btn-book-again": "Prenota di nuovo",
+                "history-empty-title": "Non hai ancora prenotazioni salvate",
+                "history-empty-desc": "Ogni prenotazione che fai verrà registrata qui, con il suo stato e i dettagli."
+            },
+            pt: {
+                "welcome-user": "Olá, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "welcome-sub": "Bem-vindo ao seu painel. Sua próxima aventura espera por você.",
+                "checkin-days": "Check-in: 3 dias",
+                "hero-title": "Sua escapada em Santa Marta",
+                "hero-sub": "Apartamento com vista para o mar - Reserva del Mar 1, Torre 4. Tudo está pronto para sua chegada.",
+                "btn-arrival": "Ver detalhes da chegada",
+                "btn-guide": "Guia da casa",
+                "tab-upcoming": "Minha reserva atual",
+                "tab-past": "Histórico de reservas",
+                "tab-apartments": "Apartamentos",
+                "status-confirmed": "Confirmada",
+                "card1-title": "Apartamento de luxo em Pozos Colorados",
+                "card1-guests": "2 hóspedes",
+                "btn-review": "Escrever avaliação",
+                "btn-manage": "Gerenciar reserva",
+                "side-services": "Comodidades do apartamento",
+                "service-ac": "Ar-condicionado",
+                "service-pool": "Piscina",
+                "service-parking": "Estacionamento",
+                "pqr-title": "Minhas solicitações (PQR)",
+                "pqr-active": "1 ativa",
+                "btn-new-pqr": "Nova solicitação",
+                "available-apartments": "Apartamentos disponíveis",
+                "no-apartments": "Nenhum apartamento disponível no momento.",
+                "view-details": "Ver detalhes",
+                "menu-profile": "Meu perfil",
+                "menu-settings": "Ver configurações",
+                "menu-notifications": "Notificações",
+                "menu-language": "Idioma",
+                "menu-logout": "Sair",
+                "btn-new-booking": "Nova reserva",
+                "status-pending": "Pendente",
+                "status-cancelled": "Cancelada",
+                "status-finished": "Concluída",
+                "lbl-checkin": "Chegada",
+                "lbl-checkout": "Saída",
+                "lbl-guests": "Hóspedes",
+                "lbl-nights": "noites",
+                "lbl-total": "Total",
+                "lbl-booked-on": "Reservado em",
+                "no-upcoming-title": "Você não tem próximas reservas",
+                "no-upcoming-desc": "Explore nossos apartamentos e planeje sua próxima viagem a Santa Marta.",
+                "btn-see-apartments": "Ver apartamentos",
+                "history-title": "Histórico de reservas",
+                "history-count": "Reservas salvas",
+                "btn-download-history": "Baixar histórico (Excel)",
+                "btn-book-again": "Reservar novamente",
+                "history-empty-title": "Você ainda não tem reservas salvas",
+                "history-empty-desc": "Cada reserva que você fizer ficará registrada aqui, com seu status e detalhes."
             }
         };
 
@@ -1135,35 +1399,54 @@ if (!empty($_SESSION['imagen'])) {
             }
         });
 
+        const LANG_FLAGS = { es: 'co', en: 'us', fr: 'fr', it: 'it', pt: 'pt' };
+
         function changeLanguage(lang) {
-            // Cambiar textos
-            const elements = document.querySelectorAll('[data-key]');
-            elements.forEach(el => {
+            if (!translations[lang]) lang = 'es';
+            const dict = translations[lang];
+
+            // Cambiar textos (si falta una clave, se usa el español)
+            document.querySelectorAll('[data-key]').forEach(el => {
                 const key = el.getAttribute('data-key');
-                if (translations[lang][key]) {
-                    el.innerText = translations[lang][key];
-                }
+                const text = dict[key] || translations.es[key];
+                if (text) el.innerText = text;
             });
 
-            // Actualizar estilo de botones
-            const btnEs = document.getElementById('btn-es');
-            const btnEn = document.getElementById('btn-en');
+            // Bandera y código del idioma actual
+            document.querySelectorAll('img[data-lang-flag]').forEach(img => img.src = 'https://flagcdn.com/w40/' + LANG_FLAGS[lang] + '.png');
+            document.querySelectorAll('[data-lang-code]').forEach(el => el.textContent = lang.toUpperCase());
+            document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+                const active = btn.dataset.langBtn === lang;
+                btn.setAttribute('aria-current', active ? 'true' : 'false');
+                btn.classList.toggle('font-bold', active);
+            });
+            document.documentElement.lang = lang;
 
-            if (lang === 'es') {
-                btnEs.classList.add('bg-primary', 'text-white');
-                btnEs.classList.remove('text-gray-500');
-                btnEn.classList.remove('bg-primary', 'text-white');
-                btnEn.classList.add('text-gray-500');
-                document.documentElement.lang = "es";
-            } else {
-                btnEn.classList.add('bg-primary', 'text-white');
-                btnEn.classList.remove('text-gray-500');
-                btnEs.classList.remove('bg-primary', 'text-white');
-                btnEs.classList.add('text-gray-500');
-                document.documentElement.lang = "en";
-            }
+            // Recordar el idioma en todo el sitio
+            try { localStorage.setItem('preferredLang', lang); } catch (e) {}
+            document.cookie = 'lang=' + lang + '; path=/; max-age=31536000; SameSite=Lax';
+
+            // Avisar al formulario de reserva abierto en el iframe
+            document.querySelectorAll('iframe').forEach(fr => {
+                try { fr.contentWindow.postMessage({ type: 'set_lang', lang }, location.origin); } catch (e) {}
+            });
+
+            const menu = document.getElementById('lang-desktop');
+            if (menu) menu.open = false;
         }
 
+        // Idioma guardado al cargar el panel
+        document.addEventListener('DOMContentLoaded', () => {
+            let saved = 'es';
+            try { saved = (localStorage.getItem('preferredLang') || 'es').toLowerCase(); } catch (e) {}
+            changeLanguage(saved);
+        });
+
+        // Cerrar el menú de idioma al hacer clic fuera
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('lang-desktop');
+            if (menu && menu.open && !menu.contains(e.target)) menu.open = false;
+        });
         function openConfigModal() {
             const modal = document.getElementById('config-modal');
             modal.classList.remove('hidden');

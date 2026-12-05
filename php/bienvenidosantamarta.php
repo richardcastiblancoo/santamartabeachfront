@@ -67,7 +67,7 @@ $year = (int) date('Y');
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <title>Santamarta Beachfront | Galería</title>
     <meta name="description" content="Galería de fotos y video del apartamento 1730, Torre 4, Reserva del Mar 1 en Playa Salguero, Santa Marta. Vista al mar Caribe.">
-    <meta name="theme-color" content="#101c22">
+    <meta name="theme-color" content="#0b0b0b">
     <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
 
     <!-- Conexiones anticipadas a los CDN -->
@@ -90,9 +90,14 @@ $year = (int) date('Y');
             theme: {
                 extend: {
                     colors: {
-                        "primary": "#13a4ec",
-                        "background-light": "#fcfcfc",
-                        "background-dark": "#101c22",
+                        "primary": "#d4af37",
+                        "primary-600": "#e6c766",
+                        "surface": "#131313",
+                        "surface-2": "#1b1a17",
+                        "line": "#2d2920",
+                        "muted": "#a9a191",
+                        "background-light": "#f8f6f1",
+                        "background-dark": "#0a0a0a",
                     },
                     fontFamily: {
                         "display": ["Plus Jakarta Sans", "sans-serif"]
@@ -113,9 +118,10 @@ $year = (int) date('Y');
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
         ::-webkit-scrollbar { width: 12px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #13a4ec; border-radius: 0px; }
-        ::-webkit-scrollbar-thumb:hover { background: #0f8bc7; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 999px; border: 3px solid #0a0a0a; }
+        ::-webkit-scrollbar-thumb:hover { background: #e6c766; }
+        html { scrollbar-color: #d4af37 #0a0a0a; }
 
         .grid-symmetric {
             display: grid;
@@ -130,7 +136,7 @@ $year = (int) date('Y');
         }
 
         .gallery-card {
-            @apply relative overflow-hidden rounded-xl sm:rounded-premium bg-slate-800 cursor-zoom-in transition-all duration-500 shadow-lg aspect-square w-full;
+            @apply relative overflow-hidden rounded-xl sm:rounded-premium bg-surface cursor-zoom-in transition-all duration-500 shadow-lg aspect-square w-full;
             -webkit-tap-highlight-color: transparent;
         }
         .gallery-card img { @apply absolute inset-0 w-full h-full object-cover transition-transform duration-700; }
@@ -153,7 +159,7 @@ $year = (int) date('Y');
         /* --- Carga progresiva de imágenes --- */
         /* Brillo animado mientras la foto aún no llega */
         .skeleton {
-            background: linear-gradient(110deg, #1e293b 8%, #2b3a52 18%, #1e293b 33%);
+            background: linear-gradient(110deg, #131313 8%, #1f1d18 18%, #131313 33%);
             background-size: 200% 100%;
             animation: shimmer 1.4s linear infinite;
         }
@@ -208,7 +214,7 @@ $year = (int) date('Y');
             <a href="/" class="flex items-center gap-1 logo-header min-w-0">
                 <img src="/public/img/logo-def-Photoroom.png" alt="Santamarta Beachfront" class="h-12 md:h-16 w-auto object-contain" fetchpriority="high">
                 <span class="text-white text-base sm:text-lg md:text-xl font-black tracking-tighter uppercase hidden sm:block -ml-2 truncate">
-                    Santamarta<span class="text-blue-400">beachfront</span>
+                    Santamarta<span class="text-primary">beachfront</span>
                 </span>
             </a>
 
@@ -220,14 +226,14 @@ $year = (int) date('Y');
 
                 <!-- Desplegable de Idiomas (Desktop) -->
                 <div class="relative border-l border-white/10 pl-6">
-                    <button type="button" id="lang-menu-btn" onclick="toggleLangMenu()" aria-haspopup="true" class="flex items-center gap-2.5 bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-white px-3.5 py-2 rounded-full transition-all text-xs font-semibold shadow-lg backdrop-blur-sm">
+                    <button type="button" id="lang-menu-btn" onclick="toggleLangMenu()" aria-haspopup="true" class="flex items-center gap-2.5 bg-surface-2/90 hover:bg-line border border-white/10 text-white px-3.5 py-2 rounded-full transition-all text-xs font-semibold shadow-lg backdrop-blur-sm">
                         <img id="active-flag" src="https://flagcdn.com/w40/co.png" width="20" height="20" class="w-5 h-5 rounded-full object-cover shrink-0 shadow-inner" alt="">
                         <span id="active-lang-text" class="tracking-wide">Español</span>
                         <span class="material-symbols-outlined text-sm text-slate-400 transition-transform duration-300" id="lang-arrow" aria-hidden="true">expand_more</span>
                     </button>
 
                     <!-- Menú Flotante Idiomas -->
-                    <div id="lang-dropdown" class="hidden absolute right-0 mt-3 w-44 bg-[#101c22]/95 border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl z-50 overflow-hidden transform opacity-0 scale-95 transition-all duration-200">
+                    <div id="lang-dropdown" class="hidden absolute right-0 mt-3 w-44 bg-[#0a0a0a]/95 border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl z-50 overflow-hidden transform opacity-0 scale-95 transition-all duration-200">
                         <div class="py-1.5">
                             <?php foreach (['es' => ['co', 'Español'], 'en' => ['us', 'English'], 'fr' => ['fr', 'Français'], 'it' => ['it', 'Italiano'], 'pt' => ['pt', 'Português']] as $code => [$flag, $label]): ?>
                                 <button type="button" onclick="changeLang('<?= $code ?>')" lang="<?= $code ?>" class="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-white hover:bg-primary/20 transition-colors">
@@ -248,10 +254,10 @@ $year = (int) date('Y');
         </div>
 
         <!-- Panel Desplegable Móvil -->
-        <div id="mobile-menu" class="hidden md:hidden bg-[#101c22]/98 border-b border-white/10 backdrop-blur-2xl transition-all duration-300 opacity-0 -translate-y-2">
+        <div id="mobile-menu" class="hidden md:hidden bg-[#0a0a0a]/98 border-b border-white/10 backdrop-blur-2xl transition-all duration-300 opacity-0 -translate-y-2">
             <div class="px-6 py-6 space-y-6">
 
-                <a href="/" class="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-white hover:text-blue-400 transition-colors">
+                <a href="/" class="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-white hover:text-primary transition-colors">
                     <span class="material-symbols-outlined" aria-hidden="true">home</span>
                     <span data-i18n="nav-home">Inicio</span>
                 </a>
@@ -298,9 +304,9 @@ $year = (int) date('Y');
                 <div onclick="openGallery(<?= $videoIndex ?>)" onkeydown="cardKey(event, <?= $videoIndex ?>)" tabindex="0" role="button" class="group relative w-full aspect-[4/5] sm:aspect-video lg:aspect-auto lg:h-full lg:min-h-[400px] overflow-hidden rounded-xl sm:rounded-premium bg-black skeleton cursor-pointer shadow-2xl">
                     <!-- El video solo se descarga cuando entra en pantalla -->
                     <video id="hero-video" class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-1000" muted loop playsinline preload="none" data-src="<?= e(VIDEO_SRC) ?>" aria-hidden="true"></video>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                    <div class="absolute inset-0 bg-black/45"></div>
                     <div class="absolute bottom-5 left-5 right-5 sm:bottom-8 sm:left-8 sm:right-8">
-                        <h2 class="text-2xl md:text-3xl font-bold text-white tracking-tighter">Reserva del Mar 1 <span class="text-blue-400" data-i18n="tower">Torre 4</span></h2>
+                        <h2 class="text-2xl md:text-3xl font-bold text-white tracking-tighter">Reserva del Mar 1 <span class="text-primary" data-i18n="tower">Torre 4</span></h2>
                         <p class="text-white/60 text-[10px] sm:text-xs font-bold uppercase tracking-widest mt-2" data-i18n="click-expand">Ampliar video</p>
                     </div>
                 </div>
@@ -340,13 +346,13 @@ $year = (int) date('Y');
 
         <!-- LLAMADO A LA ACCIÓN -->
         <section class="mt-14 md:mt-20 mb-20">
-            <div class="bg-slate-100 dark:bg-white/5 rounded-[1.5rem] md:rounded-[2.5rem] p-6 md:p-14 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 relative z-10">
+            <div class="bg-slate-100 dark:bg-surface border border-transparent dark:border-line rounded-[1.5rem] md:rounded-[2.5rem] p-6 md:p-14 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 relative z-10">
                 <div class="max-w-xl text-center md:text-left">
                     <h2 class="text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter mb-4" data-i18n="cta-title">¿Listo para vivir la experiencia?</h2>
-                    <p class="text-slate-600 dark:text-slate-400 text-base md:text-lg" data-i18n="cta-desc">Reserva tu estancia en la Torre 4 de Reserva del Mar 1 y despierta frente al mar Caribe.</p>
+                    <p class="text-slate-600 dark:text-muted text-base md:text-lg" data-i18n="cta-desc">Reserva tu estancia en la Torre 4 de Reserva del Mar 1 y despierta frente al mar Caribe.</p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full md:w-auto">
-                    <a href="https://wa.me/573183813381" target="_blank" rel="noopener" class="bg-primary text-white px-8 md:px-10 py-4 md:py-5 rounded-full font-bold uppercase tracking-widest text-[11px] md:text-xs hover:bg-blue-500 transition-all shadow-xl shadow-primary/20 text-center" data-i18n="btn-ws">Reservar por WhatsApp</a>
+                    <a href="https://wa.me/573183813381" target="_blank" rel="noopener" class="bg-primary text-black px-8 md:px-10 py-4 md:py-5 rounded-full font-bold uppercase tracking-widest text-[11px] md:text-xs hover:bg-primary-600 transition-all shadow-xl shadow-black/40 text-center" data-i18n="btn-ws">Reservar por WhatsApp</a>
                     <a href="tel:+573183813381" class="bg-white/10 hover:bg-white/20 text-white px-8 md:px-10 py-4 md:py-5 rounded-full font-bold uppercase tracking-widest text-[11px] md:text-xs text-center transition-all" data-i18n="btn-call">Llamar ahora</a>
                 </div>
             </div>
@@ -354,7 +360,7 @@ $year = (int) date('Y');
     </main>
 
     <!-- footer -->
-    <footer class="bg-[#101c22] text-white pt-10 pb-10 mt-[-2rem]" id="contacto">
+    <footer class="bg-[#0a0a0a] text-white pt-10 pb-10 mt-[-2rem]" id="contacto">
         <div class="max-w-7xl mx-auto px-6 md:px-10">
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-y-14 gap-x-10 xl:gap-x-16 py-16 items-start border-t border-white/5">
@@ -366,10 +372,10 @@ $year = (int) date('Y');
                             <img src="/public/img/logo-def-Photoroom.png" alt="Santamarta Beachfront" loading="lazy" decoding="async" class="w-full h-full object-contain">
                         </div>
                         <span class="text-xl md:text-2xl font-bold text-white tracking-tighter -ml-2 md:-ml-4">
-                            Santamarta<span class="text-blue-400">beachfront</span>
+                            Santamarta<span class="text-primary">beachfront</span>
                         </span>
                     </a>
-                    <p class="text-gray-300 text-sm leading-relaxed max-w-xs md:pl-5 md:border-l md:border-blue-400/20" data-i18n="footer-desc">
+                    <p class="text-gray-300 text-sm leading-relaxed max-w-xs md:pl-5 md:border-l md:border-primary/25" data-i18n="footer-desc">
                         La plataforma líder en alquileres vacacionales de lujo en Santa Marta. Experiencias únicas, confort superior y las mejores vistas del Caribe colombiano.
                     </p>
                 </section>
@@ -382,19 +388,19 @@ $year = (int) date('Y');
                     <address class="not-italic">
                         <ul class="space-y-5 text-sm text-gray-300 text-center md:text-left">
                             <li>
-                                <a href="mailto:17clouds@gmail.com" class="flex items-center justify-center md:justify-start gap-3 hover:text-blue-400 transition-colors break-all">
-                                    <span class="material-symbols-outlined text-blue-400" aria-hidden="true">mail</span>
+                                <a href="mailto:17clouds@gmail.com" class="flex items-center justify-center md:justify-start gap-3 hover:text-primary transition-colors break-all">
+                                    <span class="material-symbols-outlined text-primary" aria-hidden="true">mail</span>
                                     17clouds@gmail.com
                                 </a>
                             </li>
                             <li>
-                                <a href="https://wa.me/573183813381" target="_blank" rel="noopener" class="flex items-center justify-center md:justify-start gap-3 hover:text-blue-400 transition-colors">
-                                    <span class="material-symbols-outlined text-blue-400" aria-hidden="true">call</span>
+                                <a href="https://wa.me/573183813381" target="_blank" rel="noopener" class="flex items-center justify-center md:justify-start gap-3 hover:text-primary transition-colors">
+                                    <span class="material-symbols-outlined text-primary" aria-hidden="true">call</span>
                                     +57 318 3813381
                                 </a>
                             </li>
                             <li class="flex items-start justify-center md:justify-start gap-3">
-                                <span class="material-symbols-outlined text-blue-400 shrink-0" aria-hidden="true">location_on</span>
+                                <span class="material-symbols-outlined text-primary shrink-0" aria-hidden="true">location_on</span>
                                 <span>
                                     <span data-i18n="addr-apt">Apartamento 1730 - Torre 4</span> - Reserva del Mar 1<br>
                                     Calle 22 # 1 - 67 Playa Salguero,<br>
@@ -414,17 +420,17 @@ $year = (int) date('Y');
                         <ul class="flex gap-4 list-none p-0">
                             <!-- Íconos en SVG: evita descargar toda la librería Font Awesome -->
                             <li>
-                                <a class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] transition-all duration-300 group text-gray-300 hover:text-white" href="#" target="_blank" rel="noopener" aria-label="Instagram">
+                                <a class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-primary hover:border-primary transition-all duration-300 group text-gray-300 hover:text-black" href="#" target="_blank" rel="noopener" aria-label="Instagram">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63a5.9 5.9 0 0 0-2.13 1.38A5.9 5.9 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13a5.9 5.9 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.9 5.9 0 0 0 2.13-1.38 5.9 5.9 0 0 0 1.38-2.13c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.9 5.9 0 0 0-1.38-2.13A5.9 5.9 0 0 0 19.86.63C19.1.33 18.22.13 16.95.07 15.67.01 15.26 0 12 0zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg>
                                 </a>
                             </li>
                             <li>
-                                <a class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-black transition-all duration-300 group text-gray-300 hover:text-white" href="#" target="_blank" rel="noopener" aria-label="X (Twitter)">
+                                <a class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-primary hover:border-primary transition-all duration-300 group text-gray-300 hover:text-black" href="#" target="_blank" rel="noopener" aria-label="X (Twitter)">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.48l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z"/></svg>
                                 </a>
                             </li>
                             <li>
-                                <a class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-[#ff0050] transition-all duration-300 group text-gray-300 hover:text-white" href="#" target="_blank" rel="noopener" aria-label="TikTok">
+                                <a class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-primary hover:border-primary transition-all duration-300 group text-gray-300 hover:text-black" href="#" target="_blank" rel="noopener" aria-label="TikTok">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
                                 </a>
                             </li>
@@ -442,14 +448,14 @@ $year = (int) date('Y');
                     </div>
                     <p class="text-gray-300 text-xs leading-relaxed mt-4 max-w-[180px]">
                         <span data-i18n="qr-desc-1">Escanea el código QR para visitar nuestro perfil en Google y</span>
-                        <span class="text-blue-400 font-semibold block mt-1" data-i18n="qr-desc-2">dejar tu reseña.</span>
+                        <span class="text-primary font-semibold block mt-1" data-i18n="qr-desc-2">dejar tu reseña.</span>
                     </p>
                 </section>
 
             </div>
 
             <!-- PARTE INFERIOR -->
-            <aside class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-gray-800 text-xs text-gray-400 text-center gap-4">
+            <aside class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-line text-xs text-gray-400 text-center gap-4">
                 <p>
                     © <time datetime="<?= $year ?>"><?= $year ?></time> Santamarta Beachfront.
                     <span data-i18n="foo_rights">Todos los derechos reservados.</span> |

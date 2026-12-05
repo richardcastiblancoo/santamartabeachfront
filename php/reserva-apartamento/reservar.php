@@ -1,31 +1,40 @@
 <?php
 session_start();
 include '../../auth/conexion_be.php';
+require_once __DIR__ . '/campos_reserva.php';
+
+// Clases de los campos compartidos (estilo negro y dorado de esta página)
+$rfc = [
+    'label' => 'text-[11px] font-bold uppercase tracking-wider text-neutral-400',
+    'input' => 'w-full rounded-2xl border-[#2d2920] bg-[#1b1a17] text-neutral-100 placeholder:text-neutral-500 focus:border-gold-400 focus:ring-gold-400 p-4',
+    'box'   => '',
+];
 
 $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
 
 // Obtener datos de la reserva desde la URL
 $id_apartamento = isset($_GET['id']) ? intval($_GET['id']) : 0;
-$checkin = isset($_GET['checkin']) ? $_GET['checkin'] : '';
-$checkout = isset($_GET['checkout']) ? $_GET['checkout'] : '';
+$checkin = isset($_GET['checkin']) ? (string) $_GET['checkin'] : '';
+$checkout = isset($_GET['checkout']) ? (string) $_GET['checkout'] : '';
 $adults = isset($_GET['adults']) ? intval($_GET['adults']) : 1;
 $children = isset($_GET['children']) ? intval($_GET['children']) : 0;
 $infants = isset($_GET['infants']) ? intval($_GET['infants']) : 0;
 $guideDog = isset($_GET['guideDog']) && $_GET['guideDog'] === 'true';
 
-// Validar datos mínimos
-if ($id_apartamento === 0 || empty($checkin) || empty($checkout)) {
+// Validar datos mínimos (fechas con formato AAAA-MM-DD)
+$fechaOk = static fn(string $f): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) && strtotime($f) !== false;
+if ($id_apartamento === 0 || !$fechaOk($checkin) || !$fechaOk($checkout)) {
     header('Location: /');
     exit;
 }
 
 // Consultar detalles del apartamento
-$sql = "SELECT a.*, 
-        COALESCE(AVG(r.calificacion), 0) as promedio_calificacion, 
-        COUNT(r.id) as total_resenas 
-        FROM apartamentos a 
-        LEFT JOIN resenas r ON a.id = r.apartamento_id 
-        WHERE a.id = $id_apartamento 
+$sql = "SELECT a.*,
+        COALESCE(AVG(r.calificacion), 0) as promedio_calificacion,
+        COUNT(r.id) as total_resenas
+        FROM apartamentos a
+        LEFT JOIN resenas r ON a.id = r.apartamento_id
+        WHERE a.id = $id_apartamento
         GROUP BY a.id";
 $result = $conn->query($sql);
 $apartamento = ($result && $result->num_rows > 0) ? $result->fetch_assoc() : null;
@@ -43,343 +52,279 @@ $basePrice = $apartamento['precio'];
 $subtotal = $basePrice * $noches;
 $cleaningFee = 80000;
 $total = $subtotal + $cleaningFee;
-?>
 
+// Foto del resumen: versión WebP liviana si existe (la original pesa varios MB)
+$imgFile = basename((string) $apartamento['imagen_principal']);
+$imgBase = pathinfo($imgFile, PATHINFO_FILENAME);
+$imgSrc = '/assets/img/apartamentos/' . rawurlencode($imgFile);
+foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
+    if (is_file(__DIR__ . '/../../assets/img/apartamentos/opt/' . $opt)) {
+        $imgSrc = '/assets/img/apartamentos/opt/' . rawurlencode($opt);
+        break;
+    }
+}
+
+$titulo = htmlspecialchars($apartamento['titulo']);
+$e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+// Comprimir la respuesta (el servidor local no tiene mod_deflate)
+if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
+    ob_start('ob_gzhandler');
+}
+?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Reserva Segura - <?php echo htmlspecialchars($apartamento['titulo']); ?></title>
+    <title>Reserva Segura - <?= $titulo ?></title>
+    <meta name="description" content="Completa tu reserva de <?= $titulo ?> en Santa Marta: datos de contacto, acompañantes y método de pago, en tres pasos.">
+    <meta name="theme-color" content="#0b0b0b">
     <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-
-        .step-active {
-            color: #13a4ec;
-            border-color: #13a4ec;
-        }
-
-        .step-inactive {
-            color: #64748b;
-            border-color: #e2e8f0;
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-            animation: fadeIn 0.3s ease-in-out;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .lang-btn {
-            cursor: pointer;
-            transition: all 0.2s;
-            filter: grayscale(100%);
-            opacity: 0.5;
-        }
-
-        .lang-btn.active {
-            filter: grayscale(0%);
-            opacity: 1;
-            transform: scale(1.1);
-        }
+        @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: optional; src: url(/assets/fonts/plus-jakarta-sans-latin.woff2) format("woff2"); }
+        <?php readfile(__DIR__ . '/../../css/reserva-tailwind.min.css'); ?>
     </style>
+    <?= rf_estilos() ?>
+    <style>
+        html { color-scheme: dark; }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; width: 1em; overflow: hidden; }
+        html:not(.ms-ok) .material-symbols-outlined { color: transparent !important; }
+
+        .step-item { transition: color .3s, border-color .3s; }
+        .step-active { color: #d4af37; border-color: #d4af37; }
+        .step-inactive { color: #8f8778; border-color: #2d2920; }
+        .step-active .step-num { background: #d4af37; color: #0b0b0b; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn .3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) { .tab-content.active { animation: none; } }
+
+        /* Campos compartidos en negro y dorado */
+        .rf-bank { border-color: rgba(212, 175, 55, .35); background: rgba(212, 175, 55, .06); }
+        .rf-title { color: #e6c766; }
+        .rf-flags ul, .dark .rf-flags ul { background: #131313; border-color: #2d2920; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+        .rf-flags li a:hover, .rf-flags li a[aria-current="true"] { background: rgba(212, 175, 55, .14); }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75) sepia(1) saturate(4) hue-rotate(5deg); cursor: pointer; }
+        html { scrollbar-color: #d4af37 #0b0b0b; }
+    </style>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_back,cloud_upload,delete,expand_more,info,person_add&amp;display=block" media="print" onload="this.media='all'">
+    <script>
+        (function () {
+            var ok = function () { document.documentElement.classList.add("ms-ok"); };
+            if (document.fonts && document.fonts.load) {
+                document.fonts.load('24px "Material Symbols Outlined"', "info").then(ok, ok);
+                setTimeout(ok, 3000);
+            } else { ok(); }
+        })();
+    </script>
+    <script src="/js/reserva-i18n.js" defer></script>
 </head>
 
-<body class="bg-[#f8fafc] dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">
+<body class="bg-[#0b0b0b] text-neutral-100 antialiased">
 
     <div class="max-w-6xl mx-auto px-4 py-8">
-        <div class="flex items-center justify-between mb-8">
-            <button onclick="window.history.back()" class="flex items-center gap-2 text-sm font-bold text-primary">
-                <span class="material-symbols-outlined">arrow_back</span> <span data-key="btn_back_nav">Regresar</span>
+        <div class="flex items-center justify-between gap-4 mb-8">
+            <button type="button" onclick="window.history.back()" class="flex items-center gap-2 text-sm font-bold text-gold-400 hover:text-gold-300 transition-colors">
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> <span data-key="btn_back_nav">Regresar</span>
             </button>
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 bg-white dark:bg-slate-800 p-1.5 rounded-full shadow-sm border border-slate-100 dark:border-slate-700">
-                    <img src="https://flagcdn.com/w40/co.png" onclick="setLanguage('es')" id="btn-es" class="lang-btn active w-6 h-4 object-cover rounded-sm">
-                    <img src="https://flagcdn.com/w40/us.png" onclick="setLanguage('en')" id="btn-en" class="lang-btn w-6 h-4 object-cover rounded-sm">
-                </div>
-                <span class="text-xs font-black uppercase tracking-widest opacity-50"><?php echo htmlspecialchars($apartamento['titulo']); ?></span>
+            <div class="flex items-center gap-4 min-w-0">
+                <?= rf_selector_idioma('bg-[#131313] py-1.5 pl-1.5 pr-3 rounded-full border border-[#2d2920] hover:border-gold-400 transition-colors') ?>
+                <span class="hidden sm:block text-xs font-bold uppercase tracking-[0.2em] text-neutral-400 truncate"><?= $titulo ?></span>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div class="lg:col-span-2">
-                <div class="flex items-center justify-between mb-8 bg-white dark:bg-slate-900 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-8 bg-[#131313] p-5 rounded-3xl border border-[#2d2920]">
                     <div class="step-item step-active flex items-center gap-3" id="step1-label">
-                        <span class="size-9 rounded-full border-2 flex items-center justify-center font-bold text-sm">1</span>
-                        <span class="text-[10px] font-black uppercase tracking-tighter hidden md:block" data-key="step_1">Contacto</span>
+                        <span class="step-num size-9 rounded-full border-2 border-current flex items-center justify-center font-bold text-sm">1</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider hidden md:block" data-key="step_1">Contacto</span>
                     </div>
-                    <div class="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800 mx-4"></div>
+                    <div class="h-px flex-1 bg-[#2d2920] mx-4"></div>
                     <div class="step-item step-inactive flex items-center gap-3" id="step2-label">
-                        <span class="size-9 rounded-full border-2 flex items-center justify-center font-bold text-sm">2</span>
-                        <span class="text-[10px] font-black uppercase tracking-tighter hidden md:block" data-key="step_2">Acompañantes</span>
+                        <span class="step-num size-9 rounded-full border-2 border-current flex items-center justify-center font-bold text-sm">2</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider hidden md:block" data-key="step_2">Acompañantes</span>
                     </div>
-                    <div class="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800 mx-4"></div>
+                    <div class="h-px flex-1 bg-[#2d2920] mx-4"></div>
                     <div class="step-item step-inactive flex items-center gap-3" id="step3-label">
-                        <span class="size-9 rounded-full border-2 flex items-center justify-center font-bold text-sm">3</span>
-                        <span class="text-[10px] font-black uppercase tracking-tighter hidden md:block" data-key="step_3">Garantía</span>
+                        <span class="step-num size-9 rounded-full border-2 border-current flex items-center justify-center font-bold text-sm">3</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider hidden md:block" data-key="step_3">Garantía</span>
                     </div>
                 </div>
 
                 <form action="procesar_reserva.php" method="POST" enctype="multipart/form-data" id="reservaForm">
-                    <input type="hidden" name="id_apartamento" value="<?php echo $id_apartamento; ?>">
-                    <input type="hidden" name="checkin" value="<?php echo $checkin; ?>">
-                    <input type="hidden" name="checkout" value="<?php echo $checkout; ?>">
-                    <input type="hidden" name="adults" value="<?php echo $adults; ?>">
-                    <input type="hidden" name="children" value="<?php echo $children; ?>">
-                    <input type="hidden" name="infants" value="<?php echo $infants; ?>">
-                    <input type="hidden" name="guideDog" value="<?php echo $guideDog ? '1' : '0'; ?>">
-                    <input type="hidden" name="total_price" value="<?php echo $total; ?>">
+                    <input type="hidden" name="id_apartamento" value="<?= $id_apartamento ?>">
+                    <input type="hidden" name="checkin" value="<?= $e($checkin) ?>">
+                    <input type="hidden" name="checkout" value="<?= $e($checkout) ?>">
+                    <input type="hidden" name="adults" value="<?= $adults ?>">
+                    <input type="hidden" name="children" value="<?= $children ?>">
+                    <input type="hidden" name="infants" value="<?= $infants ?>">
+                    <input type="hidden" name="guideDog" value="<?= $guideDog ? '1' : '0' ?>">
+                    <input type="hidden" name="total_price" value="<?= $e($total) ?>">
 
                     <div class="tab-content active" id="step1">
-                        <div class="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-xl space-y-6">
-                            <h2 class="text-2xl font-black" data-key="h2_personal">Información Personal</h2>
+                        <div class="bg-[#131313] p-6 sm:p-8 rounded-[2rem] border border-[#2d2920] shadow-2xl shadow-black/40 space-y-6">
+                            <div>
+                                <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white" data-key="h2_personal">Información personal</h1>
+                                <span class="block w-12 h-0.5 bg-gold-400 mt-3" aria-hidden="true"></span>
+                                <p class="text-sm text-neutral-400 mt-3" data-key="p_personal_desc">Usamos estos datos para tu registro de llegada, tal como lo exige la ley colombiana.</p>
+                            </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div class="space-y-2">
-                                    <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_name">Nombre</label>
-                                    <input type="text" name="nombre" required class="w-full rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4">
+                                    <label for="f-nombre" class="<?= $rfc['label'] ?>" data-key="label_name">Nombre</label>
+                                    <input id="f-nombre" type="text" name="nombre" required autocomplete="given-name" class="<?= $rfc['input'] ?>">
                                 </div>
                                 <div class="space-y-2">
-                                    <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_lastname">Apellido</label>
-                                    <input type="text" name="apellido" required class="w-full rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4">
+                                    <label for="f-apellido" class="<?= $rfc['label'] ?>" data-key="label_lastname">Apellido</label>
+                                    <input id="f-apellido" type="text" name="apellido" required autocomplete="family-name" class="<?= $rfc['input'] ?>">
                                 </div>
                             </div>
                             <div class="space-y-2">
-                                <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_email">Correo Electrónico</label>
-                                <input type="email" name="email" required class="w-full rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4">
+                                <label for="f-email" class="<?= $rfc['label'] ?>" data-key="label_email">Correo Electrónico</label>
+                                <input id="f-email" type="email" name="email" required autocomplete="email" class="<?= $rfc['input'] ?>">
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_phone">Teléfono</label>
-                                <div class="flex">
-                                    <span class="inline-flex items-center px-4 rounded-l-2xl border border-r-0 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold">+57</span>
-                                    <input type="tel" name="telefono" required class="w-full rounded-r-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4">
-                                </div>
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_id_passport">Número de Cédula o Pasaporte</label>
-                                <input type="text" name="identificacion" required class="w-full rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4" placeholder="Ingresa tu número de documento">
-                            </div>
-                            <button type="button" onclick="nextStep(2)" class="w-full py-5 bg-primary text-white rounded-2xl font-black shadow-lg" data-key="btn_next">Siguiente Paso</button>
+                            <?= rf_telefono($rfc) ?>
+                            <?= rf_datos_personales($rfc) ?>
+                            <button type="button" onclick="nextStep(2)" class="w-full py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_next">Siguiente Paso</button>
                         </div>
                     </div>
 
                     <div class="tab-content" id="step2">
-                        <div class="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-xl space-y-6">
-                            <h2 class="text-2xl font-black" data-key="h2_guests">Lista de Acompañantes (en tu grupo)</h2>
-                            <p class="text-slate-500 text-sm" data-key="p_guests_desc">Escribe el nombre completo de cada persona.</p>
+                        <div class="bg-[#131313] p-6 sm:p-8 rounded-[2rem] border border-[#2d2920] shadow-2xl shadow-black/40 space-y-6">
+                            <div>
+                                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white" data-key="h2_guests">Lista de Acompañantes (en tu grupo)</h2>
+                                <span class="block w-12 h-0.5 bg-gold-400 mt-3" aria-hidden="true"></span>
+                                <p class="text-neutral-400 text-sm mt-3" data-key="p_guests_desc">Escribe el nombre completo de cada persona.</p>
+                            </div>
                             <div id="huespedes-container" class="space-y-4">
                                 <div class="flex gap-3">
-                                    <input type="text" name="huespedes[]" class="flex-1 rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4" placeholder="...">
-                                    <button type="button" onclick="addHuesped()" class="size-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg"><span class="material-symbols-outlined">person_add</span></button>
+                                    <input type="text" name="huespedes[]" aria-label="Nombre completo" class="flex-1 min-w-0 <?= $rfc['input'] ?>" maxlength="80" data-ph="placeholder_guest" placeholder="Nombre completo">
+                                    <button type="button" onclick="addHuesped()" class="size-14 flex-none rounded-2xl bg-gold-400 hover:bg-gold-300 text-black flex items-center justify-center shadow-lg transition-colors"><span class="material-symbols-outlined" aria-hidden="true">person_add</span><span class="sr-only" data-key="btn_add">Agregar</span></button>
                                 </div>
                             </div>
                             <div class="flex gap-4 pt-6">
-                                <button type="button" onclick="nextStep(1)" class="flex-1 py-5 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold" data-key="btn_back">Atrás</button>
-                                <button type="button" onclick="nextStep(3)" class="flex-[2] py-5 bg-primary text-white rounded-2xl font-black shadow-lg" data-key="btn_continue">Continuar</button>
+                                <button type="button" onclick="nextStep(1)" class="flex-1 py-5 border border-[#2d2920] hover:border-gold-400 text-neutral-200 rounded-2xl font-bold transition-colors" data-key="btn_back">Atrás</button>
+                                <button type="button" onclick="nextStep(3)" class="flex-[2] py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_continue">Continuar</button>
                             </div>
                         </div>
                     </div>
 
                     <div class="tab-content" id="step3">
-                        <div class="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-xl space-y-8">
-                            <h2 class="text-2xl font-black" data-key="h2_security">Garantía y Pago</h2>
+                        <div class="bg-[#131313] p-6 sm:p-8 rounded-[2rem] border border-[#2d2920] shadow-2xl shadow-black/40 space-y-8">
+                            <div>
+                                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white" data-key="h2_security">Garantía y Pago</h2>
+                                <span class="block w-12 h-0.5 bg-gold-400 mt-3" aria-hidden="true"></span>
+                            </div>
 
-                            <div class="space-y-4">
-                                <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_payment_method">¿Cómo prefieres pagar tu reserva?</label>
+                            <fieldset class="space-y-4">
+                                <legend class="<?= $rfc['label'] ?> mb-4" data-key="label_payment_method">¿Cómo prefieres pagar tu reserva?</legend>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    <label class="flex items-center gap-3 p-4 border rounded-2xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700">
-                                        <input type="radio" name="metodo_pago" value="efectivo" required class="text-primary focus:ring-primary">
+                                    <label class="flex items-center gap-3 p-4 border rounded-2xl cursor-pointer border-[#2d2920] bg-[#1b1a17] hover:border-gold-400 has-[:checked]:border-gold-400 has-[:checked]:bg-gold-400/10 transition-colors">
+                                        <input type="radio" name="metodo_pago" value="efectivo" required class="text-gold-400 bg-[#0b0b0b] border-neutral-500 focus:ring-gold-400 focus:ring-offset-[#131313]">
                                         <span class="text-sm font-bold" data-key="pay_cash_only">Efectivo</span>
                                     </label>
-                                    <label class="flex items-center gap-3 p-4 border rounded-2xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700">
-                                        <input type="radio" name="metodo_pago" value="transferencia" class="text-primary focus:ring-primary" onchange="toggleBankInput(this)">
+                                    <label class="flex items-center gap-3 p-4 border rounded-2xl cursor-pointer border-[#2d2920] bg-[#1b1a17] hover:border-gold-400 has-[:checked]:border-gold-400 has-[:checked]:bg-gold-400/10 transition-colors">
+                                        <input type="radio" name="metodo_pago" value="transferencia" class="text-gold-400 bg-[#0b0b0b] border-neutral-500 focus:ring-gold-400 focus:ring-offset-[#131313]">
                                         <span class="text-sm font-bold" data-key="pay_transfer">Transferencia</span>
                                     </label>
                                 </div>
-                                <div id="bank-input-container" class="hidden mt-3 animate-fadeIn">
-                                    <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_bank_details">Detalles del Banco (Nombre del banco / Tarjeta de crédito)</label>
-                                    <input type="text" name="banco_detalle" class="w-full rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4" placeholder="Ej: Bancolombia, Davivienda, Visa, Mastercard...">
-                                </div>
-                            </div>
+                                <?= rf_detalles_banco($rfc) ?>
+                            </fieldset>
 
                             <div class="space-y-6">
-                                <div class="bg-blue-50 dark:bg-blue-900/10 p-5 rounded-2xl border border-blue-100 dark:border-blue-800 flex gap-4">
-                                    <span class="material-symbols-outlined text-primary">info</span>
-                                    <p class="text-[11px] text-blue-700 dark:text-blue-300">
-                                        <strong data-key="notice_bold">IMPORTANTE:</strong> <span data-key="notice_text">Al enviar esta solicitud, nos comunicaremos contigo para enviarte los datos según tu método de pago elegido.</span>
+                                <div class="bg-gold-400/10 p-5 rounded-2xl border border-gold-400/30 flex gap-4">
+                                    <span class="material-symbols-outlined text-gold-400" aria-hidden="true">info</span>
+                                    <p class="text-xs leading-relaxed text-gold-100">
+                                        <strong class="text-gold-300" data-key="notice_bold">IMPORTANTE:</strong> <span data-key="notice_text">Al enviar esta solicitud, nos comunicaremos contigo para enviarte los datos según tu método de pago elegido.</span>
                                     </p>
                                 </div>
 
                                 <div class="space-y-3">
-                                    <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_id_photo">Foto Cédula o Pasaporte (puedes subir varios archivos o PDF)</label>
-                                    <div class="relative border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-8 text-center hover:border-primary transition-colors">
-                                        <input type="file" name="documento_id[]" multiple accept="image/*,.pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                                        <span class="material-symbols-outlined text-4xl text-slate-300 mb-2">cloud_upload</span>
-                                        <p class="text-xs text-slate-400 font-bold" id="file-label" data-key="file_upload_text">Sube tus documentos aquí</p>
-                                        <div id="file-list" class="mt-2 text-[10px] text-primary font-bold"></div>
+                                    <label for="f-documento" class="<?= $rfc['label'] ?>" data-key="label_id_photo">Foto Cédula o Pasaporte (puedes subir varios archivos o PDF)</label>
+                                    <div class="relative border-2 border-dashed border-[#2d2920] bg-[#1b1a17] rounded-2xl p-8 text-center hover:border-gold-400 focus-within:border-gold-400 transition-colors">
+                                        <input id="f-documento" type="file" name="documento_id[]" multiple accept="image/*,.pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        <span class="material-symbols-outlined text-4xl text-gold-400 mb-2" aria-hidden="true">cloud_upload</span>
+                                        <p class="text-xs text-neutral-400 font-bold" id="file-label" data-key="file_upload_text">Sube tus documentos aquí</p>
+                                        <div id="file-list" class="mt-2 text-[11px] text-gold-300 font-bold"></div>
                                     </div>
                                 </div>
 
-                                <div class="space-y-2">
-                                    <label class="text-[10px] font-black uppercase text-slate-400" data-key="label_bank">Cuenta bancaria del cliente </label>
-                                    <input type="text" name="cuenta_devolucion" class="w-full rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4" placeholder="Ej: Ahorros Bancolombia #...">
-                                </div>
+                                <?= rf_cuenta_devolucion($rfc) ?>
+                                <?= rf_bancos_datalist() ?>
                             </div>
 
                             <div class="flex gap-4">
-                                <button type="button" onclick="nextStep(2)" class="flex-1 py-5 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold" data-key="btn_back_2">Atrás</button>
-                                <button type="submit" class="flex-[2] py-5 bg-green-600 text-white rounded-2xl font-black shadow-lg" data-key="btn_submit">Enviar Mi Reserva</button>
+                                <button type="button" onclick="nextStep(2)" class="flex-1 py-5 border border-[#2d2920] hover:border-gold-400 text-neutral-200 rounded-2xl font-bold transition-colors" data-key="btn_back_2">Atrás</button>
+                                <button type="submit" class="flex-[2] py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_submit">Enviar Mi Reserva</button>
                             </div>
                         </div>
                     </div>
                 </form>
             </div>
 
-            <div class="lg:col-span-1">
+            <aside class="lg:col-span-1">
                 <div class="sticky top-10 space-y-6">
-                    <div class="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-xl">
-                        <img src="/assets/img/apartamentos/<?php echo $apartamento['imagen_principal']; ?>" class="w-full h-44 object-cover rounded-2xl mb-6">
+                    <div class="bg-[#131313] p-6 rounded-[2rem] border border-[#2d2920] shadow-2xl shadow-black/40">
+                        <img src="<?= $e($imgSrc) ?>" alt="<?= $titulo ?>" width="640" height="427" decoding="async" class="w-full h-44 object-cover rounded-2xl mb-6 bg-[#1b1a17]">
                         <div class="space-y-4">
-                            <h3 class="font-black text-lg leading-tight"><?php echo htmlspecialchars($apartamento['titulo']); ?></h3>
-                            <div class="py-4 border-y border-slate-50 dark:border-slate-800 space-y-3">
+                            <p class="font-serif font-bold text-xl leading-tight text-white"><?= $titulo ?></p>
+                            <div class="py-4 border-y border-[#2d2920] space-y-3">
                                 <div class="flex justify-between text-xs font-bold">
-                                    <span class="text-slate-400" data-key="summary_arrival">Llegada</span>
-                                    <span><?php echo date('d M, Y', strtotime($checkin)); ?></span>
+                                    <span class="text-neutral-400" data-key="summary_arrival">Llegada</span>
+                                    <span><?= date('d M, Y', strtotime($checkin)) ?></span>
                                 </div>
                                 <div class="flex justify-between text-xs font-bold">
-                                    <span class="text-slate-400" data-key="summary_departure">Salida</span>
-                                    <span><?php echo date('d M, Y', strtotime($checkout)); ?></span>
+                                    <span class="text-neutral-400" data-key="summary_departure">Salida</span>
+                                    <span><?= date('d M, Y', strtotime($checkout)) ?></span>
                                 </div>
                             </div>
                             <div class="space-y-3">
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-slate-400">$<?php echo number_format($basePrice, 0, ',', '.'); ?> x <?php echo $noches; ?> <span data-key="summary_nights">noches</span></span>
-                                    <span class="font-bold">$<?php echo number_format($subtotal, 0, ',', '.'); ?></span>
+                                    <span class="text-neutral-400">$<?= number_format($basePrice, 0, ',', '.') ?> x <?= $noches ?> <span data-key="summary_nights">noches</span></span>
+                                    <span class="font-bold">$<?= number_format($subtotal, 0, ',', '.') ?></span>
                                 </div>
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-slate-400" data-key="summary_cleaning">Tarifa de limpieza</span>
-                                    <span class="font-bold">$<?php echo number_format($cleaningFee, 0, ',', '.'); ?></span>
+                                    <span class="text-neutral-400" data-key="summary_cleaning">Tarifa de limpieza</span>
+                                    <span class="font-bold">$<?= number_format($cleaningFee, 0, ',', '.') ?></span>
                                 </div>
-                                <div class="flex justify-between pt-4 font-black text-2xl text-primary border-t border-slate-50 dark:border-slate-800">
+                                <div class="flex justify-between pt-4 font-extrabold text-2xl text-gold-400 border-t border-[#2d2920]">
                                     <span data-key="summary_total">Total</span>
-                                    <span>$<?php echo number_format($total, 0, ',', '.'); ?></span>
+                                    <span>$<?= number_format($total, 0, ',', '.') ?></span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </aside>
         </div>
     </div>
 
     <script>
-        const translations = {
-            es: {
-                btn_back_nav: "Regresar",
-                step_1: "Contacto",
-                step_2: "Acompañantes",
-                step_3: "Garantía",
-                h2_personal: "Información Personal",
-                label_name: "Nombre",
-                label_lastname: "Apellido",
-                label_email: "Correo Electrónico",
-                label_phone: "Teléfono",
-                btn_next: "Siguiente Paso",
-                h2_guests: "Lista de Acompañantes (en tu grupo)",
-                p_guests_desc: "Escribe el nombre completo de cada persona.",
-                btn_back: "Atrás",
-                btn_continue: "Continuar",
-                h2_security: "Garantía y Pago",
-                label_payment_method: "¿Cómo prefieres pagar tu reserva?",
-                pay_cash_only: "Efectivo",
-                pay_transfer: "Transferencia Bancaria",
-                label_bank_details: "Detalles del Banco (Nombre del banco / Tarjeta de crédito)",
-                notice_bold: "IMPORTANTE:",
-                notice_text: "Al enviar esta solicitud, nos comunicaremos contigo para enviarte los datos según tu método de pago elegido.",
-                label_id_photo: "Foto Cédula o Pasaporte (múltiple o PDF)",
-                file_upload_text: "Sube tus documentos aquí",
-                label_bank: "Cuenta bancaria del cliente ",
-                btn_back_2: "Atrás",
-                btn_submit: "Enviar Mi Reserva",
-                summary_arrival: "Llegada",
-                summary_departure: "Salida",
-                summary_nights: "noches",
-                summary_cleaning: "Tarifa de limpieza",
-                summary_total: "Total",
-                placeholder_guest: "Nombre completo"
-            },
-            en: {
-                btn_back_nav: "Back",
-                step_1: "Contact",
-                step_2: "Guests",
-                step_3: "Guarantee",
-                h2_personal: "Personal Information",
-                label_name: "First Name",
-                label_lastname: "Last Name",
-                label_email: "Email",
-                label_phone: "Phone",
-                btn_next: "Next Step",
-                h2_guests: "Guest List (in your group)",
-                p_guests_desc: "Write the full name of each person.",
-                btn_back: "Back",
-                btn_continue: "Continue",
-                h2_security: "Payment & Guarantee",
-                label_payment_method: "How would you like to pay?",
-                pay_cash_only: "Cash",
-                pay_transfer: "Bank Transfer",
-                label_bank_details: "Bank Details (Bank Name / Credit Card)",
-                notice_bold: "IMPORTANT:",
-                notice_text: "After sending this request, we will contact you with the payment details based on your selection.",
-                label_id_photo: "ID or Passport Photo (Multiple or PDF)",
-                file_upload_text: "Upload your documents here",
-                label_bank: "Client's bank account",
-                btn_back_2: "Back",
-                btn_submit: "Send My Booking",
-                summary_arrival: "Arrival",
-                summary_departure: "Departure",
-                summary_nights: "nights",
-                summary_cleaning: "Cleaning fee",
-                summary_total: "Total",
-                placeholder_guest: "Full name"
-            }
-        };
+        const T = (k) => window.ReservaI18n ? ReservaI18n.t(k) : k;
+        const INPUT_CLS = <?= json_encode('flex-1 min-w-0 ' . $rfc['input']) ?>;
 
-        function setLanguage(lang) {
-            document.getElementById('btn-es').classList.toggle('active', lang === 'es');
-            document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-            document.querySelectorAll('[data-key]').forEach(el => {
-                const key = el.getAttribute('data-key');
-                if (translations[lang][key]) el.innerText = translations[lang][key];
-            });
-            localStorage.setItem('preferredLang', lang);
+        // Valida los campos obligatorios visibles de un paso antes de avanzar
+        function validStep(n) {
+            const fields = document.querySelectorAll('#step' + n + ' input, #step' + n + ' select, #step' + n + ' textarea');
+            for (const el of fields) {
+                if (el.offsetParent !== null && !el.checkValidity()) {
+                    el.reportValidity();
+                    el.focus();
+                    return false;
+                }
+            }
+            return true;
         }
 
         function nextStep(step) {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
+            const current = Number(document.querySelector('.tab-content.active').id.replace('step', ''));
+            if (step > current && !validStep(current)) return;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
             document.getElementById('step' + step).classList.add('active');
             for (let i = 1; i <= 3; i++) {
@@ -391,52 +336,50 @@ $total = $subtotal + $cleaningFee;
 
         function addHuesped() {
             const container = document.getElementById('huespedes-container');
-            const lang = localStorage.getItem('preferredLang') || 'es';
             const newRow = document.createElement('div');
-            newRow.className = 'flex gap-3 animate-fadeIn';
+            newRow.className = 'flex gap-3';
             newRow.innerHTML = `
-                <input type="text" name="huespedes[]" class="flex-1 rounded-2xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-4" placeholder="${translations[lang].placeholder_guest}">
-                <button type="button" onclick="this.parentElement.remove()" class="size-14 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center">
-                    <span class="material-symbols-outlined">delete</span>
-                </button>
-            `;
+                <input type="text" name="huespedes[]" maxlength="80" aria-label="${T('placeholder_guest')}" class="${INPUT_CLS}" data-ph="placeholder_guest" placeholder="${T('placeholder_guest')}">
+                <button type="button" onclick="this.parentElement.remove()" class="size-14 flex-none rounded-2xl border border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500/20 flex items-center justify-center transition-colors">
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span><span class="sr-only">Quitar</span>
+                </button>`;
             container.appendChild(newRow);
+            newRow.querySelector('input').focus();
         }
 
-        function toggleBankInput(radio) {
-            const container = document.getElementById('bank-input-container');
-            if (container) {
-                if (radio.value === 'transferencia' && radio.checked) {
-                    container.classList.remove('hidden');
-                } else {
-                    container.classList.add('hidden');
-                }
-            }
+        // Muestra los detalles del banco solo con transferencia (y los vuelve obligatorios)
+        function toggleBankInput() {
+            const box = document.getElementById('bank-input-container');
+            const transfer = document.querySelector('input[name="metodo_pago"][value="transferencia"]').checked;
+            box.classList.toggle('hidden', !transfer);
+            box.querySelectorAll('[data-req-transfer]').forEach(el => {
+                el.required = transfer;
+                if (!transfer) el.value = '';
+            });
         }
-
-        // Agregar listener para el radio de efectivo para ocultar el input
-        document.querySelector('input[value="efectivo"]').addEventListener('change', function() {
-            const container = document.getElementById('bank-input-container');
-            if (container) {
-                container.classList.add('hidden');
-                const input = container.querySelector('input');
-                if (input) input.value = '';
-            }
-        });
+        document.querySelectorAll('input[name="metodo_pago"]').forEach(r => r.addEventListener('change', toggleBankInput));
 
         function updateFileList(input) {
             const list = document.getElementById('file-list');
             const label = document.getElementById('file-label');
+            list.textContent = '';
             if (input.files.length > 0) {
-                label.innerText = input.files.length + " archivo(s) seleccionado(s)";
-                list.innerHTML = Array.from(input.files).map(f => `<div>• ${f.name}</div>`).join('');
+                label.textContent = input.files.length + ' ' + T('files_selected');
+                Array.from(input.files).forEach(f => {
+                    const d = document.createElement('div');
+                    d.textContent = '• ' + f.name;
+                    list.appendChild(d);
+                });
             } else {
-                label.innerText = translations[localStorage.getItem('preferredLang') || 'es'].file_upload_text;
-                list.innerHTML = "";
+                label.textContent = T('file_upload_text');
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => setLanguage(localStorage.getItem('preferredLang') || 'es'));
+        // Al cambiar de idioma, refrescar el texto de archivos seleccionados
+        document.addEventListener('reserva:lang', () => {
+            const input = document.querySelector('input[name="documento_id[]"]');
+            if (input) updateFileList(input);
+        });
     </script>
 </body>
 

@@ -129,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("scroll", () => {
       if (window.scrollY > 40) {
         header.classList.add(
-          "bg-slate-950/90",
+          "bg-neutral-950/90",
           "backdrop-blur-md",
           "py-4",
           "shadow-2xl",
@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
         header.classList.remove("py-6");
       } else {
         header.classList.remove(
-          "bg-slate-950/90",
+          "bg-neutral-950/90",
           "backdrop-blur-md",
           "py-4",
           "shadow-2xl",
@@ -230,7 +230,7 @@ function renderMonth(date, container) {
   // Crear encabezados de días
   daysOfWeek.forEach((day) => {
     const dayEl = document.createElement("div");
-    dayEl.className = "text-gray-400 text-xs font-bold py-2";
+    dayEl.className = "text-neutral-400 text-xs font-bold py-2";
     dayEl.innerText = day;
     container.appendChild(dayEl);
   });
@@ -260,10 +260,10 @@ function renderMonth(date, container) {
     const isAvailable = i % 2 === 0;
 
     const statusClass = isAvailable
-      ? "text-white hover:bg-blue-600/20 cursor-pointer rounded-full"
-      : "text-gray-400 line-through";
+      ? "text-white hover:bg-gold-400/20 cursor-pointer rounded-full"
+      : "text-neutral-400 line-through";
 
-    const dotClass = isAvailable ? "bg-blue-600" : "bg-gray-700";
+    const dotClass = isAvailable ? "bg-gold-400" : "bg-neutral-700";
 
     dayEl.innerHTML = `
             <div class="flex flex-col items-center gap-1 ${statusClass}">

@@ -12,12 +12,18 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        "primary": "#13a4ec",
-        "background-light": "#f6f7f8",
-        "background-dark": "#101c22",
+        "primary": "#d4af37",
+        "background-light": "#f8f6f1",
+        "background-dark": "#0a0a0a",
+        // Paleta dorada (negro y dorado del sitio)
+        "gold": {
+          50: "#fbf7ec", 100: "#f6edd3", 200: "#ecdba6", 300: "#e6c766", 400: "#d4af37",
+          500: "#b8952c", 600: "#8a6d24", 700: "#6b5419", 800: "#4f3e13", 900: "#33280c",
+        },
       },
       fontFamily: {
-        "display": ["Plus Jakarta Sans", "sans-serif"]
+        "display": ["Plus Jakarta Sans", "sans-serif"],
+        "serif": ["Playfair Display", "Georgia", "serif"]
       },
       borderRadius: {
         "DEFAULT": "0.25rem",

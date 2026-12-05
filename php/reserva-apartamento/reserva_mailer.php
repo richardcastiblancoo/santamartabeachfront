@@ -13,7 +13,7 @@ const RESERVA_SMTP_USER = 'mauroperlaza@santamartabeachfront.com';
 const RESERVA_SMTP_PASS = 'Mauroperlaza2026#';
 const RESERVA_FROM_EMAIL = 'mauroperlaza@santamartabeachfront.com';
 const RESERVA_FROM_NAME = 'Santamartabeachfront';
-const RESERVA_ADMIN_EMAIL = 'richardcastiblanco4@gmail.com';
+const RESERVA_ADMIN_EMAIL = 'richardcastiblanco300@gmail.com';
 const RESERVA_CONTACT_EMAIL = 'richardcastiblanco4@gmail.com';
 const RESERVA_WHATSAPP = '+57 318 3813381';
 
@@ -124,6 +124,21 @@ function enviarCorreoNuevaReservaHuesped(array $reserva): bool
     }
 }
 
+/** Filas "Etiqueta: valor" para el correo del administrador. */
+function filasCorreo(array $datos): string
+{
+    $html = '';
+    foreach ($datos as $etiqueta => $valor) {
+        if (trim((string) $valor) === '') {
+            continue;
+        }
+        $html .= "<tr><td style='padding: 7px 0; color: #718096; font-size: 13px; width: 42%; vertical-align: top;'>"
+            . escaparTextoCorreo((string) $etiqueta) . "</td><td style='padding: 7px 0; font-size: 14px; font-weight: 600; color: #1a202c;'>"
+            . nl2br(escaparTextoCorreo((string) $valor)) . '</td></tr>';
+    }
+    return $html === '' ? '' : "<table style='width: 100%; border-collapse: collapse; margin-bottom: 25px;'>$html</table>";
+}
+
 function enviarCorreoNuevaReservaAdmin(array $reserva, array $adjuntos = []): bool
 {
     $idReserva = (int) ($reserva['id_reserva'] ?? $reserva['id'] ?? 0);
@@ -140,6 +155,10 @@ function enviarCorreoNuevaReservaAdmin(array $reserva, array $adjuntos = []): bo
     $metodoPago = escaparTextoCorreo(strtoupper($reserva['metodo_pago'] ?? 'NO ESPECIFICADO'));
     $bancoDetalle = escaparTextoCorreo($reserva['banco_detalle'] ?? '');
     $cuentaBanco = escaparTextoCorreo($reserva['cuenta_banco'] ?? $reserva['cuenta_devolucion'] ?? 'No registrada');
+    $whatsapp = preg_replace('/\D/', '', (string) ($reserva['whatsapp'] ?? ('57' . ($reserva['telefono'] ?? ''))));
+    $filasExtra = filasCorreo($reserva['extra'] ?? []);
+    $filasBanco = filasCorreo($reserva['banco'] ?? []);
+    $filasDevolucion = filasCorreo($reserva['devolucion'] ?? []);
 
     try {
         $mail = crearMailerReserva();
@@ -187,15 +206,16 @@ function enviarCorreoNuevaReservaAdmin(array $reserva, array $adjuntos = []): bo
                         <p style='margin: 5px 0;'><strong>Acompañantes:</strong> $huespedes</p>
                         <p style='margin: 5px 0;'><strong>Perro Guía:</strong> $guia</p>
                     </div>
+                    " . ($filasExtra !== '' ? "<h2 style='font-size: 16px; color: #0a2f42; border-bottom: 2px solid #edf2f7; padding-bottom: 8px;'>Datos de registro</h2>$filasExtra" : '') . "
                     <h2 style='font-size: 16px; color: #0a2f42; border-bottom: 2px solid #edf2f7; padding-bottom: 8px;'>Facturación y Pagos</h2>
                     <div style='margin-bottom: 30px; line-height: 1.6;'>
                         <p style='margin: 5px 0;'><strong>Precio Total:</strong> $precio</p>
                         <p style='margin: 5px 0;'><strong>Método de Pago:</strong> $metodoPago</p>
-                        " . ($bancoDetalle !== '' ? "<p style='margin: 5px 0;'><strong>Detalle Banco:</strong> $bancoDetalle</p>" : "") . "
-                        <p style='margin: 5px 0;'><strong>Cuenta Reembolso:</strong> $cuentaBanco</p>
                     </div>
+                    " . ($filasBanco !== '' ? "<h2 style='font-size: 16px; color: #0a2f42; border-bottom: 2px solid #edf2f7; padding-bottom: 8px;'>Detalles del banco (transferencia)</h2>$filasBanco" : ($bancoDetalle !== '' ? "<p style='margin: 5px 0 25px;'><strong>Detalle Banco:</strong> $bancoDetalle</p>" : '')) . "
+                    " . ($filasDevolucion !== '' ? "<h2 style='font-size: 16px; color: #0a2f42; border-bottom: 2px solid #edf2f7; padding-bottom: 8px;'>Cuenta del cliente para devoluciones</h2>$filasDevolucion" : "<p style='margin: 5px 0 25px;'><strong>Cuenta Reembolso:</strong> $cuentaBanco</p>") . "
                     <div style='text-align: center; margin-top: 30px;'>
-                        <a href='https://wa.me/57$telefono' style='background-color: #25D366; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;'>Contactar por WhatsApp</a>
+                        <a href='https://wa.me/$whatsapp' style='background-color: #25D366; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;'>Contactar por WhatsApp</a>
                     </div>
                 </div>
             </div>

@@ -27,7 +27,7 @@
     }
 </style>
 
-<section class="py-32 bg-[#101c22] overflow-hidden" aria-labelledby="testimonios-title">
+<section class="py-32 bg-[#0a0a0a] overflow-hidden" aria-labelledby="testimonios-title">
     <div class="max-w-7xl mx-auto mb-16 px-6">
         <header class="text-center">
             <div class="flex justify-center mb-6">
@@ -37,7 +37,7 @@
                     </svg>
                 </a>
             </div>
-            <span class="text-blue-500 font-bold uppercase tracking-[0.3em] text-xs block mb-3" data-i18n="rev_tag"><?= t('rev_tag') ?></span>
+            <span class="text-gold-400 font-bold uppercase tracking-[0.3em] text-xs block mb-3" data-i18n="rev_tag"><?= t('rev_tag') ?></span>
             <h2 id="testimonios-title" class="text-4xl md:text-5xl font-bold text-white mb-6" data-i18n="rev_title"><?= t('rev_title') ?></h2>
         </header>
     </div>
@@ -62,29 +62,29 @@
         foreach ($resenas as $r):
             $translatedPlace = str_starts_with($r['ubicacion'], 'place_');
     ?>
-            <article class="w-[350px] md:w-[450px] bg-[#1e2930]/30 p-8 rounded-3xl border border-white/5 backdrop-blur-md flex flex-col justify-between shrink-0">
+            <article class="w-[350px] md:w-[450px] bg-[#131313]/30 p-8 rounded-3xl border border-white/5 backdrop-blur-md flex flex-col justify-between shrink-0">
                 <div>
-                    <div class="flex text-yellow-500 mb-5" role="img" aria-label="5/5 ★">
+                    <div class="flex text-gold-400 mb-5" role="img" aria-label="5/5 ★">
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                         <span class="material-symbols-outlined" aria-hidden="true">star</span>
                     </div>
-                    <blockquote class="text-gray-200 text-lg italic leading-relaxed mb-8">
+                    <blockquote class="text-neutral-200 text-lg italic leading-relaxed mb-8">
                         "<span data-i18n="<?= $r['key'] ?>"><?= t($r['key']) ?></span>"
                     </blockquote>
                 </div>
                 <footer class="flex items-center gap-4">
-                    <div class="size-12 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 font-bold text-xl" aria-hidden="true">
+                    <div class="size-12 rounded-full bg-gold-400/20 border border-gold-400/40 flex items-center justify-center text-gold-400 font-bold text-xl" aria-hidden="true">
                         <?= htmlspecialchars(mb_substr($r['nombre'], 0, 1)) ?>
                     </div>
                     <div>
                         <cite class="not-italic font-bold text-white block"><?= htmlspecialchars($r['nombre']) ?></cite>
                         <?php if ($translatedPlace): ?>
-                            <span class="text-xs text-blue-400 uppercase font-semibold tracking-wider" data-i18n="<?= $r['ubicacion'] ?>"><?= t($r['ubicacion']) ?></span>
+                            <span class="text-xs text-gold-400 uppercase font-semibold tracking-wider" data-i18n="<?= $r['ubicacion'] ?>"><?= t($r['ubicacion']) ?></span>
                         <?php else: ?>
-                            <span class="text-xs text-blue-400 uppercase font-semibold tracking-wider"><?= htmlspecialchars($r['ubicacion']) ?></span>
+                            <span class="text-xs text-gold-400 uppercase font-semibold tracking-wider"><?= htmlspecialchars($r['ubicacion']) ?></span>
                         <?php endif; ?>
                     </div>
                 </footer>

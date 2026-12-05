@@ -37,7 +37,7 @@ const translations = {
     foo_privacy: "Políticas de Privacidad",
     foo_terms: "Términos y Condiciones",
     qr_text_html:
-      'Escanea el código QR para visitar nuestro perfil en Google y <span class="text-blue-400 font-semibold">dejar tu reseña.</span>',
+      'Escanea el código QR para visitar nuestro perfil en Google y <span class="text-gold-400 font-semibold">dejar tu reseña.</span>',
     error_sistema_reservas:
       "Error: El sistema de reservas no se ha cargado correctamente. Por favor recarga la página.",
     error_procesar: "Ocurrió un error al procesar la solicitud. Intenta nuevamente.",
@@ -91,7 +91,7 @@ const translations = {
     foo_terms: "Terms and Conditions",
     "Comparte y califícanos": "Share and rate us",
     qr_text_html:
-      'Scan the QR code to visit our Google profile and <span class="text-blue-400 font-semibold">leave your review.</span>',
+      'Scan the QR code to visit our Google profile and <span class="text-gold-400 font-semibold">leave your review.</span>',
     "Hecho por": "Made by",
     Fotos: "Photos",
     "Alojamiento completo": "Entire place",
@@ -210,7 +210,7 @@ const translations = {
     foo_terms: "Conditions générales",
     "Comparte y califícanos": "Partagez et notez-nous",
     qr_text_html:
-      'Scannez le code QR pour visiter notre profil Google et <span class="text-blue-400 font-semibold">laisser votre avis.</span>',
+      'Scannez le code QR pour visiter notre profil Google et <span class="text-gold-400 font-semibold">laisser votre avis.</span>',
     "Hecho por": "Réalisé par",
     Fotos: "Photos",
     "Alojamiento completo": "Logement entier",
@@ -331,7 +331,7 @@ const translations = {
     foo_terms: "Termini e condizioni",
     "Comparte y califícanos": "Condividi e valutaci",
     qr_text_html:
-      'Scansiona il codice QR per visitare il nostro profilo Google e <span class="text-blue-400 font-semibold">lasciare la tua recensione.</span>',
+      'Scansiona il codice QR per visitare il nostro profilo Google e <span class="text-gold-400 font-semibold">lasciare la tua recensione.</span>',
     "Hecho por": "Realizzato da",
     Fotos: "Foto",
     "Alojamiento completo": "Intero alloggio",
@@ -450,7 +450,7 @@ const translations = {
     foo_terms: "Termos e Condições",
     "Comparte y califícanos": "Compartilhe e avalie-nos",
     qr_text_html:
-      'Escaneie o código QR para visitar nosso perfil no Google e <span class="text-blue-400 font-semibold">deixar sua avaliação.</span>',
+      'Escaneie o código QR para visitar nosso perfil no Google e <span class="text-gold-400 font-semibold">deixar sua avaliação.</span>',
     "Hecho por": "Feito por",
     Fotos: "Fotos",
     "Alojamiento completo": "Espaço inteiro",
@@ -684,6 +684,7 @@ function toggleMobileMenu(force) {
   const open = typeof force === "boolean" ? force : isClosed;
   menu.classList.toggle("translate-x-full", !open);
   menu.setAttribute("aria-hidden", open ? "false" : "true");
+  menu.inert = !open; // cerrado: sus botones no reciben foco
   document.body.style.overflow = open ? "hidden" : "";
 }
 

@@ -21,9 +21,9 @@ body {
 }
 
 .dark .flatpickr-calendar {
-    background: #1e293b !important; /* dark:bg-slate-800 */
+    background: #131313 !important;
     box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.5) !important;
-    border: 1px solid #334155 !important; /* dark:border-slate-700 */
+    border: 1px solid #2d2920 !important;
 }
 
 .flatpickr-months {
@@ -60,7 +60,7 @@ body {
 }
 
 .dark .flatpickr-weekday {
-    color: #94a3b8 !important; /* text-slate-400 */
+    color: #d4af37 !important;
 }
 
 .flatpickr-day {
@@ -84,7 +84,7 @@ body {
 
 .dark .flatpickr-day:hover,
 .dark .flatpickr-day:focus {
-    background: #334155 !important; /* bg-slate-700 */
+    background: #2d2920 !important;
 }
 
 .flatpickr-day.selected,
@@ -93,10 +93,10 @@ body {
 .flatpickr-day.selected.inRange,
 .flatpickr-day.startRange.inRange,
 .flatpickr-day.endRange.inRange {
-    background: #13a4ec !important;
-    color: #ffffff !important;
-    border-color: #13a4ec !important;
-    box-shadow: 0 4px 12px rgba(19, 164, 236, 0.4) !important;
+    background: #d4af37 !important;
+    color: #0b0b0b !important;
+    border-color: #d4af37 !important;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.35) !important;
 }
 
 .flatpickr-day.inRange {
@@ -107,9 +107,9 @@ body {
 }
 
 .dark .flatpickr-day.inRange {
-    background: #0c4a6e !important; /* bg-sky-900 */
-    color: #e0f2fe !important; /* text-sky-100 */
-    box-shadow: -5px 0 0 #0c4a6e, 5px 0 0 #0c4a6e !important;
+    background: rgba(212, 175, 55, 0.16) !important;
+    color: #f6edd3 !important;
+    box-shadow: -5px 0 0 rgba(212, 175, 55, 0.16), 5px 0 0 rgba(212, 175, 55, 0.16) !important;
 }
 
 .flatpickr-day.today {
@@ -117,7 +117,7 @@ body {
 }
 
 .dark .flatpickr-day.today {
-    border-color: #475569 !important; /* border-slate-600 */
+    border-color: #8a6d24 !important;
 }
 
 /* Arrows */
@@ -133,7 +133,7 @@ body {
 
 .flatpickr-prev-month:hover svg,
 .flatpickr-next-month:hover svg {
-    fill: #13a4ec !important;
+    fill: #d4af37 !important;
 }
 
 /* Hide arrow top triangle */
@@ -179,16 +179,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #0a0a0a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #13a4ec; /* Blue primary color */
+  background: #d4af37;
   border-radius: 0px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #0f8bc7;
+  background: #e6c766;
 }
 
 /* Animación de sacudida */
