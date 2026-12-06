@@ -1,3 +1,8 @@
+# Nunca servir archivos de configuración privados (.env con claves de Clerk, base de datos, etc.)
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
 # Activar reescritura de URL
 <IfModule mod_rewrite.c>
     RewriteEngine On

@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__ . '/env_loader.php';
 
-$servername = getenv('DB_HOST') ?: "localhost";
-$username = getenv('DB_USER') ?: "root";
-$password = getenv('DB_PASS') ?: "";
-$dbname = getenv('DB_NAME') ?: "santamarta_db";
+$servername = ($_ENV['DB_HOST'] ?? getenv('DB_HOST')) ?: "localhost";
+$username = ($_ENV['DB_USER'] ?? getenv('DB_USER')) ?: "root";
+$password = ($_ENV['DB_PASS'] ?? getenv('DB_PASS')) ?: "";
+$dbname = ($_ENV['DB_NAME'] ?? getenv('DB_NAME')) ?: "santamarta_db";
 
 // Crear conexión
 $conn = new mysqli($servername, $username, $password);
@@ -169,6 +169,14 @@ try {
 } catch (Exception $e) {
     // Ignorar error si la columna ya existe
 }
+
+// Columna para vincular cuentas de Clerk (Google / Apple)
+try {
+    $col = $conn->query("SHOW COLUMNS FROM usuarios LIKE 'clerk_id'");
+    if ($col && $col->num_rows == 0) {
+        $conn->query("ALTER TABLE usuarios ADD COLUMN clerk_id VARCHAR(64) DEFAULT NULL UNIQUE AFTER google_id");
+    }
+} catch (Exception $e) {}
 
 // Verificar si existe algún usuario admin
 $check_admin = "SELECT * FROM usuarios WHERE rol = 'Admin' OR rol = 'admin' LIMIT 1";

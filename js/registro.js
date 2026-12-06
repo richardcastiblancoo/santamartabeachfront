@@ -17,6 +17,7 @@ const translations = {
     "label-pass": "Contraseña",
     "btn-create": "Crear cuenta",
     "have-account": "¿Ya tienes una cuenta?",
+    "social-divider": "o continúa con",
     "link-login": "Inicia sesión aquí",
   },
   en: {
@@ -37,6 +38,7 @@ const translations = {
     "label-pass": "Password",
     "btn-create": "Create account",
     "have-account": "Already have an account?",
+    "social-divider": "or continue with",
     "link-login": "Login here",
   },
   fr: {
@@ -57,6 +59,7 @@ const translations = {
     "label-pass": "Mot de passe",
     "btn-create": "Créer un compte",
     "have-account": "Vous avez déjà un compte ?",
+    "social-divider": "ou continuer avec",
     "link-login": "Connectez-vous ici",
   },
   it: {
@@ -77,6 +80,7 @@ const translations = {
     "label-pass": "Password",
     "btn-create": "Crea account",
     "have-account": "Hai già un account?",
+    "social-divider": "oppure continua con",
     "link-login": "Accedi qui",
   },
   pt: {
@@ -97,6 +101,7 @@ const translations = {
     "label-pass": "Senha",
     "btn-create": "Criar conta",
     "have-account": "Já tem uma conta?",
+    "social-divider": "ou continue com",
     "link-login": "Entre aqui",
   },
 };

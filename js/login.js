@@ -17,6 +17,7 @@ const translations = {
     "btn-enter": "Entrar",
     "btn-register": "Crear Cuenta",
     "no-account": "¿No tienes una cuenta?",
+    "social-divider": "o continúa con",
     "link-register": "Regístrate aquí",
   },
   en: {
@@ -36,6 +37,7 @@ const translations = {
     "btn-enter": "Enter",
     "btn-register": "Create Account",
     "no-account": "Don't have an account?",
+    "social-divider": "or continue with",
     "link-register": "Register here",
   },
   fr: {
@@ -55,6 +57,7 @@ const translations = {
     "btn-enter": "Entrer",
     "btn-register": "Créer un compte",
     "no-account": "Vous n'avez pas de compte ?",
+    "social-divider": "ou continuer avec",
     "link-register": "Inscrivez-vous ici",
   },
   it: {
@@ -74,6 +77,7 @@ const translations = {
     "btn-enter": "Entra",
     "btn-register": "Crea account",
     "no-account": "Non hai un account?",
+    "social-divider": "oppure continua con",
     "link-register": "Registrati qui",
   },
   pt: {
@@ -93,6 +97,7 @@ const translations = {
     "btn-enter": "Entrar",
     "btn-register": "Criar Conta",
     "no-account": "Não tem uma conta?",
+    "social-divider": "ou continue com",
     "link-register": "Cadastre-se aqui",
   },
 };

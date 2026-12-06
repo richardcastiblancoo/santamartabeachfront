@@ -9,6 +9,7 @@ module.exports = {
   content: [
     "../auth/login.php",
     "../auth/registro.php",
+    "../auth/_clerk_social.php",
     "../js/login.js",
     "../js/registro.js",
   ],

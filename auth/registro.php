@@ -98,14 +98,15 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
     </div>
 
     <div class="flex flex-1 w-full min-h-screen">
-        <!-- Columna izquierda: foto y marca (solo en pantallas grandes) -->
+        <!-- Columna izquierda: video y marca (solo en pantallas grandes) -->
         <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#131313] border-r border-[#2d2920]">
             <picture>
                 <!-- En celular esta columna no se ve: no se descarga la foto -->
                 <source media="(max-width: 1023px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
                 <img src="/public/img/portada-reserva.webp" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover">
             </picture>
-            <div class="absolute inset-0 bg-black/55"></div>
+            <?php include __DIR__ . '/_video_lateral.php'; ?>
+            <div class="av-capa absolute inset-0 bg-black/55"></div>
 
             <a href="/" class="absolute top-10 left-10 z-20 flex items-center gap-3">
                 <img src="/public/img/logo-def-Photoroom-104.webp" alt="" width="52" height="52" class="h-[52px] w-auto">
@@ -189,6 +190,8 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
                         <span data-key="btn-create">Crear cuenta</span>
                     </button>
                 </form>
+
+                <?php include __DIR__ . '/_clerk_social.php'; ?>
 
                 <p class="text-center text-sm text-neutral-400">
                     <span data-key="have-account">¿Ya tienes una cuenta?</span> <a data-key="link-login" class="text-gold-400 font-bold hover:text-gold-300 hover:underline" href="login.php">Inicia sesión aquí</a>
