@@ -7,6 +7,13 @@ if (!isset($_SESSION['id'])) {
     exit;
 }
 
+// Vuelve al panel con un código que muestra la alerta animada
+function volver($codigo) {
+    header('Location: huesped.php?perfil=' . $codigo);
+    exit;
+}
+
+$foto_nueva = false;
 $id = $_SESSION['id'];
 $nombre = mysqli_real_escape_string($conn, $_POST['nombre']);
 $apellido = mysqli_real_escape_string($conn, $_POST['apellido']);
@@ -19,12 +26,7 @@ $check_query = "SELECT * FROM usuarios WHERE (usuario = '$usuario' OR email = '$
 $check_result = mysqli_query($conn, $check_query);
 
 if (mysqli_num_rows($check_result) > 0) {
-    echo '
-        <script>
-            alert("El usuario o correo electrónico ya está en uso por otra cuenta.");
-            window.location = "huesped.php";
-        </script>
-    ';
+    volver('dup');
     exit;
 }
 
@@ -44,11 +46,11 @@ if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
     $img_error = $_FILES['imagen']['error'];
     
     // Extensiones permitidas
-    $allowed_exs = array("jpg", "jpeg", "png", "gif");
+    $allowed_exs = array("jpg", "jpeg", "png", "gif", "webp");
     $img_ex = strtolower(pathinfo($img_name, PATHINFO_EXTENSION));
     
     if (in_array($img_ex, $allowed_exs)) {
-        if ($img_size < 5000000) { // 5MB limit
+        if ($img_size <= 5 * 1024 * 1024) { // 5MB limit
             $new_img_name = uniqid("IMG-", true) . '.' . $img_ex;
             $img_upload_path = '../../assets/img/usuarios/' . $new_img_name;
             $db_img_path = 'assets/img/usuarios/' . $new_img_name;
@@ -58,27 +60,18 @@ if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
                 mkdir('../../assets/img/usuarios/', 0777, true);
             }
             
-            move_uploaded_file($img_tmp_name, $img_upload_path);
+            if (!move_uploaded_file($img_tmp_name, $img_upload_path)) {
+                volver('error');
+            }
+            $foto_nueva = true;
             
             $update_query .= ", imagen = '$db_img_path'";
             $_SESSION['imagen'] = $db_img_path; // Actualizar sesión
         } else {
-             echo '
-                <script>
-                    alert("Tu archivo es demasiado grande. Máximo 5MB.");
-                    window.location = "huesped.php";
-                </script>
-            ';
-            exit;
+             volver('grande');
         }
     } else {
-        echo '
-            <script>
-                alert("Tipo de archivo no permitido.");
-                window.location = "huesped.php";
-            </script>
-        ';
-        exit;
+        volver('tipo');
     }
 }
 
@@ -91,18 +84,8 @@ if (mysqli_query($conn, $update_query)) {
     $_SESSION['usuario'] = $usuario;
     $_SESSION['email'] = $email;
     
-    echo '
-        <script>
-            alert("Perfil actualizado correctamente.");
-            window.location = "huesped.php";
-        </script>
-    ';
+    volver($foto_nueva ? 'foto' : 'ok');
 } else {
-    echo '
-        <script>
-            alert("Error al actualizar el perfil: ' . mysqli_error($conn) . '");
-            window.location = "huesped.php";
-        </script>
-    ';
+    volver('error');
 }
 ?>

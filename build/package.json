@@ -5,7 +5,10 @@
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o ../css/tailwind.min.css --minify",
     "build:css:apartamento": "tailwindcss -c tailwind.apartamento.config.js -i tailwind.input.css -o ../css/apartamento-tailwind.min.css --minify",
-    "build:css:reserva": "tailwindcss -c tailwind.reserva.config.js -i tailwind.input.css -o ../css/reserva-tailwind.min.css --minify"
+    "build:css:reserva": "tailwindcss -c tailwind.reserva.config.js -i tailwind.input.css -o ../css/reserva-tailwind.min.css --minify",
+    "build:css:auth": "tailwindcss -c tailwind.auth.config.js -i tailwind.input.css -o ../css/auth-tailwind.min.css --minify",
+    "build:css:huesped": "tailwindcss -c tailwind.huesped.config.js -i tailwind.input.css -o ../css/huesped-tailwind.min.css --minify",
+    "build:css:admin": "tailwindcss -c tailwind.admin.config.js -i tailwind.input.css -o ../css/admin-tailwind.min.css --minify"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17",

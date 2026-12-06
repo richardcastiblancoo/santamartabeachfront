@@ -98,7 +98,7 @@ function verApartamento(apartamento) {
         data.forEach((item) => {
           const div = document.createElement("div");
           div.className =
-            "rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 h-32 relative group cursor-pointer";
+            "rounded-lg overflow-hidden border border-[#2d2920] h-32 relative group cursor-pointer";
 
           if (item.tipo === "imagen") {
             div.innerHTML = `
@@ -143,12 +143,12 @@ function cambiarImagenPreview(src) {
                     <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
                         <div class="bg-black/50 backdrop-blur-sm p-4 rounded-xl text-white">
                             <h3 class="text-2xl font-bold" id="preview-title">${document.getElementById("preview-title").innerText}</h3>
-                            <div class="flex items-center gap-1 text-gray-200 text-sm mt-1">
+                            <div class="flex items-center gap-1 text-neutral-300 text-sm mt-1">
                                 <span class="material-symbols-outlined text-sm">location_on</span>
                                 <span id="preview-location">${document.getElementById("preview-location").innerText}</span>
                             </div>
                         </div>
-                        <div class="bg-primary text-white px-4 py-2 rounded-xl font-bold text-lg shadow-lg" id="preview-price">
+                        <div class="bg-primary text-black px-4 py-2 rounded-xl font-bold text-lg shadow-lg" id="preview-price">
                             ${document.getElementById("preview-price").innerText}
                         </div>
                     </div>
@@ -174,12 +174,12 @@ function cambiarVideoPreview(src) {
                 <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none">
                     <div class="bg-black/50 backdrop-blur-sm p-4 rounded-xl text-white pointer-events-auto">
                         <h3 class="text-2xl font-bold" id="preview-title">${title}</h3>
-                        <div class="flex items-center gap-1 text-gray-200 text-sm mt-1">
+                        <div class="flex items-center gap-1 text-neutral-300 text-sm mt-1">
                             <span class="material-symbols-outlined text-sm">location_on</span>
                             <span id="preview-location">${location}</span>
                         </div>
                     </div>
-                    <div class="bg-primary text-white px-4 py-2 rounded-xl font-bold text-lg shadow-lg pointer-events-auto" id="preview-price">
+                    <div class="bg-primary text-black px-4 py-2 rounded-xl font-bold text-lg shadow-lg pointer-events-auto" id="preview-price">
                         ${price}
                     </div>
                 </div>
@@ -212,8 +212,8 @@ function editarApartamento(apartamento) {
   // PDF
   const pdfContainer = document.getElementById("pdf-existente");
   if (apartamento.pdf) {
-    pdfContainer.innerHTML = `<div class="flex items-center gap-2 p-2 bg-background-light dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-        <span class="material-symbols-outlined text-red-500">picture_as_pdf</span>
+    pdfContainer.innerHTML = `<div class="flex items-center gap-2 p-2 bg-[#1b1a17] rounded-lg border border-[#2d2920]">
+        <span class="material-symbols-outlined text-red-400">picture_as_pdf</span>
         <a href="../../assets/pdf/${apartamento.pdf}" target="_blank" class="text-sm text-primary hover:underline truncate flex-1">Ver documento actual</a>
         <span class="text-xs text-text-secondary">(Subir otro archivo reemplazará este)</span>
     </div>`;
@@ -284,7 +284,7 @@ function cargarGaleria(id) {
         const div = document.createElement("div");
         div.setAttribute('data-id', item.id); // ID para ordenamiento
         div.className =
-          "relative group rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 cursor-move bg-card-light dark:bg-card-dark shadow-sm hover:shadow-md transition-all";
+          "relative group rounded-lg overflow-hidden border border-[#2d2920] cursor-move bg-card-dark shadow-sm hover:shadow-md transition-all";
 
         if (item.tipo === "imagen") {
           hayImagenes = true;
@@ -348,9 +348,9 @@ function cargarGaleria(id) {
     .catch((error) => {
       console.error("Error:", error);
       containerImg.innerHTML =
-        '<div class="col-span-full text-center text-red-500 text-xs">Error al cargar galería.</div>';
+        '<div class="col-span-full text-center text-red-400 text-xs">Error al cargar galería.</div>';
       containerVid.innerHTML =
-        '<div class="col-span-full text-center text-red-500 text-xs">Error al cargar videos.</div>';
+        '<div class="col-span-full text-center text-red-400 text-xs">Error al cargar videos.</div>';
     });
 }
 
@@ -423,7 +423,7 @@ function eliminarMultimedia(id, btnElement) {
     customClass: {
       popup: "dark:bg-[#1a2c35] dark:text-white",
       title: "dark:text-white",
-      content: "dark:text-gray-300",
+      content: "dark:text-neutral-300",
     },
   }).then((result) => {
     if (result.isConfirmed) {
@@ -477,7 +477,7 @@ function eliminarApartamento(id) {
     customClass: {
       popup: "dark:bg-[#1a2c35] dark:text-white",
       title: "dark:text-white",
-      content: "dark:text-gray-300",
+      content: "dark:text-neutral-300",
     },
   }).then((result) => {
     if (result.isConfirmed) {

@@ -2,48 +2,35 @@
 session_start();
 include '../../auth/conexion_be.php';
 
-if (!isset($_SESSION['usuario'])) {
+// Vuelve al panel con un código que muestra la alerta animada
+function volver($codigo) {
+    header('Location: huesped.php?aviso=' . $codigo);
+    exit();
+}
+
+if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
     header("Location: ../../auth/login.php");
     exit();
 }
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $usuario_id = $_SESSION['id'];
-    $tipo = mysqli_real_escape_string($conn, $_POST['tipo']);
-    $asunto = mysqli_real_escape_string($conn, $_POST['asunto']);
-    $mensaje = mysqli_real_escape_string($conn, $_POST['mensaje']);
-
-    if (empty($asunto) || empty($mensaje) || empty($tipo)) {
-        echo '
-            <script>
-                alert("Por favor, completa todos los campos.");
-                window.location = "huesped.php";
-            </script>
-        ';
-        exit();
-    }
-
-    $query = "INSERT INTO pqr (usuario_id, tipo, asunto, mensaje) VALUES ('$usuario_id', '$tipo', '$asunto', '$mensaje')";
-
-    if (mysqli_query($conn, $query)) {
-        echo '
-            <script>
-                alert("Solicitud enviada exitosamente.");
-                window.location = "huesped.php";
-            </script>
-        ';
-    } else {
-        echo '
-            <script>
-                alert("Error al enviar la solicitud: ' . mysqli_error($conn) . '");
-                window.location = "huesped.php";
-            </script>
-        ';
-    }
-
-    mysqli_close($conn);
-} else {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: huesped.php");
     exit();
 }
-?>
+
+$usuario_id = (int) $_SESSION['id'];
+$tipo = trim((string) ($_POST['tipo'] ?? ''));
+$asunto = trim((string) ($_POST['asunto'] ?? ''));
+$mensaje = trim((string) ($_POST['mensaje'] ?? ''));
+
+if ($asunto === '' || $mensaje === '' || $tipo === '') {
+    volver('falta');
+}
+
+$stmt = $conn->prepare("INSERT INTO pqr (usuario_id, tipo, asunto, mensaje) VALUES (?, ?, ?, ?)");
+$stmt->bind_param("isss", $usuario_id, $tipo, $asunto, $mensaje);
+$ok = $stmt->execute();
+$stmt->close();
+$conn->close();
+
+volver($ok ? 'pqr_ok' : 'error');

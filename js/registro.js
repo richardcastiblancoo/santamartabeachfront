@@ -102,11 +102,11 @@ const translations = {
 };
 
 const langFlags = {
-  es: "https://flagcdn.com/w40/co.png",
-  en: "https://flagcdn.com/w40/us.png",
-  fr: "https://flagcdn.com/w40/fr.png",
-  it: "https://flagcdn.com/w40/it.png",
-  pt: "https://flagcdn.com/w40/pt.png",
+  es: "/assets/img/flags/co-40.png",
+  en: "/assets/img/flags/us-40.png",
+  fr: "/assets/img/flags/fr-40.png",
+  it: "/assets/img/flags/it-40.png",
+  pt: "/assets/img/flags/pt-40.png",
 };
 
 function changeLanguage(lang) {

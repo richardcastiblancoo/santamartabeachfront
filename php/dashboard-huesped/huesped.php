@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <?php
 session_start();
 if (!isset($_SESSION['usuario'])) {
@@ -86,10 +85,10 @@ function estadoReserva(array $r, string $hoy): string
 }
 
 const ESTADOS_RESERVA = [
-    'pendiente'  => ['bg-yellow-500', 'status-pending', 'Pendiente'],
-    'confirmada' => ['bg-green-500', 'status-confirmed', 'Confirmada'],
-    'cancelada'  => ['bg-red-500', 'status-cancelled', 'Cancelada'],
-    'finalizada' => ['bg-gray-500', 'status-finished', 'Finalizada'],
+    'pendiente'  => ['bg-gold-400 text-black', 'status-pending', 'Pendiente'],
+    'confirmada' => ['bg-emerald-400 text-black', 'status-confirmed', 'Confirmada'],
+    'cancelada'  => ['bg-red-600 text-white', 'status-cancelled', 'Cancelada'],
+    'finalizada' => ['bg-neutral-600 text-white', 'status-finished', 'Finalizada'],
 ];
 
 // Mi reserva actual: pendientes o confirmadas cuya salida aún no pasa (la más próxima primero)
@@ -108,6 +107,28 @@ $fmtPrecio = static fn($v): string => '$' . number_format((float) $v, 0, ',', '.
 $noches = static fn(array $r): int => (!empty($r['f_in']) && !empty($r['f_out']))
     ? max(0, (int) (new DateTime($r['f_in']))->diff(new DateTime($r['f_out']))->days) : 0;
 
+// Foto de un apartamento: versión WebP liviana si existe (las originales pesan varios MB)
+$imgApt = static function (?string $file): string {
+    $file = basename((string) $file);
+    $base = pathinfo($file, PATHINFO_FILENAME);
+    foreach (["$base-640.webp", "$base.webp"] as $opt) {
+        if ($base !== '' && is_file(__DIR__ . '/../../assets/img/apartamentos/opt/' . $opt)) {
+            return '/assets/img/apartamentos/opt/' . rawurlencode($opt);
+        }
+    }
+    return '/assets/img/apartamentos/' . rawurlencode($file);
+};
+
+// Próxima llegada (para la portada del panel)
+$proxima = $reservas_activas[0] ?? null;
+$diasFaltan = ($proxima && !empty($proxima['f_in']))
+    ? (int) floor((strtotime($proxima['f_in']) - strtotime($fecha_actual)) / 86400) : null;
+
+// Comprimir la respuesta (el servidor local no tiene mod_deflate)
+if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
+    ob_start('ob_gzhandler');
+}
+
 // Determinar imagen de perfil (Google vs Local)
 $profile_image = 'https://avatar.iran.liara.run/public/30';
 if (!empty($_SESSION['imagen'])) {
@@ -121,233 +142,190 @@ if (!empty($_SESSION['imagen'])) {
     }
 }
 ?>
+<!DOCTYPE html>
 <html class="dark" lang="es">
 
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
     <title>Panel de Control - Santamartabeachfront</title>
-    <link rel="shortcut icon" href="/public/img/logo_santamartabeachfront-removebg-preview.png" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#13a4ec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101c22",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
+    <meta name="description" content="Tu panel de huésped en Santamartabeachfront: reservas, historial, solicitudes y perfil.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0b0b0b">
+    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/playfair-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+        @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: optional; src: url(/assets/fonts/plus-jakarta-sans-latin.woff2) format("woff2"); }
+        <?php readfile(__DIR__ . '/../../css/huesped-tailwind.min.css'); ?>
+    </style>
+    <style>
+        html { color-scheme: dark; scrollbar-color: #d4af37 #0b0b0b; }
+        .material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; width: 1em; overflow: hidden; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .material-symbols-outlined.fill-1 { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        html:not(.ms-ok) .material-symbols-outlined { color: transparent !important; }
+        .no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .no-scrollbar, .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #8a6d24 transparent; }
+        ::selection { background: rgba(212, 175, 55, .35); color: #fff; }
+        /* Tutorial (driver.js) en negro y dorado */
+        .driver-popover.driver-popover { background: #131313; color: #d4d4d4; border: 1px solid #2d2920; border-radius: 1rem; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); }
+        .driver-popover .driver-popover-title { font-family: "Playfair Display", Georgia, serif; color: #fff; font-size: 1.15rem; }
+        .driver-popover .driver-popover-description { color: #c9c2b2; }
+        .driver-popover .driver-popover-progress-text { color: #a9a191; }
+        .driver-popover .driver-popover-footer button { background: #1b1a17; color: #e6c766; border: 1px solid #2d2920; text-shadow: none; border-radius: .5rem; padding: .35rem .8rem; }
+        .driver-popover .driver-popover-footer .driver-popover-next-btn { background: #d4af37; color: #0b0b0b; border-color: #d4af37; font-weight: 700; }
+        .driver-popover .driver-popover-close-btn { color: #a9a191; }
+        .driver-popover .driver-popover-footer .driver-popover-btn-disabled { display: none !important; }
+        .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: #131313; }
+        .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: #131313; }
+        .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: #131313; }
+        .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: #131313; }
+    </style>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=add_circle,apartment,calendar_month,chat,close,date_range,description,download,edit,event_busy,expand_more,flight_land,group,help,history_toggle_off,language,lightbulb,location_on,logout,menu,notifications,payments,progress_activity,replay,room_service,schedule,settings,star&amp;display=block" media="print" onload="this.media='all'">
+    <script>
+        (function () {
+            var ok = function () { document.documentElement.classList.add("ms-ok"); };
+            if (document.fonts && document.fonts.load) {
+                document.fonts.load('24px "Material Symbols Outlined"', "star").then(ok, ok);
+                setTimeout(ok, 3000);
+            } else { ok(); }
+        })();
     </script>
     <style>
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background-color: #cbd5e1;
-            border-radius: 20px;
-        }
-
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-            background-color: #475569;
-        }
-
-        .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        /* ---------------------------------- */
-        .scrollbar-hide::-webkit-scrollbar {
-            display: none;
-        }
-
-        .scrollbar-hide {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 12px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #13a4ec;
-            /* Blue primary color */
-            border-radius: 0px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #0f8bc7;
-        }
-
-        /* Animación de sacudida */
-        .shake-horizontal {
-            animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-        }
-
-        /* Animación de menu */
-        .lang-dropdown:hover .lang-menu {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-
-        .lang-menu {
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(10px);
-            transition: all 0.2s ease;
-        }
-
-        /* ---------------------------------- */
+        /* Alerta animada del perfil */
+        .pa-wrap{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);opacity:0;transition:opacity .3s}
+        .pa-wrap.show{opacity:1}
+        .pa-card{position:relative;width:100%;max-width:22rem;background:#131313;border:1px solid #2d2920;border-radius:1.5rem;padding:2.25rem 1.75rem 1.75rem;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.7);overflow:hidden;transform:translateY(24px) scale(.9);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+        .pa-wrap.show .pa-card{transform:none}
+        .pa-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--pa,#d4af37)}
+        .pa-avatar{position:relative;width:96px;height:96px;margin:0 auto 1.25rem}
+        .pa-avatar img{width:96px;height:96px;border-radius:9999px;object-fit:cover;border:3px solid var(--pa,#d4af37);animation:pa-pop .6s .15s both cubic-bezier(.2,1.5,.4,1)}
+        .pa-ring{position:absolute;inset:-8px;border-radius:9999px;border:2px solid var(--pa,#d4af37);opacity:0;animation:pa-ring 1.6s .3s ease-out 2}
+        .pa-badge{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;border-radius:9999px;background:var(--pa,#d4af37);display:flex;align-items:center;justify-content:center;border:3px solid #131313;animation:pa-pop .5s .5s both cubic-bezier(.2,1.6,.4,1)}
+        .pa-icon{width:84px;height:84px;margin:0 auto 1.25rem;border-radius:9999px;background:var(--pa,#d4af37);display:flex;align-items:center;justify-content:center;animation:pa-pop .55s .1s both cubic-bezier(.2,1.5,.4,1);box-shadow:0 0 0 10px color-mix(in srgb,var(--pa,#d4af37) 15%,transparent)}
+        .pa-svg path{stroke-dasharray:40;stroke-dashoffset:40;animation:pa-draw .45s .55s forwards ease-out}
+        .pa-title{font-family:'Playfair Display',Georgia,serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:.4rem;animation:pa-up .5s .35s both}
+        .pa-line{display:block;width:3rem;height:2px;background:var(--pa,#d4af37);margin:0 auto .9rem;animation:pa-grow .5s .45s both}
+        .pa-msg{font-size:.9rem;color:#a3a3a3;line-height:1.5;animation:pa-up .5s .5s both}
+        .pa-btn{margin-top:1.5rem;width:100%;padding:.75rem;border:0;border-radius:.75rem;background:var(--pa,#d4af37);color:#0b0b0b;font-weight:800;font-size:.85rem;cursor:pointer;transition:filter .2s;animation:pa-up .5s .6s both}
+        .pa-btn:hover{filter:brightness(1.12)}
+        .pa-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+        .pa-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--pa,#d4af37);opacity:.6;animation:pa-bar linear forwards}
+        .pa-spark{position:absolute;width:6px;height:6px;border-radius:9999px;background:#e6c766;top:50%;left:50%;opacity:0;animation:pa-spark 1s .45s ease-out forwards}
+        .pa-toast{position:fixed;left:50%;bottom:1.5rem;z-index:100;display:flex;align-items:center;gap:.6rem;background:#131313;border:1px solid #2d2920;border-left:3px solid var(--pa,#d4af37);color:#e5e5e5;font-size:.8rem;font-weight:600;padding:.7rem 1rem;border-radius:.75rem;box-shadow:0 12px 30px rgba(0,0,0,.6);transform:translate(-50%,150%);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+        .pa-toast.show{transform:translate(-50%,0)}
+        .pa-avatar-bump{animation:pa-pop .5s cubic-bezier(.2,1.5,.4,1)}
+        .pa-fly{animation:pa-fly .9s .2s both cubic-bezier(.3,1.3,.5,1)}
+        .pa-trail{stroke-dasharray:4 5;stroke-dashoffset:30;animation:pa-dash 1s .5s forwards linear;opacity:.55}
+        .pa-glow{animation:pa-glow 1.6s .5s ease-in-out 2}
+        .pa-stars{display:flex;justify-content:center;gap:.35rem;margin:0 auto 1.25rem}
+        .pa-stars svg{animation:pa-star .5s both cubic-bezier(.2,1.7,.4,1)}
+        @keyframes pa-fly{0%{transform:translate(-40px,30px) rotate(-25deg) scale(.4);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+        @keyframes pa-dash{to{stroke-dashoffset:0}}
+        @keyframes pa-glow{0%,100%{box-shadow:0 0 0 10px rgba(212,175,55,.15)}50%{box-shadow:0 0 0 18px rgba(212,175,55,.05),0 0 40px rgba(230,199,102,.55)}}
+        @keyframes pa-star{0%{transform:scale(0) rotate(-60deg);opacity:0}100%{transform:none;opacity:1}}
+        @keyframes pa-pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+        @keyframes pa-ring{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+        @keyframes pa-draw{to{stroke-dashoffset:0}}
+        @keyframes pa-up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+        @keyframes pa-grow{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+        @keyframes pa-bar{from{width:100%}to{width:0}}
+        @keyframes pa-spark{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--r)) translateY(0)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) translateY(-78px) scale(.3)}}
+        @media (prefers-reduced-motion:reduce){.pa-wrap *,.pa-card,.pa-toast{animation:none!important;transition:none!important}.pa-svg path{stroke-dashoffset:0}}
     </style>
-    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
 </head>
 
-<body class="bg-background-light dark:bg-background-dark font-display text-[#111618] dark:text-white flex flex-col min-h-screen overflow-x-hidden">
-    <header class="sticky top-0 z-50 w-full border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-[#1a2c35] shadow-sm">
+<body class="bg-[#0b0b0b] font-display text-white flex flex-col min-h-screen overflow-x-hidden">
+    <header class="sticky top-0 z-50 w-full border-b border-[#2d2920] bg-[#0b0b0b]/90 backdrop-blur-md">
         <div class="flex items-center justify-between px-4 md:px-10 py-4">
 
             <div class="flex items-center h-full">
-                <a href="/" class="flex items-center gap-2 logo-container">
-                    <img src="/public/img/logo-def-Photoroom.png" alt="Logo" class="h-10 md:h-8 w-auto">
-                    <h1 class="hidden md:block brand-text text-slate-900 dark:text-white text-lg font-black tracking-tighter uppercase" data-i18n="Santamartabeachfront">
-                        Santamarta<span class="text-blue-400">beachfront</span>
-                    </h1>
+                <a href="/" aria-label="Santamartabeachfront - Inicio" class="flex items-center gap-2 logo-container">
+                    <img src="/public/img/logo-def-Photoroom-104.webp" alt="" width="40" height="40" class="h-10 md:h-9 w-auto">
+                    <span class="hidden md:block brand-text text-white text-lg font-black tracking-tight uppercase">
+                        Santamarta<span class="text-gold-400">beachfront</span>
+                    </span>
                 </a>
             </div>
 
             <div class="hidden md:flex flex-1 justify-end gap-6 items-center">
 
                 <details class="relative" id="lang-desktop">
-                    <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 cursor-pointer bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 py-1.5 pl-1.5 pr-3 rounded-full transition-colors" aria-label="Idioma">
-                        <img data-lang-flag src="https://flagcdn.com/w40/co.png" alt="" width="26" height="26" class="size-[26px] rounded-full object-cover">
+                    <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 cursor-pointer bg-[#1b1a17] hover:bg-white/10 py-1.5 pl-1.5 pr-3 rounded-full border border-[#2d2920] hover:border-gold-400 transition-colors"><span class="sr-only">Idioma</span>
+                        <img data-lang-flag src="/assets/img/flags/co-40.png" alt="" width="26" height="26" class="size-[26px] rounded-full object-cover">
                         <span data-lang-code class="text-xs font-black">ES</span>
-                        <span class="material-symbols-outlined text-base opacity-60">expand_more</span>
+                        <span class="material-symbols-outlined text-base text-gold-400" aria-hidden="true">expand_more</span>
                     </summary>
-                    <div class="absolute right-0 top-full mt-2 w-52 p-1.5 rounded-2xl bg-white dark:bg-[#111d2b] border border-gray-100 dark:border-gray-700 shadow-2xl z-50">
-                        <button type="button" onclick="changeLanguage('es')" data-lang-btn="es" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/co.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Español</span></button>
-                        <button type="button" onclick="changeLanguage('en')" data-lang-btn="en" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/us.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>English</span></button>
-                        <button type="button" onclick="changeLanguage('fr')" data-lang-btn="fr" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/fr.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Français</span></button>
-                        <button type="button" onclick="changeLanguage('it')" data-lang-btn="it" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/it.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Italiano</span></button>
-                        <button type="button" onclick="changeLanguage('pt')" data-lang-btn="pt" class="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-[#111618] dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"><img src="https://flagcdn.com/w40/pt.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Português</span></button>
+                    <div class="absolute right-0 top-full mt-2 w-52 p-1.5 rounded-2xl bg-[#131313] border border-[#2d2920] shadow-2xl shadow-black/60 z-50">
+                        <button type="button" onclick="changeLanguage('es')" data-lang-btn="es" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/co-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Español</span></button>
+                        <button type="button" onclick="changeLanguage('en')" data-lang-btn="en" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/us-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>English</span></button>
+                        <button type="button" onclick="changeLanguage('fr')" data-lang-btn="fr" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/fr-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Français</span></button>
+                        <button type="button" onclick="changeLanguage('it')" data-lang-btn="it" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/it-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Italiano</span></button>
+                        <button type="button" onclick="changeLanguage('pt')" data-lang-btn="pt" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-4 py-2.5 rounded-xl text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/pt-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Português</span></button>
                     </div>
                 </details>
 
                 <div class="flex items-center gap-4">
-                    <button id="notification-btn" class="relative p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-[#111618] dark:text-white transition-colors" onclick="toggleNotifications()">
-                        <span class="material-symbols-outlined text-2xl">notifications</span>
-                        <span id="notification-badge" class="absolute top-2 right-2 size-2.5 bg-red-500 rounded-full border border-white dark:border-[#1a2c35] hidden"></span>
+                    <button type="button" id="notification-btn" aria-label="Notificaciones" class="relative p-2 rounded-full hover:bg-white/5 text-white hover:text-gold-400 transition-colors" onclick="toggleNotifications()">
+                        <span class="material-symbols-outlined text-2xl" aria-hidden="true">notifications</span>
+                        <span id="notification-badge" class="absolute top-2 right-2 size-2.5 bg-red-500 rounded-full border border-[#0b0b0b] hidden"></span>
                     </button>
 
-                    <div onclick="openConfigModal()" class="size-10 rounded-full border-2 border-gray-200 dark:border-gray-600 hover:border-primary cursor-pointer overflow-hidden transition-all">
-                        <img src="<?php echo $profile_image; ?>" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="Perfil">
-                    </div>
+                    <button type="button" id="profile-btn" onclick="openConfigModal()" aria-label="Mi Perfil" class="size-10 rounded-full border-2 border-gold-400/60 hover:border-gold-400 overflow-hidden transition-all">
+                        <img src="<?php echo htmlspecialchars($profile_image); ?>" width="40" height="40" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="">
+                    </button>
 
-                    <a href="../../auth/cerrar_sesion.php" class="flex items-center justify-center size-10 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-500 hover:text-red-600 transition-colors" title="Cerrar Sesión">
-                        <span class="material-symbols-outlined">logout</span>
+                    <a href="../../auth/cerrar_sesion.php" class="flex items-center justify-center size-10 rounded-full hover:bg-red-500/10 text-neutral-400 hover:text-red-400 transition-colors" title="Cerrar Sesión" aria-label="Cerrar Sesión">
+                        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
                     </a>
                 </div>
             </div>
 
             <div class="flex md:hidden items-center">
-                <button onclick="toggleMobileMenu()" class="p-2 text-[#111618] dark:text-white focus:outline-none">
-                    <span class="material-symbols-outlined text-4xl" id="menu-icon">menu</span>
+                <button type="button" onclick="toggleMobileMenu()" aria-label="Menú" aria-expanded="false" aria-controls="mobile-menu" id="menu-btn" class="p-2 text-gold-400">
+                    <span class="material-symbols-outlined text-4xl" id="menu-icon" aria-hidden="true">menu</span>
                 </button>
             </div>
         </div>
 
-        <div id="mobile-menu" class="hidden md:hidden absolute top-full left-0 w-full bg-white dark:bg-[#1a2c35] border-t border-gray-100 dark:border-gray-700 shadow-xl z-40 transition-all duration-300 ease-in-out">
+        <div id="mobile-menu" class="hidden md:hidden absolute top-full left-0 w-full bg-[#131313] border-t border-[#2d2920] shadow-xl z-40 transition-all duration-300 ease-in-out">
             <div class="flex flex-col p-6 space-y-6">
 
-                <div class="flex items-center gap-4 pb-4 border-b border-gray-100 dark:border-gray-700" onclick="openConfigModal()">
-                    <div class="size-14 rounded-full border-2 border-primary overflow-hidden">
-                        <img src="<?php echo $profile_image; ?>" class="w-full h-full object-cover" alt="Perfil">
+                <button type="button" class="flex items-center gap-4 pb-4 border-b border-[#2d2920] text-left w-full" onclick="openConfigModal()">
+                    <div class="size-14 rounded-full border-2 border-gold-400 overflow-hidden">
+                        <img src="<?php echo htmlspecialchars($profile_image); ?>" width="56" height="56" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="">
                     </div>
                     <div>
-                        <p class="text-lg font-bold text-[#111618] dark:text-white" data-key="menu-profile">Mi Perfil</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400" data-key="menu-settings">Ver configuración</p>
+                        <p class="text-lg font-bold text-white" data-key="menu-profile">Mi Perfil</p>
+                        <p class="text-sm text-neutral-400" data-key="menu-settings">Ver configuración</p>
                     </div>
-                </div>
+                </button>
 
                 <div class="grid gap-4">
-                    <button onclick="toggleNotifications()" class="flex items-center justify-between w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                        <div class="flex items-center gap-3 text-[#111618] dark:text-white">
+                    <button onclick="toggleNotifications()" class="flex items-center justify-between w-full p-3 rounded-xl bg-[#0f0f0f] hover:bg-white/5 transition-colors">
+                        <div class="flex items-center gap-3 text-white">
                             <span class="material-symbols-outlined text-primary">notifications</span>
                             <span class="font-medium" data-key="menu-notifications">Notificaciones</span>
                         </div>
                         <span id="notification-badge-mobile" class="hidden px-2 py-0.5 text-xs font-bold text-white bg-red-500 rounded-full">New</span>
                     </button>
 
-                    <div class="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-                        <div class="flex items-center gap-3 text-[#111618] dark:text-white mb-2">
+                    <div class="w-full p-3 rounded-xl bg-[#0f0f0f]">
+                        <div class="flex items-center gap-3 text-white mb-2">
                             <span class="material-symbols-outlined text-primary">language</span>
                             <span class="font-medium" data-key="menu-language">Idioma</span>
                         </div>
                         <div class="grid gap-0.5">
-                        <button type="button" onclick="changeLanguage('es')" data-lang-btn="es" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/co.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Español</span></button>
-                        <button type="button" onclick="changeLanguage('en')" data-lang-btn="en" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/us.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>English</span></button>
-                        <button type="button" onclick="changeLanguage('fr')" data-lang-btn="fr" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/fr.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Français</span></button>
-                        <button type="button" onclick="changeLanguage('it')" data-lang-btn="it" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/it.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Italiano</span></button>
-                        <button type="button" onclick="changeLanguage('pt')" data-lang-btn="pt" class="w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-[#111618] dark:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors"><img src="https://flagcdn.com/w40/pt.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Português</span></button>
+                        <button type="button" onclick="changeLanguage('es')" data-lang-btn="es" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/co-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Español</span></button>
+                        <button type="button" onclick="changeLanguage('en')" data-lang-btn="en" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/us-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>English</span></button>
+                        <button type="button" onclick="changeLanguage('fr')" data-lang-btn="fr" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/fr-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Français</span></button>
+                        <button type="button" onclick="changeLanguage('it')" data-lang-btn="it" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/it-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Italiano</span></button>
+                        <button type="button" onclick="changeLanguage('pt')" data-lang-btn="pt" class="w-full aria-[current=true]:text-gold-400 aria-[current=true]:bg-gold-400/10 flex items-center gap-4 px-3 py-2.5 rounded-lg text-base text-white hover:bg-white/5 transition-colors"><img src="/assets/img/flags/pt-40.png" alt="" width="26" height="26" decoding="async" class="size-[26px] rounded-full object-cover shrink-0"><span>Português</span></button>
                         </div>
                     </div>
 
-                <a href="../../auth/cerrar_sesion.php" class="flex items-center justify-center w-full gap-2 p-3 text-red-600 bg-red-50 dark:bg-red-900/10 dark:text-red-400 font-bold rounded-xl transition-colors hover:bg-red-100 dark:hover:bg-red-900/30">
+                <a href="../../auth/cerrar_sesion.php" class="flex items-center justify-center w-full gap-2 p-3 text-red-400 bg-red-500/10 border border-red-500/20 font-bold rounded-xl transition-colors hover:bg-red-500/20">
                     <span class="material-symbols-outlined">logout</span>
                     <span data-key="menu-logout">Cerrar Sesión</span>
                 </a>
@@ -355,10 +333,10 @@ if (!empty($_SESSION['imagen'])) {
         </div>
     </header>
 
-    <div id="notification-dropdown" class="absolute top-20 right-4 md:right-10 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700 hidden z-50 overflow-hidden">
-        <div class="p-3 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-            <h3 class="font-bold text-sm text-[#111618] dark:text-white" data-key="menu-notifications">Notificaciones</h3>
-            <span class="text-xs text-primary font-medium cursor-pointer hover:underline" onclick="markAllRead()">Marcar leídas</span>
+    <div id="notification-dropdown" class="fixed top-20 right-4 md:right-10 w-80 max-w-[calc(100vw-2rem)] bg-[#131313] rounded-xl shadow-2xl shadow-black/60 border border-[#2d2920] hidden z-50 overflow-hidden">
+        <div class="p-3 border-b border-[#2d2920] flex justify-between items-center">
+            <h3 class="font-bold text-sm text-white" data-key="menu-notifications">Notificaciones</h3>
+            <button type="button" class="text-xs text-primary font-medium hover:underline" onclick="markAllRead()">Marcar leídas</button>
         </div>
         <div id="notification-list" class="max-h-[300px] overflow-y-auto">
         </div>
@@ -373,12 +351,14 @@ if (!empty($_SESSION['imagen'])) {
                 // Abrir menú
                 menu.classList.remove('hidden');
                 icon.textContent = 'close'; // Cambia ícono a X
+                document.getElementById('menu-btn').setAttribute('aria-expanded', 'true');
                 // Bloquear scroll del body si quieres que no se mueva el fondo
                 // document.body.style.overflow = 'hidden'; 
             } else {
                 // Cerrar menú
                 menu.classList.add('hidden');
                 icon.textContent = 'menu'; // Cambia ícono a hamburguesa
+                document.getElementById('menu-btn').setAttribute('aria-expanded', 'false');
                 // document.body.style.overflow = 'auto';
             }
         }
@@ -395,22 +375,39 @@ if (!empty($_SESSION['imagen'])) {
 
     <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8 py-8 space-y-8">
         <section id="welcome-section" class="flex flex-col gap-2">
-            <p class="text-[#111618] dark:text-white text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em]">
+            <p class="font-serif text-white text-3xl md:text-4xl font-bold leading-tight">
                 <span data-key="welcome-user">Hola, <?php echo htmlspecialchars($_SESSION['nombre']); ?></span>
             </p>
-            <p data-key="welcome-sub" class="text-[#617c89] dark:text-gray-400 text-base font-normal">Bienvenido a tu panel de control. Tu próxima aventura te espera.</p>
+            <p data-key="welcome-sub" class="text-neutral-400 text-base font-normal">Bienvenido a tu panel de control. Tu próxima aventura te espera.</p>
         </section>
 
-        <section class="relative overflow-hidden rounded-2xl shadow-lg group">
-            <div class="flex min-h-[400px] flex-col gap-6 bg-cover bg-center bg-no-repeat items-start justify-end px-6 pb-10 md:px-10 md:pb-12 transition-transform duration-700 hover:scale-[1.01]" style='background-image: linear-gradient(rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.6) 100%), url("/public/img/portada_2.avif");'>
+        <section id="hero-section" class="relative overflow-hidden rounded-2xl border border-[#2d2920] shadow-2xl shadow-black/40">
+            <img src="/public/img/portada_2.avif" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover">
+            <div class="absolute inset-0 bg-black/55"></div>
+            <div class="relative flex min-h-[360px] md:min-h-[400px] flex-col gap-6 items-start justify-end px-6 pb-10 md:px-10 md:pb-12">
                 <div class="flex flex-col gap-2 text-left max-w-2xl">
-                    <h1 data-key="hero-title" class="text-white text-3xl md:text-5xl font-black leading-tight tracking-[-0.033em] drop-shadow-md">
+                    <?php if ($proxima): ?>
+                        <p class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 self-start rounded-2xl bg-black/65 border border-gold-400/40 px-4 py-2 text-sm text-gold-100 mb-2 backdrop-blur-md">
+                            <span class="material-symbols-outlined text-gold-400 text-lg" aria-hidden="true">flight_land</span>
+                            <span class="font-bold text-gold-300" data-key="next-arrival">Tu próxima llegada</span>
+                            <span class="text-white font-bold"><?= $fmtFecha($proxima['f_in']) ?></span>
+                            <span class="text-neutral-400" aria-hidden="true">·</span>
+                            <span class="text-neutral-200"><?= htmlspecialchars($proxima['titulo']) ?></span>
+                            <?php if ($diasFaltan !== null && $diasFaltan > 0): ?>
+                                <span class="ml-1 rounded-full bg-gold-400 text-black text-xs font-extrabold px-2.5 py-0.5"><?= $diasFaltan ?> <span data-key="days-left">días</span></span>
+                            <?php elseif ($diasFaltan === 0): ?>
+                                <span class="ml-1 rounded-full bg-gold-400 text-black text-xs font-extrabold px-2.5 py-0.5" data-key="arrive-today">¡Es hoy!</span>
+                            <?php endif; ?>
+                        </p>
+                    <?php endif; ?>
+                    <h1 data-key="hero-title" class="font-serif text-white text-3xl md:text-5xl font-bold leading-tight">
                         Tu escapada a Santa Marta
                     </h1>
-                    <h2 data-key="hero-sub" class="text-gray-100 text-base md:text-lg font-medium leading-normal drop-shadow-sm mb-4">Apartamento Reserva del Mar 1 - Edificio Torre 4. Todo está listo para tu llegada.</h2>
+                    <span class="block w-14 h-0.5 bg-gold-400 my-1" aria-hidden="true"></span>
+                    <p data-key="hero-sub" class="text-neutral-100 text-base md:text-lg font-medium leading-normal mb-4">Apartamento Reserva del Mar 1 - Edificio Torre 4. Todo está listo para tu llegada.</p>
                     <div class="flex flex-wrap gap-3">
-                        <button onclick="startTour()" class="flex items-center justify-center rounded-lg h-12 px-6 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 text-base font-bold transition-all" title="Ver tutorial">
-                            <span class="mr-2 material-symbols-outlined">help</span>
+                        <button onclick="startTour()" class="flex items-center justify-center rounded-lg h-12 px-6 bg-black/55 hover:bg-gold-400 hover:text-black hover:border-gold-400 backdrop-blur-md text-white border border-gold-400/40 text-base font-bold transition-all" title="Ver tutorial">
+                            <span class="mr-2 material-symbols-outlined" aria-hidden="true">help</span>
                             Ayuda
                         </button>
 
@@ -421,14 +418,14 @@ if (!empty($_SESSION['imagen'])) {
                             <?php else: ?>
                             onclick="prepararYAbrirModal(1)"
                             <?php endif; ?>
-                            class="flex items-center justify-center rounded-lg h-12 px-6 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 text-base font-bold transition-all">
-                            <span class="mr-2 material-symbols-outlined text-yellow-400">star</span>
+                            class="flex items-center justify-center rounded-lg h-12 px-6 bg-black/55 hover:bg-gold-400 hover:text-black hover:border-gold-400 backdrop-blur-md text-white border border-gold-400/40 text-base font-bold transition-all group">
+                            <span class="mr-2 material-symbols-outlined text-gold-400 group-hover:text-black transition-colors" aria-hidden="true">star</span>
                             Dejar una reseña
                         </button>
 
                         <button type="button" onclick="toggleSugerenciaModal()"
-                            class="flex items-center justify-center rounded-lg h-12 px-6 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 text-base font-bold transition-all shadow-lg group">
-                            <span class="material-symbols-outlined group-hover:text-primary transition-colors">lightbulb</span>
+                            class="flex items-center justify-center rounded-lg h-12 px-6 bg-black/55 hover:bg-gold-400 hover:text-black hover:border-gold-400 backdrop-blur-md text-white border border-gold-400/40 text-base font-bold transition-all shadow-lg group">
+                            <span class="mr-2 material-symbols-outlined text-gold-400 group-hover:text-black transition-colors" aria-hidden="true">lightbulb</span>
                             Dejar Sugerencia
                         </button>
 
@@ -441,20 +438,20 @@ if (!empty($_SESSION['imagen'])) {
                                 onclick="toggleSugerenciaModal()"></div>
 
                             <div id="modalContent"
-                                class="relative transform scale-95 opacity-0 transition-all duration-300 w-full max-w-lg rounded-2xl bg-[#1a2c35] border border-white/10 shadow-2xl overflow-hidden">
+                                class="relative transform scale-95 opacity-0 transition-all duration-300 w-full max-w-lg rounded-2xl bg-[#131313] border border-white/10 shadow-2xl overflow-hidden">
 
                                 <form action="guardar_sugerencia.php" method="POST" class="m-0">
                                     <div class="p-6">
                                         <div class="sm:flex sm:items-start">
-                                            <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-yellow-400/10 sm:mx-0 sm:h-10 sm:w-10">
-                                                <span class="material-symbols-outlined text-yellow-400">lightbulb</span>
+                                            <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-gold-400/10 sm:mx-0 sm:h-10 sm:w-10">
+                                                <span class="material-symbols-outlined text-gold-400">lightbulb</span>
                                             </div>
                                             <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-                                                <h3 class="text-xl font-bold text-white">Tu opinión nos importa</h3>
-                                                <p class="text-sm text-gray-400 mt-1 mb-4">Ayúdanos a mejorar Santamarta Beachfront.</p>
+                                                <h3 class="font-serif text-xl font-bold text-white">Tu opinión nos importa</h3>
+                                                <p class="text-sm text-neutral-400 mt-1 mb-4">Ayúdanos a mejorar Santamarta Beachfront.</p>
 
-                                                <textarea name="mensaje" rows="4" required
-                                                    class="w-full rounded-xl bg-black/30 border border-white/10 text-white placeholder-gray-500 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 p-4 text-sm resize-none outline-none transition-all"
+                                                <textarea name="mensaje" rows="4" required aria-label="Tu sugerencia"
+                                                    class="w-full rounded-xl bg-black/30 border border-white/10 text-white placeholder:text-neutral-500 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 p-4 text-sm resize-none outline-none transition-all"
                                                     placeholder="Escribe aquí tu sugerencia..."></textarea>
                                             </div>
                                         </div>
@@ -466,7 +463,7 @@ if (!empty($_SESSION['imagen'])) {
                                             Cancelar
                                         </button>
                                         <button type="submit"
-                                            class="px-5 py-2.5 text-sm font-bold text-black bg-yellow-400 rounded-lg hover:bg-yellow-300 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                                            class="px-5 py-2.5 text-sm font-bold text-black bg-gold-400 rounded-lg hover:bg-gold-300 hover:scale-[1.02] active:scale-[0.98] transition-all">
                                             Enviar Sugerencia
                                         </button>
                                     </div>
@@ -516,23 +513,23 @@ if (!empty($_SESSION['imagen'])) {
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div class="lg:col-span-2 flex flex-col gap-6">
-                <div class="border-b border-[#dbe2e6] dark:border-gray-700">
-                    <div class="flex gap-4 md:gap-8 overflow-x-auto no-scrollbar">
-                        <a onclick="switchTab('upcoming')" id="tab-upcoming" class="group flex items-center gap-2 border-b-[3px] border-b-primary pb-3 pt-2 cursor-pointer shrink-0" href="javascript:void(0)">
-                            <p data-key="tab-upcoming" class="text-[#111618] dark:text-white text-sm font-bold tracking-[0.015em]">Mi reserva actual</p>
-                        </a>
-                        <a onclick="switchTab('past')" id="tab-past" class="group flex items-center gap-2 border-b-[3px] border-transparent pb-3 pt-2 cursor-pointer shrink-0 hover:border-gray-200 dark:hover:border-gray-700 transition-colors" href="javascript:void(0)">
-                            <p data-key="tab-past" class="text-gray-500 dark:text-gray-400 text-sm font-bold tracking-[0.015em]">Historial de reservas</p>
-                        </a>
-                        <a onclick="switchTab('apartments')" id="tab-apartments" class="group flex items-center gap-2 border-b-[3px] border-transparent pb-3 pt-2 cursor-pointer shrink-0 hover:border-gray-200 dark:hover:border-gray-700 transition-colors" href="javascript:void(0)">
-                            <p data-key="tab-apartments" class="text-gray-500 dark:text-gray-400 text-sm font-bold tracking-[0.015em]">Apartamentos</p>
-                        </a>
+                <div class="border-b border-[#2d2920]">
+                    <div id="tabs-navigation" role="tablist" class="flex gap-4 md:gap-8 overflow-x-auto no-scrollbar">
+                        <button type="button" role="tab" aria-selected="true" onclick="switchTab('upcoming')" id="tab-upcoming" class="group flex items-center gap-2 border-b-[3px] border-b-primary pb-3 pt-2 cursor-pointer shrink-0">
+                            <p data-key="tab-upcoming" class="text-white text-sm font-bold tracking-[0.015em]">Mi reserva actual</p>
+                        </button>
+                        <button type="button" role="tab" aria-selected="false" onclick="switchTab('past')" id="tab-past" class="group flex items-center gap-2 border-b-[3px] border-transparent pb-3 pt-2 cursor-pointer shrink-0 hover:border-[#2d2920] transition-colors">
+                            <p data-key="tab-past" class="text-neutral-400 text-sm font-bold tracking-[0.015em]">Historial de reservas</p>
+                        </button>
+                        <button type="button" role="tab" aria-selected="false" onclick="switchTab('apartments')" id="tab-apartments" class="group flex items-center gap-2 border-b-[3px] border-transparent pb-3 pt-2 cursor-pointer shrink-0 hover:border-[#2d2920] transition-colors">
+                            <p data-key="tab-apartments" class="text-neutral-400 text-sm font-bold tracking-[0.015em]">Apartamentos</p>
+                        </button>
                     </div>
                 </div>
 
                 <div id="upcoming-bookings" class="flex flex-col gap-4">
                     <div class="flex items-center justify-end">
-                        <button onclick="switchTab('apartments')" class="flex items-center gap-2 text-primary hover:text-sky-600 text-sm font-bold px-3 py-2 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-900/10 transition-colors">
+                        <button onclick="switchTab('apartments')" class="flex items-center gap-2 text-primary hover:text-gold-300 text-sm font-bold px-3 py-2 rounded-lg hover:bg-gold-400/10 transition-colors">
                             <span class="material-symbols-outlined text-[18px]">add_circle</span>
                             <span data-key="btn-new-booking">Nueva reserva</span>
                         </button>
@@ -542,42 +539,42 @@ if (!empty($_SESSION['imagen'])) {
                             [$estadoColor, $estadoKey, $estadoTexto] = ESTADOS_RESERVA[estadoReserva($r, $fecha_actual)];
                             $huespedes = (int) $r['adultos'] + (int) $r['ninos'];
                         ?>
-                            <div class="flex flex-col md:flex-row items-stretch rounded-xl bg-white dark:bg-[#1a2c35] shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden group hover:shadow-md transition-all">
-                                <div class="w-full md:w-64 md:min-w-64 h-48 md:h-auto bg-center bg-no-repeat bg-cover relative" style='background-image: url("../../assets/img/apartamentos/<?= htmlspecialchars($r['imagen_principal']) ?>");'>
-                                    <div class="absolute top-2 left-2 <?= $estadoColor ?> text-white text-xs font-bold px-2 py-1 rounded shadow" data-key="<?= $estadoKey ?>"><?= $estadoTexto ?></div>
+                            <div class="flex flex-col md:flex-row items-stretch rounded-xl bg-[#131313] shadow-sm border border-[#2d2920] overflow-hidden group hover:shadow-md transition-all">
+                                <div class="w-full md:w-64 md:min-w-64 h-48 md:h-auto bg-center bg-no-repeat bg-cover relative" style='background-image: url("<?= htmlspecialchars($imgApt($r['imagen_principal'])) ?>");'>
+                                    <div class="absolute top-2 left-2 <?= $estadoColor ?> text-xs font-bold px-2 py-1 rounded shadow" data-key="<?= $estadoKey ?>"><?= $estadoTexto ?></div>
                                 </div>
                                 <div class="flex flex-1 flex-col justify-between p-5 gap-3">
                                     <div>
                                         <div class="flex justify-between items-start gap-3">
-                                            <h3 class="text-[#111618] dark:text-white text-lg font-bold leading-tight"><?= htmlspecialchars($r['titulo']) ?></h3>
-                                            <span class="shrink-0 text-xs font-black text-primary bg-sky-50 dark:bg-sky-900/20 px-2 py-1 rounded">#<?= (int) $r['id'] ?></span>
+                                            <h2 class="font-serif text-white text-xl font-bold leading-tight"><?= htmlspecialchars($r['titulo']) ?></h2>
+                                            <span class="shrink-0 text-xs font-black text-primary bg-gold-400/10 px-2 py-1 rounded">#<?= (int) $r['id'] ?></span>
                                         </div>
-                                        <p class="text-gray-500 dark:text-gray-400 text-sm mt-1 flex items-center gap-1">
+                                        <p class="text-neutral-400 text-sm mt-1 flex items-center gap-1">
                                             <span class="material-symbols-outlined text-sm">location_on</span>
                                             <?= htmlspecialchars((string) $r['ubicacion']) ?>
                                         </p>
                                     </div>
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-checkin">Llegada</p>
-                                            <p class="font-bold text-[#111618] dark:text-white"><?= $fmtFecha($r['f_in']) ?></p>
+                                        <div class="bg-[#1b1a17] p-2 rounded-lg border border-[#2d2920]">
+                                            <p class="text-[10px] uppercase font-bold text-neutral-400" data-key="lbl-checkin">Llegada</p>
+                                            <p class="font-bold text-white"><?= $fmtFecha($r['f_in']) ?></p>
                                         </div>
-                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-checkout">Salida</p>
-                                            <p class="font-bold text-[#111618] dark:text-white"><?= $fmtFecha($r['f_out']) ?></p>
+                                        <div class="bg-[#1b1a17] p-2 rounded-lg border border-[#2d2920]">
+                                            <p class="text-[10px] uppercase font-bold text-neutral-400" data-key="lbl-checkout">Salida</p>
+                                            <p class="font-bold text-white"><?= $fmtFecha($r['f_out']) ?></p>
                                         </div>
-                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-guests">Huéspedes</p>
-                                            <p class="font-bold text-[#111618] dark:text-white"><?= $huespedes ?> · <?= $noches($r) ?> <span data-key="lbl-nights">noches</span></p>
+                                        <div class="bg-[#1b1a17] p-2 rounded-lg border border-[#2d2920]">
+                                            <p class="text-[10px] uppercase font-bold text-neutral-400" data-key="lbl-guests">Huéspedes</p>
+                                            <p class="font-bold text-white"><?= $huespedes ?> · <?= $noches($r) ?> <span data-key="lbl-nights">noches</span></p>
                                         </div>
-                                        <div class="bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <p class="text-[10px] uppercase font-bold text-gray-400" data-key="lbl-total">Total</p>
+                                        <div class="bg-[#1b1a17] p-2 rounded-lg border border-[#2d2920]">
+                                            <p class="text-[10px] uppercase font-bold text-neutral-400" data-key="lbl-total">Total</p>
                                             <p class="font-black text-primary"><?= $fmtPrecio($r['monto']) ?></p>
                                         </div>
                                     </div>
-                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-700 mt-1">
-                                        <p class="text-xs text-gray-400"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y, H:i') ?></p>
-                                        <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-primary text-white text-sm font-bold shadow-md hover:bg-sky-600 hover:shadow-lg transition-all transform active:scale-95" data-key="view-details">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#2d2920] mt-1">
+                                        <p class="text-xs text-neutral-400"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y, H:i') ?></p>
+                                        <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-gold-400 text-black text-sm font-bold shadow-md hover:bg-gold-300 hover:shadow-lg transition-all transform active:scale-95" data-key="view-details">
                                             Ver detalles
                                         </button>
                                     </div>
@@ -585,13 +582,13 @@ if (!empty($_SESSION['imagen'])) {
                             </div>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <div class="flex flex-col items-center justify-center p-8 bg-white dark:bg-[#1a2c35] rounded-xl border border-gray-100 dark:border-gray-800 text-center">
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-full mb-4">
-                                <span class="material-symbols-outlined text-4xl text-gray-400">event_busy</span>
+                        <div class="flex flex-col items-center justify-center p-8 bg-[#131313] rounded-xl border border-[#2d2920] text-center">
+                            <div class="bg-[#1b1a17] p-4 rounded-full mb-4">
+                                <span class="material-symbols-outlined text-4xl text-neutral-400">event_busy</span>
                             </div>
-                            <h3 class="text-lg font-bold text-[#111618] dark:text-white mb-2" data-key="no-upcoming-title">No tienes próximas reservas</h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-xs mx-auto" data-key="no-upcoming-desc">Explora nuestros apartamentos y planifica tu próxima escapada a Santa Marta.</p>
-                            <button onclick="switchTab('apartments')" class="bg-primary text-white px-6 py-2.5 rounded-lg font-bold hover:bg-sky-600 transition-colors" data-key="btn-see-apartments">
+                            <h2 class="text-lg font-bold text-white mb-2" data-key="no-upcoming-title">No tienes próximas reservas</h2>
+                            <p class="text-neutral-400 text-sm mb-6 max-w-xs mx-auto" data-key="no-upcoming-desc">Explora nuestros apartamentos y planifica tu próxima escapada a Santa Marta.</p>
+                            <button onclick="switchTab('apartments')" class="bg-gold-400 text-black px-6 py-2.5 rounded-lg font-bold hover:bg-gold-300 transition-colors" data-key="btn-see-apartments">
                                 Ver apartamentos
                             </button>
                         </div>
@@ -602,11 +599,11 @@ if (!empty($_SESSION['imagen'])) {
                 <div id="past-bookings" class="flex flex-col gap-4 hidden">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 class="text-[#111618] dark:text-white text-lg font-bold" data-key="history-title">Historial de reservas</h3>
-                            <p class="text-xs text-gray-500 dark:text-gray-400"><span data-key="history-count">Reservas guardadas</span>: <strong><?= count($reservas_todas) ?></strong></p>
+                            <h2 class="font-serif text-white text-xl font-bold" data-key="history-title">Historial de reservas</h2>
+                            <p class="text-xs text-neutral-400"><span data-key="history-count">Reservas guardadas</span>: <strong><?= count($reservas_todas) ?></strong></p>
                         </div>
                         <?php if ($reservas_todas): ?>
-                            <a href="exportar_mis_reservas.php" class="flex items-center gap-2 rounded-lg h-9 px-4 border border-primary text-primary text-sm font-bold hover:bg-sky-50 dark:hover:bg-sky-900/10 transition-colors">
+                            <a href="exportar_mis_reservas.php" class="flex items-center gap-2 rounded-lg h-9 px-4 border border-primary text-primary text-sm font-bold hover:bg-gold-400/10 transition-colors">
                                 <span class="material-symbols-outlined text-[18px]">download</span>
                                 <span data-key="btn-download-history">Descargar historial (Excel)</span>
                             </a>
@@ -620,28 +617,28 @@ if (!empty($_SESSION['imagen'])) {
                                 [$estadoColor, $estadoKey, $estadoTexto] = ESTADOS_RESERVA[$estado];
                                 $huespedes = (int) $r['adultos'] + (int) $r['ninos'];
                             ?>
-                                <article class="rounded-xl bg-white dark:bg-[#1a2c35] border border-gray-100 dark:border-gray-800 shadow-sm p-4 flex flex-col sm:flex-row gap-4">
-                                    <div class="w-full sm:w-28 h-28 sm:h-auto rounded-lg bg-cover bg-center shrink-0 <?= $estado === 'cancelada' ? 'grayscale opacity-70' : '' ?>" style='background-image: url("../../assets/img/apartamentos/<?= htmlspecialchars($r['imagen_principal']) ?>");'></div>
+                                <article class="rounded-xl bg-[#131313] border border-[#2d2920] shadow-sm p-4 flex flex-col sm:flex-row gap-4">
+                                    <div class="w-full sm:w-28 h-28 sm:h-auto rounded-lg bg-cover bg-center shrink-0 <?= $estado === 'cancelada' ? 'grayscale opacity-70' : '' ?>" style='background-image: url("<?= htmlspecialchars($imgApt($r['imagen_principal'])) ?>");'></div>
                                     <div class="flex-1 min-w-0 flex flex-col gap-2">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="<?= $estadoColor ?> text-white text-[11px] font-bold px-2 py-0.5 rounded" data-key="<?= $estadoKey ?>"><?= $estadoTexto ?></span>
+                                            <span class="<?= $estadoColor ?> text-[11px] font-bold px-2 py-0.5 rounded" data-key="<?= $estadoKey ?>"><?= $estadoTexto ?></span>
                                             <span class="text-xs font-black text-primary">#<?= (int) $r['id'] ?></span>
-                                            <span class="text-xs text-gray-400 ml-auto"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y') ?></span>
+                                            <span class="text-xs text-neutral-400 ml-auto"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y') ?></span>
                                         </div>
-                                        <h4 class="font-bold text-[#111618] dark:text-white truncate"><?= htmlspecialchars($r['titulo']) ?></h4>
+                                        <h3 class="font-bold text-white truncate"><?= htmlspecialchars($r['titulo']) ?></h3>
                                         <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-sm">
-                                            <p class="text-gray-500 dark:text-gray-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">date_range</span> <?= $fmtFecha($r['f_in'], 'd M') ?> – <?= $fmtFecha($r['f_out']) ?></p>
-                                            <p class="text-gray-500 dark:text-gray-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">group</span> <?= $huespedes ?> · <?= $noches($r) ?> <span data-key="lbl-nights">noches</span></p>
-                                            <p class="text-gray-500 dark:text-gray-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">payments</span> <?= htmlspecialchars(ucfirst((string) ($r['metodo_pago'] ?: '—'))) ?></p>
-                                            <p class="font-black text-[#111618] dark:text-white"><?= $fmtPrecio($r['monto']) ?></p>
+                                            <p class="text-neutral-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">date_range</span> <?= $fmtFecha($r['f_in'], 'd M') ?> – <?= $fmtFecha($r['f_out']) ?></p>
+                                            <p class="text-neutral-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">group</span> <?= $huespedes ?> · <?= $noches($r) ?> <span data-key="lbl-nights">noches</span></p>
+                                            <p class="text-neutral-400"><span class="material-symbols-outlined text-[16px] align-[-3px] text-primary">payments</span> <?= htmlspecialchars(ucfirst((string) ($r['metodo_pago'] ?: '—'))) ?></p>
+                                            <p class="font-black text-white"><?= $fmtPrecio($r['monto']) ?></p>
                                         </div>
                                         <div class="flex flex-wrap justify-end gap-2 pt-1">
                                             <?php if ($estado === 'finalizada'): ?>
-                                                <button onclick="prepararYAbrirModal(<?= (int) $r['apartamento_id'] ?>)" class="flex items-center rounded-lg h-8 px-3 bg-yellow-500 text-white text-xs font-bold hover:bg-yellow-600 transition-colors">
+                                                <button onclick="prepararYAbrirModal(<?= (int) $r['apartamento_id'] ?>)" class="flex items-center rounded-lg h-8 px-3 bg-gold-400 text-black text-xs font-bold hover:bg-gold-300 transition-colors">
                                                     <span class="mr-1 material-symbols-outlined text-sm">star</span><span data-key="btn-review">Dejar reseña</span>
                                                 </button>
                                             <?php endif; ?>
-                                            <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center rounded-lg h-8 px-3 border border-gray-200 dark:border-gray-600 text-xs font-bold text-gray-600 dark:text-gray-300 hover:border-primary hover:text-primary transition-colors">
+                                            <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center rounded-lg h-8 px-3 border border-[#2d2920] text-xs font-bold text-neutral-300 hover:border-primary hover:text-primary transition-colors">
                                                 <span class="mr-1 material-symbols-outlined text-sm">replay</span><span data-key="btn-book-again">Reservar de nuevo</span>
                                             </button>
                                         </div>
@@ -650,20 +647,20 @@ if (!empty($_SESSION['imagen'])) {
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <div class="flex flex-col items-center justify-center p-8 bg-white dark:bg-[#1a2c35] rounded-xl border border-gray-100 dark:border-gray-800 text-center">
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-full mb-4">
-                                <span class="material-symbols-outlined text-4xl text-gray-400">history_toggle_off</span>
+                        <div class="flex flex-col items-center justify-center p-8 bg-[#131313] rounded-xl border border-[#2d2920] text-center">
+                            <div class="bg-[#1b1a17] p-4 rounded-full mb-4">
+                                <span class="material-symbols-outlined text-4xl text-neutral-400">history_toggle_off</span>
                             </div>
-                            <h3 class="text-lg font-bold text-[#111618] dark:text-white mb-2" data-key="history-empty-title">Aún no tienes reservas guardadas</h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-xs mx-auto" data-key="history-empty-desc">Cada reserva que hagas quedará registrada aquí, con su estado y sus detalles.</p>
+                            <h2 class="text-lg font-bold text-white mb-2" data-key="history-empty-title">Aún no tienes reservas guardadas</h2>
+                            <p class="text-neutral-400 text-sm mb-6 max-w-xs mx-auto" data-key="history-empty-desc">Cada reserva que hagas quedará registrada aquí, con su estado y sus detalles.</p>
                         </div>
                     <?php endif; ?>
                 </div>
 
                 <div id="apartments-content" class="flex flex-col gap-4 hidden">
                     <div class="flex items-center justify-between">
-                        <h3 data-key="available-apartments" class="text-[#111618] dark:text-white text-lg font-bold">Apartamentos disponibles</h3>
-                        <button onclick="switchTab('upcoming')" class="text-primary hover:text-sky-600 text-sm font-bold">Volver</button>
+                        <h2 data-key="available-apartments" class="font-serif text-white text-xl font-bold">Apartamentos disponibles</h2>
+                        <button onclick="switchTab('upcoming')" class="text-primary hover:text-gold-300 text-sm font-bold">Volver</button>
                     </div>
 
                     <?php if ($result_apartamentos && $result_apartamentos->num_rows > 0): ?>
@@ -676,13 +673,13 @@ if (!empty($_SESSION['imagen'])) {
                                 $apt_precio = isset($apt['precio']) ? (float)$apt['precio'] : 0;
                                 $apt_imagen = htmlspecialchars($apt['imagen_principal'] ?? '');
                             ?>
-                                <div class="flex flex-col rounded-xl bg-white dark:bg-[#1a2c35] shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden hover:shadow-md transition-all">
-                                    <div class="w-full h-44 bg-center bg-no-repeat bg-cover" style='background-image: url("../../assets/img/apartamentos/<?php echo $apt_imagen; ?>");'></div>
+                                <div class="flex flex-col rounded-xl bg-[#131313] shadow-sm border border-[#2d2920] overflow-hidden hover:shadow-md transition-all">
+                                    <div class="w-full h-44 bg-center bg-no-repeat bg-cover" style='background-image: url("<?php echo htmlspecialchars($imgApt($apt['imagen_principal'] ?? '')); ?>");'></div>
                                     <div class="p-5 flex flex-col gap-3">
                                         <div>
-                                            <h4 class="text-[#111618] dark:text-white font-bold text-base leading-tight line-clamp-2"><?php echo $apt_titulo; ?></h4>
+                                            <h3 class="text-white font-bold text-base leading-tight line-clamp-2"><?php echo $apt_titulo; ?></h3>
                                             <?php if (!empty($apt_ubicacion)): ?>
-                                                <p class="text-gray-500 dark:text-gray-400 text-sm mt-1 flex items-center gap-1">
+                                                <p class="text-neutral-400 text-sm mt-1 flex items-center gap-1">
                                                     <span class="material-symbols-outlined text-sm">location_on</span>
                                                     <?php echo $apt_ubicacion; ?>
                                                 </p>
@@ -690,11 +687,11 @@ if (!empty($_SESSION['imagen'])) {
                                         </div>
 
                                         <div class="flex items-center justify-between">
-                                            <div class="text-sm text-gray-500 dark:text-gray-400">
-                                                <span class="font-bold text-[#111618] dark:text-white">$<?php echo number_format($apt_precio, 0, ',', '.'); ?></span>
+                                            <div class="text-sm text-neutral-400">
+                                                <span class="font-bold text-white">$<?php echo number_format($apt_precio, 0, ',', '.'); ?></span>
                                                 <span class=""> / noche</span>
                                             </div>
-                                            <button onclick="openBookingModal(<?php echo $apt_id; ?>, '<?php echo $apt_titulo_js; ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-primary text-white text-sm font-bold shadow-md hover:bg-sky-600 hover:shadow-lg transition-all transform active:scale-95">
+                                            <button onclick="openBookingModal(<?php echo $apt_id; ?>, '<?php echo $apt_titulo_js; ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-gold-400 text-black text-sm font-bold shadow-md hover:bg-gold-300 hover:shadow-lg transition-all transform active:scale-95">
                                                 Quiero reservar
                                             </button>
                                         </div>
@@ -703,21 +700,21 @@ if (!empty($_SESSION['imagen'])) {
                             <?php endwhile; ?>
                         </div>
                     <?php else: ?>
-                        <div class="flex flex-col items-center justify-center p-8 bg-white dark:bg-[#1a2c35] rounded-xl border border-gray-100 dark:border-gray-800 text-center">
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-full mb-4">
-                                <span class="material-symbols-outlined text-4xl text-gray-400">apartment</span>
+                        <div class="flex flex-col items-center justify-center p-8 bg-[#131313] rounded-xl border border-[#2d2920] text-center">
+                            <div class="bg-[#1b1a17] p-4 rounded-full mb-4">
+                                <span class="material-symbols-outlined text-4xl text-neutral-400">apartment</span>
                             </div>
-                            <h3 data-key="no-apartments" class="text-lg font-bold text-[#111618] dark:text-white mb-2">No hay apartamentos disponibles</h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mb-0 max-w-xs mx-auto">Vuelve a intentarlo más tarde.</p>
+                            <h2 data-key="no-apartments" class="text-lg font-bold text-white mb-2">No hay apartamentos disponibles</h2>
+                            <p class="text-neutral-400 text-sm mb-0 max-w-xs mx-auto">Vuelve a intentarlo más tarde.</p>
                         </div>
                     <?php endif; ?>
                 </div>
             </div>
 
 
-            <div class="bg-white dark:bg-[#1a2c35] rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 p-0 overflow-hidden">
-                <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-                    <h3 data-key="pqr-title" class="text-[#111618] dark:text-white font-bold text-base">Mis Solicitudes (PQR)</h3>
+            <div id="pqr-section" class="bg-[#131313] rounded-xl shadow-sm border border-[#2d2920] p-0 overflow-hidden self-start">
+                <div class="p-5 border-b border-[#2d2920] flex justify-between items-center">
+                    <h2 data-key="pqr-title" class="font-serif text-white font-bold text-lg">Mis Solicitudes (PQR)</h2>
                     <?php if ($num_pqr_activas > 0): ?>
                         <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-1 rounded"><?php echo $num_pqr_activas; ?> Activa<?php echo $num_pqr_activas > 1 ? 's' : ''; ?></span>
                     <?php endif; ?>
@@ -725,38 +722,38 @@ if (!empty($_SESSION['imagen'])) {
 
                 <div class="max-h-[300px] overflow-y-auto">
                     <?php if (!empty($pqr_list)): ?>
-                        <div class="divide-y divide-gray-100 dark:divide-gray-700">
+                        <div class="divide-y divide-[#2d2920]">
                             <?php foreach ($pqr_list as $pqr):
                                 $estadoClass = '';
-                                if ($pqr['estado'] == 'Pendiente') $estadoClass = 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400';
-                                elseif ($pqr['estado'] == 'En Progreso') $estadoClass = 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400';
-                                else $estadoClass = 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400';
+                                if ($pqr['estado'] == 'Pendiente') $estadoClass = 'bg-red-500/15 text-red-400';
+                                elseif ($pqr['estado'] == 'En Progreso') $estadoClass = 'bg-gold-400/15 text-gold-300';
+                                else $estadoClass = 'bg-emerald-500/15 text-emerald-400';
                             ?>
-                                <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors cursor-pointer" onclick="verDetallePQR(<?php echo $pqr['id']; ?>)">
+                                <div class="p-4 hover:bg-white/5 transition-colors cursor-pointer" onclick="verDetallePQR(<?php echo $pqr['id']; ?>)">
                                     <div class="flex justify-between items-start mb-1">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-xs font-bold text-gray-500">#<?php echo $pqr['id']; ?></span>
-                                            <span class="text-[10px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600"><?php echo htmlspecialchars($pqr['tipo'] ?? 'Petición'); ?></span>
+                                            <span class="text-xs font-bold text-neutral-400">#<?php echo $pqr['id']; ?></span>
+                                            <span class="text-[10px] font-medium bg-[#1b1a17] text-neutral-300 px-1.5 py-0.5 rounded border border-[#2d2920]"><?php echo htmlspecialchars($pqr['tipo'] ?? 'Petición'); ?></span>
                                         </div>
                                         <span class="<?php echo $estadoClass; ?> text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"><?php echo $pqr['estado']; ?></span>
                                     </div>
-                                    <h4 class="text-sm font-bold text-[#111618] dark:text-white mb-1 line-clamp-1"><?php echo htmlspecialchars($pqr['asunto']); ?></h4>
-                                    <p class="text-xs text-gray-500 line-clamp-2"><?php echo htmlspecialchars($pqr['mensaje']); ?></p>
-                                    <div class="mt-2 text-[10px] text-gray-400 text-right">
+                                    <h4 class="text-sm font-bold text-white mb-1 line-clamp-1"><?php echo htmlspecialchars($pqr['asunto']); ?></h4>
+                                    <p class="text-xs text-neutral-400 line-clamp-2"><?php echo htmlspecialchars($pqr['mensaje']); ?></p>
+                                    <div class="mt-2 text-[10px] text-neutral-400 text-right">
                                         <?php echo date('d M Y', strtotime($pqr['fecha_creacion'])); ?>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <div class="p-6 text-center text-gray-500 text-sm">
+                        <div class="p-6 text-center text-neutral-400 text-sm">
                             No tienes solicitudes registradas.
                         </div>
                     <?php endif; ?>
                 </div>
 
-                <div class="p-4 bg-gray-50 dark:bg-gray-800/30 border-t border-gray-100 dark:border-gray-700">
-                    <button onclick="openPQRModal()" class="w-full flex items-center justify-center gap-2 rounded-lg h-10 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-[#111618] dark:text-white text-sm font-bold hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
+                <div class="p-4 bg-[#0f0f0f] border-t border-[#2d2920]">
+                    <button onclick="openPQRModal()" class="w-full flex items-center justify-center gap-2 rounded-lg h-10 bg-[#1b1a17] border border-[#2d2920] text-white text-sm font-bold hover:bg-white/10 transition-colors">
                         <span class="material-symbols-outlined text-lg">add_circle</span>
                         <span data-key="btn-new-pqr">Nueva Solicitud</span>
                     </button>
@@ -769,15 +766,15 @@ if (!empty($_SESSION['imagen'])) {
     </main>
 
     <div class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4 backdrop-blur-sm" id="view-pqr-modal">
-        <div class="bg-white dark:bg-[#1a2c35] w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0">
-                <h3 class="text-xl font-bold text-[#111618] dark:text-white flex items-center gap-2">
+        <div class="bg-[#131313] w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-6 border-b border-[#2d2920] flex justify-between items-center shrink-0">
+                <h3 class="font-serif text-xl font-bold text-white flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">chat</span>
                     Detalle de Solicitud
                 </h3>
-                <a class="text-gray-500 hover:text-primary transition-colors cursor-pointer" onclick="closeViewPQRModal()">
-                    <span class="material-symbols-outlined">close</span>
-                </a>
+                <button type="button" aria-label="Cerrar" class="text-neutral-400 hover:text-gold-400 transition-colors" onclick="closeViewPQRModal()">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-6 space-y-6" id="pqr-detail-content">
@@ -787,105 +784,105 @@ if (!empty($_SESSION['imagen'])) {
                 </div>
             </div>
 
-            <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end shrink-0">
-                <button class="px-6 py-2.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-[#111618] dark:text-white text-sm font-bold rounded-lg transition-colors" onclick="closeViewPQRModal()">Cerrar</button>
+            <div class="p-6 bg-[#0f0f0f] border-t border-[#2d2920] flex justify-end shrink-0">
+                <button class="px-6 py-2.5 bg-[#1b1a17] hover:bg-[#24221d] border border-[#2d2920] text-white text-sm font-bold rounded-lg transition-colors" onclick="closeViewPQRModal()">Cerrar</button>
             </div>
         </div>
     </div>
 
     <div class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4 backdrop-blur-sm" id="new-pqr-modal">
-        <div class="bg-white dark:bg-[#1a2c35] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div class="bg-[#131313] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <form action="guardar_pqr_be.php" method="POST">
-                <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-                    <h3 class="text-xl font-bold text-[#111618] dark:text-white flex items-center gap-2">
+                <div class="p-6 border-b border-[#2d2920] flex justify-between items-center">
+                    <h3 class="font-serif text-xl font-bold text-white flex items-center gap-2">
                         <span class="material-symbols-outlined text-primary">add_circle</span>
                         Nueva Solicitud (PQR)
                     </h3>
-                    <a class="text-gray-500 hover:text-primary transition-colors cursor-pointer" onclick="closePQRModal()">
-                        <span class="material-symbols-outlined">close</span>
-                    </a>
+                    <button type="button" aria-label="Cerrar" class="text-neutral-400 hover:text-gold-400 transition-colors" onclick="closePQRModal()">
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
                 </div>
                 <div class="p-8 space-y-6">
                     <div>
-                        <label class="block text-sm font-bold text-[#111618] dark:text-white mb-2">Tipo de Solicitud</label>
-                        <select name="tipo" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white" required>
+                        <label for="f-tipo-1" class="block text-sm font-bold text-white mb-2">Tipo de Solicitud</label>
+                        <select id="f-tipo-1" name="tipo" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-white" required>
                             <option value="Petición">Petición</option>
                             <option value="Queja">Queja</option>
                             <option value="Reclamo">Reclamo</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-[#111618] dark:text-white mb-2">Asunto</label>
-                        <input name="asunto" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white placeholder:text-gray-400" placeholder="Ej: Problema con el aire acondicionado" type="text" required />
+                        <label for="f-asunto-2" class="block text-sm font-bold text-white mb-2">Asunto</label>
+                        <input id="f-asunto-2" name="asunto" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-white placeholder:text-neutral-500" placeholder="Ej: Problema con el aire acondicionado" type="text" required />
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-[#111618] dark:text-white mb-2">Mensaje</label>
-                        <textarea name="mensaje" rows="4" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white placeholder:text-gray-400" placeholder="Describe tu solicitud detalladamente..." required></textarea>
+                        <label for="f-mensaje-3" class="block text-sm font-bold text-white mb-2">Mensaje</label>
+                        <textarea id="f-mensaje-3" name="mensaje" rows="4" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-white placeholder:text-neutral-500" placeholder="Describe tu solicitud detalladamente..." required></textarea>
                     </div>
                 </div>
-                <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3">
-                    <a class="px-6 py-2.5 text-sm font-bold text-gray-500 hover:text-[#111618] dark:hover:text-white transition-colors cursor-pointer" onclick="closePQRModal()">Cancelar</a>
-                    <button type="submit" class="px-6 py-2.5 bg-primary hover:bg-sky-600 text-white text-sm font-bold rounded-lg shadow-lg shadow-primary/30 transition-all">Enviar Solicitud</button>
+                <div class="p-6 bg-[#0f0f0f] border-t border-[#2d2920] flex justify-end gap-3">
+                    <button type="button" class="px-6 py-2.5 text-sm font-bold text-neutral-400 hover:text-white transition-colors" onclick="closePQRModal()">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 bg-gold-400 hover:bg-gold-300 text-black text-sm font-bold rounded-lg shadow-lg shadow-black/40 transition-all">Enviar Solicitud</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="hidden absolute top-20 right-4 md:right-10 z-[100] w-full max-w-md bg-white dark:bg-[#1a2c35] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 animate-in fade-in zoom-in duration-200 origin-top-right" id="config-modal">
+    <div class="hidden absolute top-20 right-4 md:right-10 z-[100] w-full max-w-md bg-[#131313] rounded-2xl shadow-2xl border border-[#2d2920] animate-in fade-in zoom-in duration-200 origin-top-right" id="config-modal">
         <div class="max-h-[80vh] overflow-y-auto custom-scrollbar">
             <form action="actualizar_perfil_be.php" method="POST" enctype="multipart/form-data">
-                <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center sticky top-0 bg-white dark:bg-[#1a2c35] z-10">
-                    <h3 class="text-lg font-bold text-[#111618] dark:text-white flex items-center gap-2">
+                <div class="p-4 border-b border-[#2d2920] flex justify-between items-center sticky top-0 bg-[#131313] z-10">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
                         <span class="material-symbols-outlined text-primary">settings</span>
                         Configuración
                     </h3>
-                    <a class="text-gray-500 hover:text-primary transition-colors cursor-pointer" onclick="closeConfigModal()">
-                        <span class="material-symbols-outlined">close</span>
-                    </a>
+                    <button type="button" aria-label="Cerrar" class="text-neutral-400 hover:text-gold-400 transition-colors" onclick="closeConfigModal()">
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
                 </div>
                 <div class="p-6 space-y-5">
                     <div class="flex flex-col items-center gap-3">
-                        <div class="w-20 h-20 rounded-full bg-cover bg-center border-4 border-gray-100 dark:border-gray-700 relative overflow-hidden group shadow-sm">
-                            <img id="preview-image" src="<?php echo $profile_image; ?>" class="w-full h-full object-cover" referrerpolicy="no-referrer">
+                        <div class="w-20 h-20 rounded-full bg-cover bg-center border-4 border-[#2d2920] relative overflow-hidden group shadow-sm">
+                            <img id="preview-image" src="<?php echo htmlspecialchars($profile_image); ?>" width="80" height="80" alt="Foto de perfil" class="w-full h-full object-cover" referrerpolicy="no-referrer">
                             <label for="imagen-upload" class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                <span class="material-symbols-outlined text-white text-xl">edit</span>
+                                <span class="material-symbols-outlined text-white text-xl" aria-hidden="true">edit</span><span class="sr-only">Cambiar foto</span>
                             </label>
                         </div>
-                        <input type="file" id="imagen-upload" name="imagen" class="hidden" accept="image/*" onchange="previewImage(this)">
+                        <input type="file" id="imagen-upload" name="imagen" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp" onchange="previewImage(this)">
                         <label for="imagen-upload" class="text-xs font-bold text-primary cursor-pointer hover:underline">Cambiar foto</label>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-[#111618] dark:text-white mb-1.5">Nombre</label>
-                            <input name="nombre" value="<?php echo $_SESSION['nombre']; ?>" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white" type="text" required />
+                            <label for="f-nombre-4" class="block text-xs font-bold text-white mb-1.5">Nombre</label>
+                            <input id="f-nombre-4" name="nombre" value="<?php echo htmlspecialchars((string) ($_SESSION['nombre'] ?? '')); ?>" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="text" required />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-[#111618] dark:text-white mb-1.5">Apellido</label>
-                            <input name="apellido" value="<?php echo $_SESSION['apellido']; ?>" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white" type="text" required />
+                            <label for="f-apellido-5" class="block text-xs font-bold text-white mb-1.5">Apellido</label>
+                            <input id="f-apellido-5" name="apellido" value="<?php echo htmlspecialchars((string) ($_SESSION['apellido'] ?? '')); ?>" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="text" required />
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-[#111618] dark:text-white mb-1.5">Usuario</label>
-                        <input name="usuario" value="<?php echo $_SESSION['usuario']; ?>" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white" type="text" required />
+                        <label for="f-usuario-6" class="block text-xs font-bold text-white mb-1.5">Usuario</label>
+                        <input id="f-usuario-6" name="usuario" value="<?php echo htmlspecialchars((string) ($_SESSION['usuario'] ?? '')); ?>" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="text" required />
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-[#111618] dark:text-white mb-1.5">Correo (Gmail)</label>
-                        <input name="email" value="<?php echo $_SESSION['email']; ?>" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white <?php echo $is_google_user ? 'opacity-70 cursor-not-allowed' : ''; ?>" type="email" required <?php echo $is_google_user ? 'readonly' : ''; ?> />
+                        <label for="f-email-7" class="block text-xs font-bold text-white mb-1.5">Correo (Gmail)</label>
+                        <input id="f-email-7" name="email" value="<?php echo htmlspecialchars((string) ($_SESSION['email'] ?? '')); ?>" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white <?php echo $is_google_user ? 'opacity-70 cursor-not-allowed' : ''; ?>" type="email" required <?php echo $is_google_user ? 'readonly' : ''; ?> />
                     </div>
 
                     <?php if (!$is_google_user): ?>
                         <div>
-                            <label class="block text-xs font-bold text-[#111618] dark:text-white mb-1.5">Nueva Contraseña</label>
-                            <input name="password" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white" type="password" placeholder="••••••••" />
+                            <label for="f-password-8" class="block text-xs font-bold text-white mb-1.5">Nueva Contraseña</label>
+                            <input id="f-password-8" name="password" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="password" placeholder="••••••••" />
                         </div>
                     <?php endif; ?>
                 </div>
-                <div class="p-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-2 sticky bottom-0 z-10">
-                    <a class="px-4 py-2 text-xs font-bold text-gray-500 hover:text-[#111618] dark:hover:text-white transition-colors cursor-pointer" onclick="closeConfigModal()">Cancelar</a>
-                    <button type="submit" class="px-4 py-2 bg-primary hover:bg-sky-600 text-white text-xs font-bold rounded-lg shadow-md transition-all">Guardar</button>
+                <div class="p-4 bg-[#0f0f0f] border-t border-[#2d2920] flex justify-end gap-2 sticky bottom-0 z-10">
+                    <button type="button" class="px-4 py-2 text-xs font-bold text-neutral-400 hover:text-white transition-colors" onclick="closeConfigModal()">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-gold-400 hover:bg-gold-300 text-black text-xs font-bold rounded-lg shadow-md transition-all">Guardar</button>
                 </div>
             </form>
         </div>
@@ -894,47 +891,47 @@ if (!empty($_SESSION['imagen'])) {
 
 
     <div class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4 backdrop-blur-sm" id="service-modal">
-        <div class="bg-white dark:bg-[#1a2c35] w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div class="bg-[#131313] w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <form action="solicitar_servicio.php" method="POST">
-                <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-                    <h3 class="text-xl font-bold text-[#111618] dark:text-white flex items-center gap-2">
+                <div class="p-6 border-b border-[#2d2920] flex justify-between items-center">
+                    <h3 class="font-serif text-xl font-bold text-white flex items-center gap-2">
                         <span class="material-symbols-outlined text-primary" id="service-icon">room_service</span>
                         <span id="service-title">Solicitar Servicio</span>
                     </h3>
-                    <a class="text-gray-500 hover:text-primary transition-colors cursor-pointer" onclick="closeServiceModal()">
-                        <span class="material-symbols-outlined">close</span>
-                    </a>
+                    <button type="button" aria-label="Cerrar" class="text-neutral-400 hover:text-gold-400 transition-colors" onclick="closeServiceModal()">
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
                 </div>
                 <div class="p-6 space-y-4">
                     <input type="hidden" name="servicio" id="service-input">
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Estás solicitando: <strong id="service-name-display" class="text-[#111618] dark:text-white"></strong></p>
+                    <p class="text-sm text-neutral-400">Estás solicitando: <strong id="service-name-display" class="text-white"></strong></p>
                     
                     <div>
-                        <label class="block text-sm font-bold text-[#111618] dark:text-white mb-2">Detalles adicionales</label>
-                        <textarea name="mensaje" rows="4" class="w-full bg-gray-50 dark:bg-gray-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-[#111618] dark:text-white placeholder:text-gray-400" placeholder="Ej: Necesito limpieza para mañana a las 10am..." required></textarea>
+                        <label for="f-mensaje-9" class="block text-sm font-bold text-white mb-2">Detalles adicionales</label>
+                        <textarea id="f-mensaje-9" name="mensaje" rows="4" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary text-white placeholder:text-neutral-500" placeholder="Ej: Necesito limpieza para mañana a las 10am..." required></textarea>
                     </div>
                 </div>
-                <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3">
-                    <a class="px-6 py-2.5 text-sm font-bold text-gray-500 hover:text-[#111618] dark:hover:text-white transition-colors cursor-pointer" onclick="closeServiceModal()">Cancelar</a>
-                    <button type="submit" class="px-6 py-2.5 bg-primary hover:bg-sky-600 text-white text-sm font-bold rounded-lg shadow-lg shadow-primary/30 transition-all">Enviar Solicitud</button>
+                <div class="p-6 bg-[#0f0f0f] border-t border-[#2d2920] flex justify-end gap-3">
+                    <button type="button" class="px-6 py-2.5 text-sm font-bold text-neutral-400 hover:text-white transition-colors" onclick="closeServiceModal()">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 bg-gold-400 hover:bg-gold-300 text-black text-sm font-bold rounded-lg shadow-lg shadow-black/40 transition-all">Enviar Solicitud</button>
                 </div>
             </form>
         </div>
     </div>
 
     <div class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4 backdrop-blur-sm" id="apartment-modal">
-        <div class="bg-white dark:bg-[#1a2c35] w-full max-w-6xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0">
-                <h3 id="apartment-modal-title" class="text-lg font-bold text-[#111618] dark:text-white flex items-center gap-2">
+        <div class="bg-[#131313] w-full max-w-6xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b border-[#2d2920] flex justify-between items-center shrink-0">
+                <h3 id="apartment-modal-title" class="text-lg font-bold text-white flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">apartment</span>
                     <span id="apartment-modal-title-text">Apartamento</span>
                 </h3>
-                <a class="text-gray-500 hover:text-primary transition-colors cursor-pointer" onclick="closeApartmentModal()">
-                    <span class="material-symbols-outlined">close</span>
-                </a>
+                <button type="button" aria-label="Cerrar" class="text-neutral-400 hover:text-gold-400 transition-colors" onclick="closeApartmentModal()">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
             </div>
-            <div class="flex-1 bg-background-light dark:bg-background-dark">
-                <iframe id="apartment-modal-iframe" title="Detalle de apartamento" class="w-full h-[80vh] bg-white dark:bg-background-dark" src="about:blank"></iframe>
+            <div class="flex-1 bg-[#0b0b0b]">
+                <iframe id="apartment-modal-iframe" title="Detalle de apartamento" class="w-full h-[80vh] bg-[#0b0b0b]" src="about:blank"></iframe>
             </div>
         </div>
     </div>
@@ -974,7 +971,9 @@ if (!empty($_SESSION['imagen'])) {
             Object.values(contents).forEach(el => el.classList.add('hidden'));
             Object.values(tabs).forEach(el => {
                 el.classList.remove('border-b-primary');
-                el.classList.add('border-b-transparent', 'hover:border-b-gray-300');
+                el.classList.add('border-b-transparent');
+                el.setAttribute('aria-selected', 'false');
+                el.querySelector('p')?.classList.replace('text-white', 'text-neutral-400');
             });
 
             if (contents[tab]) {
@@ -982,7 +981,9 @@ if (!empty($_SESSION['imagen'])) {
             }
             if (tabs[tab]) {
                 tabs[tab].classList.add('border-b-primary');
-                tabs[tab].classList.remove('border-b-transparent', 'hover:border-b-gray-300');
+                tabs[tab].classList.remove('border-b-transparent', 'border-transparent');
+                tabs[tab].setAttribute('aria-selected', 'true');
+                tabs[tab].querySelector('p')?.classList.replace('text-neutral-400', 'text-white');
             }
         }
 
@@ -1030,6 +1031,8 @@ if (!empty($_SESSION['imagen'])) {
             modal.style.display = 'none';
         }
 
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
         function verDetallePQR(id) {
             const modal = document.getElementById('view-pqr-modal');
             const content = document.getElementById('pqr-detail-content');
@@ -1049,58 +1052,58 @@ if (!empty($_SESSION['imagen'])) {
                 .then(response => response.json())
                 .then(data => {
                     if (data.error) {
-                        content.innerHTML = `<p class="text-red-500 text-center">${data.error}</p>`;
+                        content.innerHTML = `<p class="text-red-500 text-center">${esc(data.error)}</p>`;
                         return;
                     }
 
                     const pqr = data.pqr;
                     const respuestas = data.respuestas;
 
-                    let estadoColor = 'text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400';
-                    if (pqr.estado === 'En Progreso') estadoColor = 'text-yellow-600 bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-400';
-                    if (pqr.estado === 'Resuelto') estadoColor = 'text-green-600 bg-green-100 dark:bg-green-900/30 dark:text-green-400';
+                    let estadoColor = 'text-red-400 bg-red-500/15';
+                    if (pqr.estado === 'En Progreso') estadoColor = 'text-gold-300 bg-gold-400/15';
+                    if (pqr.estado === 'Resuelto') estadoColor = 'text-emerald-400 bg-emerald-500/15';
 
                     let html = `
                         <div class="flex flex-col gap-4">
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                            <div class="bg-[#1b1a17] p-4 rounded-xl border border-[#2d2920]">
                                 <div class="flex justify-between items-start mb-2">
                                     <div class="flex items-center gap-2">
-                                        <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Solicitud #${pqr.id}</span>
-                                        <span class="text-[10px] font-medium bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded border border-gray-200 dark:border-gray-600 uppercase tracking-wider">${pqr.tipo || 'Petición'}</span>
+                                        <span class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Solicitud #${pqr.id}</span>
+                                        <span class="text-[10px] font-medium bg-[#1b1a17] text-neutral-300 px-2 py-0.5 rounded border border-[#2d2920] uppercase tracking-wider">${esc(pqr.tipo || 'Petición')}</span>
                                     </div>
-                                    <span class="${estadoColor} text-xs px-2 py-0.5 rounded-full font-bold uppercase">${pqr.estado}</span>
+                                    <span class="${estadoColor} text-xs px-2 py-0.5 rounded-full font-bold uppercase">${esc(pqr.estado)}</span>
                                 </div>
-                                <h4 class="text-lg font-bold text-[#111618] dark:text-white mb-2">${pqr.asunto}</h4>
-                                <p class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">${pqr.mensaje}</p>
-                                <p class="text-xs text-gray-400 mt-2 text-right">${new Date(pqr.fecha_creacion).toLocaleString()}</p>
+                                <h4 class="text-lg font-bold text-white mb-2">${esc(pqr.asunto)}</h4>
+                                <p class="text-sm text-neutral-300 leading-relaxed">${esc(pqr.mensaje)}</p>
+                                <p class="text-xs text-neutral-400 mt-2 text-right">${new Date(pqr.fecha_creacion).toLocaleString()}</p>
                             </div>
                     `;
 
                     if (respuestas.length > 0) {
-                        html += `<div class="relative pl-4 border-l-2 border-gray-200 dark:border-gray-700 space-y-6 mt-4">`;
+                        html += `<div class="relative pl-4 border-l-2 border-[#2d2920] space-y-6 mt-4">`;
 
                         respuestas.forEach(res => {
-                            let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(res.nombre + ' ' + res.apellido) + '&background=13a4ec&color=fff';
+                            let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(res.nombre + ' ' + res.apellido) + '&background=d4af37&color=0b0b0b';
                             if (res.imagen && res.imagen.trim() !== '') {
                                 adminImg = res.imagen.startsWith('assets/') ? '../../' + res.imagen : '../../assets/img/usuarios/' + res.imagen;
                             }
 
                             html += `
                                 <div class="relative">
-                                    <div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-primary border-2 border-white dark:border-[#1a2c35]"></div>
+                                    <div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-primary border-2 border-[#0b0b0b]"></div>
                                     <div class="flex gap-3">
-                                        <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 border border-gray-200 dark:border-gray-600" style="background-image: url('${adminImg}');"></div>
+                                        <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 border border-[#2d2920]" style="background-image: url('${adminImg}');"></div>
                                         <div class="flex-1">
                                             <div class="flex items-baseline justify-between mb-1">
-                                                <span class="text-sm font-bold text-[#111618] dark:text-white">${res.nombre} ${res.apellido} <span class="text-xs font-normal text-gray-500">(Admin)</span></span>
-                                                <span class="text-xs text-gray-400">${new Date(res.fecha_respuesta).toLocaleString()}</span>
+                                                <span class="text-sm font-bold text-white">${esc(res.nombre)} ${esc(res.apellido)} <span class="text-xs font-normal text-neutral-400">(Admin)</span></span>
+                                                <span class="text-xs text-neutral-400">${new Date(res.fecha_respuesta).toLocaleString()}</span>
                                             </div>
-                                            <div class="bg-white dark:bg-gray-700 p-3 rounded-lg rounded-tl-none border border-gray-100 dark:border-gray-600 shadow-sm">
-                                                <p class="text-sm text-gray-700 dark:text-gray-200">${res.mensaje}</p>
+                                            <div class="bg-[#1b1a17] p-3 rounded-lg rounded-tl-none border border-[#2d2920] shadow-sm">
+                                                <p class="text-sm text-neutral-200">${esc(res.mensaje)}</p>
                                                 ${res.archivo ? `
-                                                    <a href="../../${res.archivo}" target="_blank" class="flex items-center gap-2 mt-3 p-2 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors group">
+                                                    <a href="../../${res.archivo}" target="_blank" class="flex items-center gap-2 mt-3 p-2 bg-[#1b1a17] rounded border border-[#2d2920] hover:bg-white/10 transition-colors group">
                                                         <span class="material-symbols-outlined text-red-500 group-hover:scale-110 transition-transform">description</span>
-                                                        <span class="text-xs font-bold text-gray-600 dark:text-gray-300">Ver archivo adjunto</span>
+                                                        <span class="text-xs font-bold text-neutral-300">Ver archivo adjunto</span>
                                                     </a>
                                                 ` : ''}
                                             </div>
@@ -1113,7 +1116,7 @@ if (!empty($_SESSION['imagen'])) {
                         html += `</div>`;
                     } else {
                         html += `
-                            <div class="flex flex-col items-center justify-center p-8 text-center text-gray-400 border-t border-gray-100 dark:border-gray-700 mt-2">
+                            <div class="flex flex-col items-center justify-center p-8 text-center text-neutral-400 border-t border-[#2d2920] mt-2">
                                 <span class="material-symbols-outlined text-4xl mb-2 opacity-50">schedule</span>
                                 <p class="text-sm">Aún no hay respuestas del administrador.</p>
                             </div>
@@ -1132,6 +1135,9 @@ if (!empty($_SESSION['imagen'])) {
         const translations = {
             es: {
                 "welcome-user": "Hola, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "next-arrival": "Tu próxima llegada",
+                "days-left": "días",
+                "arrive-today": "¡Es hoy!",
                 "welcome-sub": "Bienvenido a tu panel de control. Tu próxima aventura te espera.",
                 "checkin-days": "Check-in: 3 Días",
                 "hero-title": "Tu escapada a Santa Marta",
@@ -1183,6 +1189,9 @@ if (!empty($_SESSION['imagen'])) {
             },
             en: {
                 "welcome-user": "Hello, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "next-arrival": "Your next arrival",
+                "days-left": "days",
+                "arrive-today": "It’s today!",
                 "welcome-sub": "Welcome to your dashboard. Your next adventure awaits.",
                 "checkin-days": "Check-in: 3 Days",
                 "hero-title": "Your Santa Marta Getaway",
@@ -1234,6 +1243,9 @@ if (!empty($_SESSION['imagen'])) {
             },
             fr: {
                 "welcome-user": "Bonjour, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "next-arrival": "Votre prochaine arrivée",
+                "days-left": "jours",
+                "arrive-today": "C’est aujourd’hui !",
                 "welcome-sub": "Bienvenue dans votre espace. Votre prochaine aventure vous attend.",
                 "checkin-days": "Arrivée : 3 jours",
                 "hero-title": "Votre escapade à Santa Marta",
@@ -1285,6 +1297,9 @@ if (!empty($_SESSION['imagen'])) {
             },
             it: {
                 "welcome-user": "Ciao, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "next-arrival": "Il tuo prossimo arrivo",
+                "days-left": "giorni",
+                "arrive-today": "È oggi!",
                 "welcome-sub": "Benvenuto nel tuo pannello. La tua prossima avventura ti aspetta.",
                 "checkin-days": "Check-in: 3 giorni",
                 "hero-title": "La tua fuga a Santa Marta",
@@ -1336,6 +1351,9 @@ if (!empty($_SESSION['imagen'])) {
             },
             pt: {
                 "welcome-user": "Olá, <?php echo htmlspecialchars($_SESSION['nombre']); ?>",
+                "next-arrival": "Sua próxima chegada",
+                "days-left": "dias",
+                "arrive-today": "É hoje!",
                 "welcome-sub": "Bem-vindo ao seu painel. Sua próxima aventura espera por você.",
                 "checkin-days": "Check-in: 3 dias",
                 "hero-title": "Sua escapada em Santa Marta",
@@ -1413,7 +1431,7 @@ if (!empty($_SESSION['imagen'])) {
             });
 
             // Bandera y código del idioma actual
-            document.querySelectorAll('img[data-lang-flag]').forEach(img => img.src = 'https://flagcdn.com/w40/' + LANG_FLAGS[lang] + '.png');
+            document.querySelectorAll('img[data-lang-flag]').forEach(img => img.src = '/assets/img/flags/' + LANG_FLAGS[lang] + '-40.png');
             document.querySelectorAll('[data-lang-code]').forEach(el => el.textContent = lang.toUpperCase());
             document.querySelectorAll('[data-lang-btn]').forEach(btn => {
                 const active = btn.dataset.langBtn === lang;
@@ -1459,14 +1477,137 @@ if (!empty($_SESSION['imagen'])) {
             modal.style.display = 'none';
         }
 
-        function previewImage(input) {
-            if (input.files && input.files[0]) {
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('preview-image').src = e.target.result;
-                }
-                reader.readAsDataURL(input.files[0]);
+        // ---------- Alerta animada del perfil / foto ----------
+        const PERFIL_TXT = {
+            es: { foto: ['¡Foto actualizada!', 'Tu nueva foto de perfil ya está lista. ¡Te ves genial!'], ok: ['¡Perfil actualizado!', 'Tus datos se guardaron correctamente.'], dup: ['Ya está en uso', 'Ese usuario o correo pertenece a otra cuenta. Prueba con otro.'], grande: ['Foto muy pesada', 'La imagen supera los 5 MB. Elige una más liviana.'], tipo: ['Formato no válido', 'Usa una imagen JPG, PNG, WEBP o GIF.'], error: ['Algo salió mal', 'No pudimos guardar los cambios. Inténtalo de nuevo.'], btn: 'Entendido', lista: 'Foto lista — pulsa «Guardar» para aplicarla' },
+            en: { foto: ['Photo updated!', 'Your new profile photo is ready. Looking great!'], ok: ['Profile updated!', 'Your details were saved successfully.'], dup: ['Already in use', 'That username or email belongs to another account. Try another one.'], grande: ['Photo too large', 'The image is over 5 MB. Please choose a lighter one.'], tipo: ['Invalid format', 'Please use a JPG, PNG, WEBP or GIF image.'], error: ['Something went wrong', 'We could not save your changes. Please try again.'], btn: 'Got it', lista: 'Photo ready — press "Save" to apply it' },
+            fr: { foto: ['Photo mise à jour !', 'Votre nouvelle photo de profil est prête. Superbe !'], ok: ['Profil mis à jour !', 'Vos informations ont été enregistrées.'], dup: ['Déjà utilisé', 'Ce nom d’utilisateur ou e-mail appartient à un autre compte.'], grande: ['Photo trop lourde', 'L’image dépasse 5 Mo. Choisissez-en une plus légère.'], tipo: ['Format non valide', 'Utilisez une image JPG, PNG, WEBP ou GIF.'], error: ['Une erreur est survenue', 'Impossible d’enregistrer les modifications. Réessayez.'], btn: 'Compris', lista: 'Photo prête — cliquez sur « Enregistrer »' },
+            it: { foto: ['Foto aggiornata!', 'La tua nuova foto profilo è pronta. Stai benissimo!'], ok: ['Profilo aggiornato!', 'I tuoi dati sono stati salvati.'], dup: ['Già in uso', 'Questo utente o email appartiene a un altro account.'], grande: ['Foto troppo pesante', 'L’immagine supera i 5 MB. Scegline una più leggera.'], tipo: ['Formato non valido', 'Usa un’immagine JPG, PNG, WEBP o GIF.'], error: ['Qualcosa è andato storto', 'Non è stato possibile salvare le modifiche. Riprova.'], btn: 'Capito', lista: 'Foto pronta — premi «Salva» per applicarla' },
+            pt: { foto: ['Foto atualizada!', 'Sua nova foto de perfil está pronta. Ficou ótima!'], ok: ['Perfil atualizado!', 'Seus dados foram salvos com sucesso.'], dup: ['Já está em uso', 'Esse usuário ou e-mail pertence a outra conta.'], grande: ['Foto muito pesada', 'A imagem passa de 5 MB. Escolha uma mais leve.'], tipo: ['Formato inválido', 'Use uma imagem JPG, PNG, WEBP ou GIF.'], error: ['Algo deu errado', 'Não foi possível salvar as alterações. Tente novamente.'], btn: 'Entendi', lista: 'Foto pronta — clique em «Salvar» para aplicar' }
+        };
+        const AVISOS_TXT = {
+            es: { pqr_ok: ['¡Solicitud enviada!', 'Recibimos tu PQR. Te responderemos muy pronto; verás la respuesta en «Mis Solicitudes».'], sug_ok: ['¡Gracias por tu idea!', 'Tu sugerencia llegó al equipo. Nos ayuda a mejorar tu estadía.'], res_ok: ['¡Gracias por tu reseña!', 'Tu opinión ya está guardada y ayuda a otros viajeros a elegir.'], falta: ['Faltan datos', 'Completa todos los campos antes de enviar.'], estrellas: ['Elige tu calificación', 'Toca de 1 a 5 estrellas antes de enviar tu reseña.'] },
+            en: { pqr_ok: ['Request sent!', 'We received your request. We will reply soon; you will see it under "My Requests".'], sug_ok: ['Thanks for your idea!', 'Your suggestion reached our team. It helps us improve your stay.'], res_ok: ['Thanks for your review!', 'Your review is saved and helps other travelers choose.'], falta: ['Missing information', 'Please fill in every field before sending.'], estrellas: ['Choose your rating', 'Tap 1 to 5 stars before sending your review.'] },
+            fr: { pqr_ok: ['Demande envoyée !', 'Nous avons reçu votre demande. Réponse très bientôt dans « Mes demandes ».'], sug_ok: ['Merci pour votre idée !', 'Votre suggestion est arrivée à l’équipe. Elle nous aide à améliorer votre séjour.'], res_ok: ['Merci pour votre avis !', 'Votre avis est enregistré et aide d’autres voyageurs à choisir.'], falta: ['Informations manquantes', 'Remplissez tous les champs avant d’envoyer.'], estrellas: ['Choisissez votre note', 'Touchez de 1 à 5 étoiles avant d’envoyer votre avis.'] },
+            it: { pqr_ok: ['Richiesta inviata!', 'Abbiamo ricevuto la tua richiesta. Ti risponderemo presto in «Le mie richieste».'], sug_ok: ['Grazie per la tua idea!', 'Il tuo suggerimento è arrivato al team. Ci aiuta a migliorare il tuo soggiorno.'], res_ok: ['Grazie per la recensione!', 'La tua recensione è salvata e aiuta altri viaggiatori a scegliere.'], falta: ['Dati mancanti', 'Compila tutti i campi prima di inviare.'], estrellas: ['Scegli la valutazione', 'Tocca da 1 a 5 stelle prima di inviare la recensione.'] },
+            pt: { pqr_ok: ['Solicitação enviada!', 'Recebemos sua solicitação. Responderemos em breve em «Minhas Solicitações».'], sug_ok: ['Obrigado pela ideia!', 'Sua sugestão chegou à equipe. Ela nos ajuda a melhorar sua estadia.'], res_ok: ['Obrigado pela avaliação!', 'Sua avaliação foi salva e ajuda outros viajantes a escolher.'], falta: ['Faltam dados', 'Preencha todos os campos antes de enviar.'], estrellas: ['Escolha sua nota', 'Toque de 1 a 5 estrelas antes de enviar sua avaliação.'] }
+        };
+        Object.keys(AVISOS_TXT).forEach(l => Object.assign(PERFIL_TXT[l], AVISOS_TXT[l]));
+
+        function perfilTxt() {
+            const l = (document.documentElement.lang || 'es').slice(0, 2);
+            return PERFIL_TXT[l] || PERFIL_TXT.es;
+        }
+
+        function showPerfilAlert(code) {
+            const T = perfilTxt();
+            if (!T[code]) return;
+            const exito = ['ok', 'foto', 'pqr_ok', 'sug_ok', 'res_ok'].includes(code);
+            const color = exito ? '#d4af37' : '#dc2626';
+            const wrap = document.createElement('div');
+            wrap.className = 'pa-wrap';
+            wrap.style.setProperty('--pa', color);
+            wrap.setAttribute('role', 'alertdialog');
+            wrap.setAttribute('aria-modal', 'true');
+            wrap.setAttribute('aria-labelledby', 'pa-title');
+
+            const check = '<svg class="pa-svg" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0b0b0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            const cross = '<svg class="pa-svg" width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+            const avatar = document.getElementById('preview-image');
+            let top;
+            if (code === 'foto' && avatar) {
+                const sparks = Array.from({ length: 10 }, (_, i) => '<span class="pa-spark" style="--r:' + (i * 36) + 'deg"></span>').join('');
+                top = '<div class="pa-avatar">' + sparks + '<span class="pa-ring"></span><img alt="" src="' + avatar.src.replace(/"/g, '&quot;') + '"><span class="pa-badge"><svg class="pa-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0b0b0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>';
+            } else if (code === 'pqr_ok') {
+                // Avión de papel que entra volando
+                top = '<div class="pa-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="pa-trail" d="M2 20c3-1 5-3 7-6" stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round"/><g class="pa-fly"><path d="M21.5 3.5L3 11l6.5 2.5L12 20l9.5-16.5z" fill="#0b0b0b"/><path d="M9.5 13.5L21.5 3.5" stroke="#d4af37" stroke-width="1.4"/></g></svg></div>';
+            } else if (code === 'sug_ok') {
+                // Bombillo que se enciende
+                top = '<div class="pa-icon pa-glow"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18h6M10 21h4" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#0b0b0b"/><path class="pa-svg" d="M12 7v4M10 9h4" stroke="#e6c766" stroke-width="1.8" stroke-linecap="round"/></svg></div>';
+            } else if (code === 'res_ok') {
+                // Cinco estrellas que aparecen una tras otra
+                const n = Math.min(5, Math.max(1, parseInt(sessionStorage.getItem('resenaEstrellas') || '5', 10)));
+                sessionStorage.removeItem('resenaEstrellas');
+                top = '<div class="pa-stars">' + Array.from({ length: 5 }, (_, i) =>
+                    '<svg width="34" height="34" viewBox="0 0 24 24" style="animation-delay:' + (0.2 + i * 0.12) + 's" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="' + (i < n ? '#d4af37' : '#2d2920') + '"/></svg>').join('') + '</div>';
+            } else {
+                top = '<div class="pa-icon">' + (exito ? check : cross) + '</div>';
             }
+            const dur = 4500;
+            wrap.innerHTML = '<div class="pa-card">' + top +
+                '<h2 class="pa-title" id="pa-title"></h2><span class="pa-line"></span><p class="pa-msg"></p>' +
+                '<button type="button" class="pa-btn"></button>' +
+                (exito ? '<span class="pa-bar" style="animation-duration:' + dur + 'ms"></span>' : '') + '</div>';
+            wrap.querySelector('.pa-title').textContent = T[code][0];
+            wrap.querySelector('.pa-msg').textContent = T[code][1];
+            const btn = wrap.querySelector('.pa-btn');
+            btn.textContent = T.btn;
+
+            let timer;
+            const cerrar = () => {
+                clearTimeout(timer);
+                document.removeEventListener('keydown', onKey);
+                wrap.classList.remove('show');
+                setTimeout(() => wrap.remove(), 300);
+            };
+            const onKey = (e) => { if (e.key === 'Escape') cerrar(); };
+            btn.addEventListener('click', cerrar);
+            wrap.addEventListener('click', (e) => { if (e.target === wrap) cerrar(); });
+            document.addEventListener('keydown', onKey);
+            document.body.appendChild(wrap);
+            requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('show')));
+            btn.focus({ preventScroll: true });
+            if (exito) timer = setTimeout(cerrar, dur);
+        }
+
+        function showPerfilToast(texto, color) {
+            document.querySelectorAll('.pa-toast').forEach(t => t.remove());
+            const t = document.createElement('div');
+            t.className = 'pa-toast';
+            t.setAttribute('role', 'status');
+            t.style.setProperty('--pa', color || '#d4af37');
+            t.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" style="color:var(--pa)"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pa)"/></svg><span></span>';
+            t.querySelector('span').textContent = texto;
+            document.body.appendChild(t);
+            requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 450); }, 3500);
+        }
+
+        // Mostrar la alerta que dejó actualizar_perfil_be.php (?perfil=...)
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(location.search);
+            const code = params.get('aviso') || params.get('perfil');
+            if (!code) return;
+            params.delete('aviso');
+            params.delete('perfil');
+            const limpio = location.pathname + (params.toString() ? '?' + params : '') + location.hash;
+            history.replaceState(null, '', limpio);
+            // Esperar a que se aplique el idioma guardado
+            setTimeout(() => showPerfilAlert(code), 250);
+        });
+
+        function previewImage(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const T = perfilTxt();
+            const okTipo = /^image\/(jpe?g|png|gif|webp)$/i.test(file.type);
+            if (!okTipo || file.size > 5 * 1024 * 1024) {
+                input.value = '';
+                showPerfilAlert(okTipo ? 'grande' : 'tipo');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('preview-image');
+                img.src = e.target.result;
+                const box = img.parentElement;
+                box.classList.remove('pa-avatar-bump');
+                void box.offsetWidth;
+                box.classList.add('pa-avatar-bump');
+                box.style.borderColor = '#d4af37';
+                showPerfilToast(T.lista);
+            };
+            reader.readAsDataURL(file);
         }
 
         // Notificaciones y Alertas
@@ -1508,7 +1649,7 @@ if (!empty($_SESSION['imagen'])) {
                             if ("Notification" in window && Notification.permission === "granted") {
                                 const newResp = data.notifications[0];
                                 if (newResp) {
-                                    let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(newResp.nombre + ' ' + newResp.apellido) + '&background=13a4ec&color=fff';
+                                    let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(newResp.nombre + ' ' + newResp.apellido) + '&background=d4af37&color=0b0b0b';
                                     if (newResp.imagen && newResp.imagen.trim() !== '') {
                                         adminImg = newResp.imagen.startsWith('assets/') ? '../../' + newResp.imagen : '../../assets/img/usuarios/' + newResp.imagen;
                                     }
@@ -1528,7 +1669,7 @@ if (!empty($_SESSION['imagen'])) {
                         if (data.notifications.length > 0) {
                             let html = '';
                             data.notifications.forEach((notif, index) => {
-                                let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(notif.nombre + ' ' + notif.apellido) + '&background=13a4ec&color=fff';
+                                let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(notif.nombre + ' ' + notif.apellido) + '&background=d4af37&color=0b0b0b';
                                 if (notif.imagen && notif.imagen.trim() !== '') {
                                     adminImg = notif.imagen.startsWith('assets/') ? '../../' + notif.imagen : '../../assets/img/usuarios/' + notif.imagen;
                                 }
@@ -1539,16 +1680,16 @@ if (!empty($_SESSION['imagen'])) {
                                 });
 
                                 html += `
-                                    <div class="p-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors" onclick="abrirNotificacionHuesped(${index})">
+                                    <div class="p-3 border-b border-[#2d2920] hover:bg-white/5 cursor-pointer transition-colors" onclick="abrirNotificacionHuesped(${index})">
                                         <div class="flex gap-3">
                                             <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${adminImg}');"></div>
                                             <div class="flex-1 overflow-hidden">
                                                 <div class="flex justify-between items-start">
-                                                    <p class="text-sm font-bold text-[#111618] dark:text-white truncate">${notif.nombre} ${notif.apellido}</p>
-                                                    <span class="text-[10px] text-gray-400">${time}</span>
+                                                    <p class="text-sm font-bold text-white truncate">${esc(notif.nombre)} ${esc(notif.apellido)}</p>
+                                                    <span class="text-[10px] text-neutral-400">${time}</span>
                                                 </div>
                                                 <p class="text-xs text-primary font-medium mb-0.5">Respuesta a PQR #${notif.pqr_id}</p>
-                                                <p class="text-xs text-gray-500 truncate">${notif.mensaje}</p>
+                                                <p class="text-xs text-neutral-400 truncate">${esc(notif.mensaje)}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -1556,7 +1697,7 @@ if (!empty($_SESSION['imagen'])) {
                             });
                             list.innerHTML = html;
                         } else {
-                            list.innerHTML = '<div class="p-4 text-center text-xs text-gray-500">No tienes notificaciones nuevas</div>';
+                            list.innerHTML = '<div class="p-4 text-center text-xs text-neutral-400">No tienes notificaciones nuevas</div>';
                         }
                     }
                 })
@@ -1573,7 +1714,8 @@ if (!empty($_SESSION['imagen'])) {
 
         function toggleNotifications() {
             const dropdown = document.getElementById('notification-dropdown');
-            dropdown.classList.toggle('hidden');
+            // El permiso de notificaciones del sistema se pide cuando el huésped abre la campana
+            if (!dropdown.classList.toggle('hidden')) requestNotificationPermission();
         }
 
         function markAllRead() {
@@ -1582,9 +1724,9 @@ if (!empty($_SESSION['imagen'])) {
 
         // Iniciar al cargar
         document.addEventListener('DOMContentLoaded', () => {
-            requestNotificationPermission();
             checkNotificationsHuesped();
-            setInterval(checkNotificationsHuesped, 10000); // Polling cada 10s
+            // Consulta cada 10 s, solo si la pestaña está visible
+            setInterval(() => { if (!document.hidden) checkNotificationsHuesped(); }, 10000);
 
             // Iniciar tour si no se ha visto (versión 2)
             if (!localStorage.getItem('huesped_tour_v2')) {
@@ -1593,7 +1735,26 @@ if (!empty($_SESSION['imagen'])) {
             }
         });
 
+        function loadTourLib() {
+            if (window.driver && window.driver.js) return Promise.resolve();
+            return new Promise((ok, fail) => {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = 'https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css';
+                document.head.appendChild(css);
+                const js = document.createElement('script');
+                js.src = 'https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js';
+                js.onload = ok;
+                js.onerror = fail;
+                document.head.appendChild(js);
+            });
+        }
+
         function startTour() {
+            loadTourLib().then(runTour).catch(() => {});
+        }
+
+        function runTour() {
             const driver = window.driver.js.driver;
 
             const driverObj = driver({
@@ -1673,27 +1834,27 @@ if (!empty($_SESSION['imagen'])) {
     </script>
     <!-- Modal de Reseña -->
     <div id="contenedorModalResena" style="display: none;" class="fixed inset-0 z-[9999] items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-[#1a2c35] rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-100 dark:border-gray-800">
+        <div class="bg-[#131313] rounded-2xl p-6 w-full max-w-md shadow-2xl border border-[#2d2920]">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-[#111618] dark:text-white">Calificar estadía</h3>
-                <button type="button" onclick="cerrarLaModal()" class="text-gray-400 hover:text-primary transition-colors">
-                    <span class="material-symbols-outlined">close</span>
+                <h3 class="font-serif text-xl font-bold text-white">Calificar estadía</h3>
+                <button type="button" onclick="cerrarLaModal()" aria-label="Cerrar" class="text-neutral-400 hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
-            <form action="guardar_resena_be.php" method="POST">
+            <form action="guardar_resena_be.php" method="POST" onsubmit="const v = document.getElementById('input_estrellas_valor').value; if (!v) { showPerfilAlert('estrellas'); return false; } try { sessionStorage.setItem('resenaEstrellas', v); } catch (e) {}">
                 <input type="hidden" name="id_apartamento" id="modal_id_apartamento">
                 <div class="flex flex-col items-center mb-6">
                     <div class="flex gap-1 mb-2">
-                        <span onclick="marcarEstrellas(1)" class="js-estrella cursor-pointer text-4xl text-gray-300 material-symbols-outlined">star</span>
-                        <span onclick="marcarEstrellas(2)" class="js-estrella cursor-pointer text-4xl text-gray-300 material-symbols-outlined">star</span>
-                        <span onclick="marcarEstrellas(3)" class="js-estrella cursor-pointer text-4xl text-gray-300 material-symbols-outlined">star</span>
-                        <span onclick="marcarEstrellas(4)" class="js-estrella cursor-pointer text-4xl text-gray-300 material-symbols-outlined">star</span>
-                        <span onclick="marcarEstrellas(5)" class="js-estrella cursor-pointer text-4xl text-gray-300 material-symbols-outlined">star</span>
+                        <button type="button" onclick="marcarEstrellas(1)" aria-label="1 / 5" class="js-estrella text-4xl text-neutral-600 material-symbols-outlined hover:scale-110 transition-transform">star</button>
+                        <button type="button" onclick="marcarEstrellas(2)" aria-label="2 / 5" class="js-estrella text-4xl text-neutral-600 material-symbols-outlined hover:scale-110 transition-transform">star</button>
+                        <button type="button" onclick="marcarEstrellas(3)" aria-label="3 / 5" class="js-estrella text-4xl text-neutral-600 material-symbols-outlined hover:scale-110 transition-transform">star</button>
+                        <button type="button" onclick="marcarEstrellas(4)" aria-label="4 / 5" class="js-estrella text-4xl text-neutral-600 material-symbols-outlined hover:scale-110 transition-transform">star</button>
+                        <button type="button" onclick="marcarEstrellas(5)" aria-label="5 / 5" class="js-estrella text-4xl text-neutral-600 material-symbols-outlined hover:scale-110 transition-transform">star</button>
                     </div>
                     <input type="hidden" name="calificacion" id="input_estrellas_valor" required>
                 </div>
-                <textarea name="comentario" rows="4" required class="w-full p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-[#111618] dark:text-white mb-4 placeholder:text-gray-400 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all" placeholder="Escribe tu opinión sobre tu estancia..."></textarea>
-                <button type="submit" class="w-full py-3 bg-yellow-500 text-white rounded-xl font-bold hover:bg-yellow-600 shadow-lg shadow-yellow-500/20 transition-all">Enviar reseña</button>
+                <textarea name="comentario" rows="4" required aria-label="Tu opinión" class="w-full p-3 rounded-lg border border-[#2d2920] bg-[#131313] text-white mb-4 placeholder:text-neutral-500 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all" placeholder="Escribe tu opinión sobre tu estancia..."></textarea>
+                <button type="submit" class="w-full py-3 bg-gold-400 text-black rounded-xl font-bold hover:bg-gold-300 shadow-lg shadow-black/40 transition-all">Enviar reseña</button>
             </form>
         </div>
     </div>
@@ -1726,7 +1887,7 @@ if (!empty($_SESSION['imagen'])) {
             var stars = document.querySelectorAll('.js-estrella');
             document.getElementById('input_estrellas_valor').value = n;
             stars.forEach((s, i) => {
-                s.style.color = (i < n) ? '#facc15' : '#d1d5db';
+                s.style.color = (i < n) ? '#d4af37' : '#525252';
                 if (i < n) {
                     s.classList.add('fill-1');
                 } else {

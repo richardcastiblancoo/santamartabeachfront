@@ -2,126 +2,166 @@
 session_start();
 include '../../auth/conexion_be.php';
 
-if (!isset($_SESSION['usuario'])) {
+if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
     header("location: ../../auth/login.php");
     exit;
 }
 
-$id_usuario = $_SESSION['id'];
+// Vuelve a configuración con un código que muestra la alerta animada
+function volver(string $codigo): void
+{
+    header('Location: configuracion.php?aviso=' . $codigo);
+    exit;
+}
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: configuracion.php');
+    exit;
+}
+
+$id_usuario = (int) $_SESSION['id'];
+$dir_fotos = __DIR__ . '/../../assets/img/usuarios/';
+
+// Borra la foto anterior del usuario (la BD guarda "x.jpg" o "assets/img/usuarios/x.jpg")
+$borrarFotoVieja = static function () use ($dir_fotos): void {
+    $vieja = basename((string) ($_SESSION['imagen'] ?? ''));
+    if ($vieja !== '' && is_file($dir_fotos . $vieja)) {
+        @unlink($dir_fotos . $vieja);
+    }
+};
+
+// ---------- Perfil (datos y foto) ----------
 if (isset($_POST['update_profile'])) {
-    $nombre = $_POST['nombre'];
-    $apellido = $_POST['apellido'];
-    $email = $_POST['email'];
+    $nombre = trim((string) ($_POST['nombre'] ?? ''));
+    $apellido = trim((string) ($_POST['apellido'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
 
-    // Check email uniqueness
-    $check_email = mysqli_query($conn, "SELECT * FROM usuarios WHERE email = '$email' AND id != '$id_usuario'");
-    if (mysqli_num_rows($check_email) > 0) {
-        echo '<script>alert("El correo electrónico ya está en uso."); window.location = "configuracion.php";</script>';
-        exit;
+    if ($nombre === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        volver('perfil_datos');
     }
 
-    // Handle Image
-    if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-        $img_name = $_FILES['imagen']['name'];
-        $img_tmp_name = $_FILES['imagen']['tmp_name'];
-        $img_ext = strtolower(pathinfo($img_name, PATHINFO_EXTENSION));
-        $allowed_exts = ['jpg', 'jpeg', 'png', 'gif'];
+    $stmt = $conn->prepare("SELECT 1 FROM usuarios WHERE email = ? AND id != ?");
+    $stmt->bind_param('si', $email, $id_usuario);
+    $stmt->execute();
+    if ($stmt->get_result()->num_rows > 0) {
+        volver('email_dup');
+    }
+    $stmt->close();
 
-        if (in_array($img_ext, $allowed_exts)) {
-            $new_img_name = "user_" . $id_usuario . "_" . time() . "." . $img_ext;
-            $upload_dir = "../../assets/img/usuarios/";
-            
-            if (!file_exists($upload_dir)) {
-                mkdir($upload_dir, 0777, true);
-            }
+    $codigo = 'perfil_ok';
 
-            if (move_uploaded_file($img_tmp_name, $upload_dir . $new_img_name)) {
-                // Remove old image
-                if (!empty($_SESSION['imagen']) && file_exists($upload_dir . $_SESSION['imagen'])) {
-                    unlink($upload_dir . $_SESSION['imagen']);
-                }
-                $sql_img = "UPDATE usuarios SET imagen = '$new_img_name' WHERE id = '$id_usuario'";
-                mysqli_query($conn, $sql_img);
-                $_SESSION['imagen'] = $new_img_name;
-            }
+    if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
+        $f = $_FILES['imagen'];
+        if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > 5 * 1024 * 1024) {
+            volver('foto_grande');
         }
-    } elseif (isset($_POST['borrar_imagen']) && $_POST['borrar_imagen'] == '1') {
-        $upload_dir = "../../assets/img/usuarios/";
-        if (!empty($_SESSION['imagen']) && file_exists($upload_dir . $_SESSION['imagen'])) {
-            unlink($upload_dir . $_SESSION['imagen']);
+        if ($f['error'] !== UPLOAD_ERR_OK) {
+            volver('error');
         }
-        $sql_img = "UPDATE usuarios SET imagen = NULL WHERE id = '$id_usuario'";
-        mysqli_query($conn, $sql_img);
+        $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+        $info = @getimagesize($f['tmp_name']);
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) || !$info) {
+            volver('foto_tipo');
+        }
+        if (!is_dir($dir_fotos)) {
+            mkdir($dir_fotos, 0755, true);
+        }
+        $nueva = 'user_' . $id_usuario . '_' . time() . '.' . $ext;
+        if (!move_uploaded_file($f['tmp_name'], $dir_fotos . $nueva)) {
+            volver('error');
+        }
+        $borrarFotoVieja();
+        $stmt = $conn->prepare("UPDATE usuarios SET imagen = ? WHERE id = ?");
+        $stmt->bind_param('si', $nueva, $id_usuario);
+        $stmt->execute();
+        $stmt->close();
+        $_SESSION['imagen'] = $nueva;
+        $codigo = 'foto_ok';
+    } elseif (($_POST['borrar_imagen'] ?? '') === '1') {
+        $borrarFotoVieja();
+        $stmt = $conn->prepare("UPDATE usuarios SET imagen = NULL WHERE id = ?");
+        $stmt->bind_param('i', $id_usuario);
+        $stmt->execute();
+        $stmt->close();
         $_SESSION['imagen'] = null;
+        $codigo = 'foto_borrada';
     }
 
-    $sql_update = "UPDATE usuarios SET nombre = '$nombre', apellido = '$apellido', email = '$email' WHERE id = '$id_usuario'";
-    if (mysqli_query($conn, $sql_update)) {
-        $_SESSION['nombre'] = $nombre;
-        $_SESSION['apellido'] = $apellido;
-        $_SESSION['email'] = $email;
-        echo '<script>alert("Perfil actualizado."); window.location = "configuracion.php";</script>';
-    } else {
-        echo '<script>alert("Error al actualizar."); window.location = "configuracion.php";</script>';
+    $stmt = $conn->prepare("UPDATE usuarios SET nombre = ?, apellido = ?, email = ? WHERE id = ?");
+    $stmt->bind_param('sssi', $nombre, $apellido, $email, $id_usuario);
+    if (!$stmt->execute()) {
+        volver('error');
     }
+    $_SESSION['nombre'] = $nombre;
+    $_SESSION['apellido'] = $apellido;
+    $_SESSION['email'] = $email;
+    volver($codigo);
 }
 
+// ---------- Nombre de usuario ----------
 if (isset($_POST['update_username'])) {
-    $new_username = $_POST['new_username'];
-    
-    // Check if username exists
-    $check_user = mysqli_query($conn, "SELECT * FROM usuarios WHERE usuario = '$new_username' AND id != '$id_usuario'");
-    if (mysqli_num_rows($check_user) > 0) {
-        echo '<script>alert("El nombre de usuario ya está en uso."); window.location = "configuracion.php";</script>';
-        exit;
+    $new_username = trim((string) ($_POST['new_username'] ?? ''));
+    if ($new_username === '') {
+        volver('user_vacio');
     }
 
-    $sql_update = "UPDATE usuarios SET usuario = '$new_username' WHERE id = '$id_usuario'";
-    if (mysqli_query($conn, $sql_update)) {
-        $_SESSION['usuario'] = $new_username;
-        echo '<script>alert("Nombre de usuario actualizado."); window.location = "configuracion.php";</script>';
-    } else {
-        echo '<script>alert("Error al actualizar usuario."); window.location = "configuracion.php";</script>';
+    $stmt = $conn->prepare("SELECT 1 FROM usuarios WHERE usuario = ? AND id != ?");
+    $stmt->bind_param('si', $new_username, $id_usuario);
+    $stmt->execute();
+    if ($stmt->get_result()->num_rows > 0) {
+        volver('user_dup');
     }
+    $stmt->close();
+
+    $stmt = $conn->prepare("UPDATE usuarios SET usuario = ? WHERE id = ?");
+    $stmt->bind_param('si', $new_username, $id_usuario);
+    if (!$stmt->execute()) {
+        volver('error');
+    }
+    $_SESSION['usuario'] = $new_username;
+    volver('user_ok');
 }
 
+// ---------- Tema (ya no se usa en el diseño negro y dorado, se conserva por compatibilidad) ----------
 if (isset($_POST['update_theme'])) {
-    $theme_color = $_POST['theme_color'];
-    $sql_update = "UPDATE usuarios SET tema = '$theme_color' WHERE id = '$id_usuario'";
-    
-    if (mysqli_query($conn, $sql_update)) {
+    $theme_color = (string) ($_POST['theme_color'] ?? '');
+    if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $theme_color)) {
+        $stmt = $conn->prepare("UPDATE usuarios SET tema = ? WHERE id = ?");
+        $stmt->bind_param('si', $theme_color, $id_usuario);
+        $stmt->execute();
         $_SESSION['tema'] = $theme_color;
-        echo '<script>alert("Tema actualizado."); window.location = "configuracion.php";</script>';
-    } else {
-        echo '<script>alert("Error al actualizar el tema."); window.location = "configuracion.php";</script>';
     }
+    volver('perfil_ok');
 }
 
+// ---------- Contraseña ----------
 if (isset($_POST['update_password'])) {
-    $current_pass = $_POST['current_password'];
-    $new_pass = $_POST['new_password'];
-    $confirm_pass = $_POST['confirm_password'];
+    $current_pass = (string) ($_POST['current_password'] ?? '');
+    $new_pass = (string) ($_POST['new_password'] ?? '');
+    $confirm_pass = (string) ($_POST['confirm_password'] ?? '');
 
     if ($new_pass !== $confirm_pass) {
-        echo '<script>alert("Las nuevas contraseñas no coinciden."); window.location = "configuracion.php";</script>';
-        exit;
+        volver('pass_no_coincide');
+    }
+    if (strlen($new_pass) < 8) {
+        volver('pass_corta');
     }
 
-    $sql = "SELECT password FROM usuarios WHERE id = '$id_usuario'";
-    $result = mysqli_query($conn, $sql);
-    $row = mysqli_fetch_assoc($result);
+    $stmt = $conn->prepare("SELECT password FROM usuarios WHERE id = ?");
+    $stmt->bind_param('i', $id_usuario);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 
-    if (password_verify($current_pass, $row['password'])) {
-        $new_pass_hashed = password_hash($new_pass, PASSWORD_DEFAULT);
-        $sql_update = "UPDATE usuarios SET password = '$new_pass_hashed' WHERE id = '$id_usuario'";
-        if (mysqli_query($conn, $sql_update)) {
-            echo '<script>alert("Contraseña actualizada."); window.location = "configuracion.php";</script>';
-        } else {
-            echo '<script>alert("Error al actualizar contraseña."); window.location = "configuracion.php";</script>';
-        }
-    } else {
-        echo '<script>alert("Contraseña actual incorrecta."); window.location = "configuracion.php";</script>';
+    if (!$row || !password_verify($current_pass, $row['password'])) {
+        volver('pass_actual');
     }
+
+    $hash = password_hash($new_pass, PASSWORD_DEFAULT);
+    $stmt = $conn->prepare("UPDATE usuarios SET password = ? WHERE id = ?");
+    $stmt->bind_param('si', $hash, $id_usuario);
+    volver($stmt->execute() ? 'pass_ok' : 'error');
 }
-?>
+
+header('Location: configuracion.php');
+exit;

@@ -1,4 +1,11 @@
+// Escapa texto antes de insertarlo como HTML (evita que un mensaje inyecte código)
+function escHtml(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
+}
+
 let currentPqrId = null;
+let currentPqr = null;
+const estadosActualizados = {};
 
 let lastNotificationCount = 0;
 let currentNotifications = [];
@@ -18,7 +25,9 @@ function checkNotifications() {
         const list = document.getElementById("notification-list");
 
         // Actualizar badge
-        if (data.count > 0) {
+        if (!badge) {
+          // la campana está desactivada en la página
+        } else if (data.count > 0) {
           badge.classList.remove("hidden");
           badge.textContent = "";
         } else {
@@ -84,16 +93,16 @@ function checkNotifications() {
             );
 
             html += `
-                                    <div class="p-3 border-b border-[#f0f3f4] dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors" onclick="abrirNotificacion(${index})">
+                                    <div class="p-3 border-b border-[#2d2920] hover:bg-[#2d2920]/50 cursor-pointer transition-colors" onclick="abrirNotificacion(${index})">
                                         <div class="flex gap-3">
                                             <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${imagenUsuario}');"></div>
                                             <div class="flex-1 overflow-hidden">
                                                 <div class="flex justify-between items-start">
-                                                    <p class="text-sm font-bold text-text-main dark:text-white truncate">${notif.nombre} ${notif.apellido}</p>
+                                                    <p class="text-sm font-bold text-white truncate">${escHtml(notif.nombre)} ${escHtml(notif.apellido)}</p>
                                                     <span class="text-[10px] text-text-secondary">${time}</span>
                                                 </div>
                                                 <p class="text-xs text-primary font-medium mb-0.5">Nueva PQR #${notif.id}</p>
-                                                <p class="text-xs text-text-secondary truncate">${notif.asunto}</p>
+                                                <p class="text-xs text-text-secondary truncate">${escHtml(notif.asunto)}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -138,11 +147,11 @@ function filterPQR(status, btn) {
   document.querySelectorAll(".filter-tab").forEach((tab) => {
     tab.classList.remove("bg-primary", "text-white");
     tab.classList.add(
-      "bg-gray-100",
+      "bg-[#1b1a17]",
       "text-text-secondary",
-      "hover:bg-gray-200",
-      "dark:bg-gray-800",
-      "dark:hover:bg-gray-700",
+      "hover:bg-[#1b1a17]",
+      "dark:bg-[#1b1a17]",
+      "dark:hover:bg-[#2d2920]",
     );
   });
 
@@ -153,11 +162,11 @@ function filterPQR(status, btn) {
   }
 
   btn.classList.remove(
-    "bg-gray-100",
+    "bg-[#1b1a17]",
     "text-text-secondary",
-    "hover:bg-gray-200",
-    "dark:bg-gray-800",
-    "dark:hover:bg-gray-700",
+    "hover:bg-[#1b1a17]",
+    "dark:bg-[#1b1a17]",
+    "dark:hover:bg-[#2d2920]",
   );
   btn.classList.add("bg-primary", "text-white");
 
@@ -177,6 +186,9 @@ function filterPQR(status, btn) {
 // Función cambiarEstadoHeader eliminada
 
 function verDetallePQR(pqr) {
+  // Si ya se respondió en esta visita, usar el estado nuevo
+  if (estadosActualizados[pqr.id]) pqr.estado = estadosActualizados[pqr.id];
+  currentPqr = pqr;
   currentPqrId = pqr.id;
   const placeholder = document.getElementById("detalle-pqr-placeholder");
   const conversacionContainer = document.getElementById(
@@ -217,15 +229,15 @@ function verDetallePQR(pqr) {
   }
 
   // Estado y color
-  let estadoColor = "text-red-600 dark:text-red-400";
-  let estadoBg = "bg-red-100 dark:bg-red-900/30";
+  let estadoColor = "text-red-400 dark:text-red-400";
+  let estadoBg = "bg-red-500/10 dark:bg-red-900/30";
 
   if (pqr.estado === "En Progreso") {
-    estadoColor = "text-yellow-600 dark:text-yellow-400";
-    estadoBg = "bg-yellow-100 dark:bg-yellow-900/30";
+    estadoColor = "text-gold-300 dark:text-gold-300";
+    estadoBg = "bg-gold-400/10 dark:bg-gold-400/10";
   } else if (pqr.estado === "Resuelto") {
-    estadoColor = "text-green-600 dark:text-green-400";
-    estadoBg = "bg-green-100 dark:bg-green-900/30";
+    estadoColor = "text-green-400 dark:text-green-400";
+    estadoBg = "bg-green-500/10 dark:bg-green-900/30";
   }
 
   const fecha = new Date(pqr.fecha_creacion);
@@ -240,16 +252,16 @@ function verDetallePQR(pqr) {
 
   // Renderizar mensaje inicial
   mensajeInicialContainer.innerHTML = `
-                <div class="bg-background-light dark:bg-gray-800 p-4 rounded-lg flex items-center gap-4 border border-[#f0f3f4] dark:border-gray-700 mb-6">
-                    <div class="w-12 h-12 rounded-full bg-cover bg-center shrink-0 border-2 border-white dark:border-gray-700 shadow-sm" style="background-image: url('${imagenUsuario}');"></div>
+                <div class="bg-[#1b1a17] p-4 rounded-lg flex items-center gap-4 border border-[#2d2920] mb-6">
+                    <div class="w-12 h-12 rounded-full bg-cover bg-center shrink-0 border-2 border-[#2d2920] shadow-sm" style="background-image: url('${imagenUsuario}');"></div>
                     <div class="flex-1">
-                        <h4 class="font-bold text-text-main dark:text-white">${pqr.nombre} ${pqr.apellido}</h4>
-                        <p class="text-sm text-text-secondary">${pqr.email}</p>
+                        <h4 class="font-bold text-white">${escHtml(pqr.nombre)} ${escHtml(pqr.apellido)}</h4>
+                        <p class="text-sm text-text-secondary">${escHtml(pqr.email)}</p>
                     </div>
                     <div class="flex flex-col items-end gap-1">
-                        <div class="${estadoBg} ${estadoColor} text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">${pqr.estado}</div>
+                        <div class="${estadoBg} ${estadoColor} text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">${escHtml(pqr.estado)}</div>
                         <span class="text-xs text-text-secondary">ID: #${pqr.id}</span>
-                        <span class="text-[10px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 uppercase tracking-wider mt-1">${pqr.tipo || "Petición"}</span>
+                        <span class="text-[10px] font-medium bg-[#2d2920] text-neutral-300 px-1.5 py-0.5 rounded border border-[#2d2920] uppercase tracking-wider mt-1">${pqr.tipo || "Petición"}</span>
                     </div>
                 </div>
                 
@@ -257,12 +269,12 @@ function verDetallePQR(pqr) {
                     <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1" style="background-image: url('${imagenUsuario}');"></div>
                     <div class="flex-1 space-y-2">
                         <div class="flex items-baseline justify-between">
-                            <span class="font-bold text-text-main dark:text-white">${pqr.nombre} ${pqr.apellido}</span>
+                            <span class="font-bold text-white">${escHtml(pqr.nombre)} ${escHtml(pqr.apellido)}</span>
                             <span class="text-xs text-text-secondary">${fechaFormateada}</span>
                         </div>
-                        <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-r-xl rounded-bl-xl text-text-main dark:text-gray-200 text-sm leading-relaxed border border-blue-100 dark:border-blue-800/50">
-                            <p class="mb-2 font-bold text-primary">Asunto: ${pqr.asunto}</p>
-                            <p>${pqr.mensaje}</p>
+                        <div class="bg-gold-400/10 p-4 rounded-r-xl rounded-bl-xl text-neutral-300 text-sm leading-relaxed border border-gold-400/30">
+                            <p class="mb-2 font-bold text-primary">Asunto: ${escHtml(pqr.asunto)}</p>
+                            <p>${escHtml(pqr.mensaje)}</p>
                         </div>
                     </div>
                 </div>
@@ -310,7 +322,7 @@ function verDetallePQR(pqr) {
           if (esImagen) {
             archivoHtml = `
                                     <div class="mt-3">
-                                        <a href="../../${resp.archivo}" target="_blank" class="block max-w-xs rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 hover:opacity-90 transition-opacity">
+                                        <a href="../../${resp.archivo}" target="_blank" class="block max-w-xs rounded-lg overflow-hidden border border-[#2d2920] hover:opacity-90 transition-opacity">
                                             <img src="../../${resp.archivo}" alt="Adjunto" class="w-full h-auto object-cover">
                                         </a>
                                     </div>
@@ -318,11 +330,11 @@ function verDetallePQR(pqr) {
           } else {
             archivoHtml = `
                                     <div class="mt-3">
-                                        <a href="../../${resp.archivo}" target="_blank" class="inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors group">
+                                        <a href="../../${resp.archivo}" target="_blank" class="inline-flex items-center gap-2 px-3 py-2 bg-[#1b1a17] rounded-lg border border-[#2d2920] hover:bg-[#2d2920] transition-colors group">
                                             <div class="p-1.5 bg-primary/10 rounded-md group-hover:bg-primary/20 transition-colors">
                                                 <span class="material-symbols-outlined text-primary text-sm">description</span>
                                             </div>
-                                            <span class="text-sm text-text-main dark:text-gray-300 font-medium">${nombreArchivo}</span>
+                                            <span class="text-sm text-neutral-300 font-medium">${nombreArchivo}</span>
                                             <span class="material-symbols-outlined text-text-secondary text-sm">open_in_new</span>
                                         </a>
                                     </div>
@@ -344,14 +356,14 @@ function verDetallePQR(pqr) {
 
         const html = `
                              <div class="flex gap-4 flex-row-reverse">
-                                 <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1 ring-2 ring-primary/20" style="background-image: url('${adminImg}');" title="${resp.nombre} ${resp.apellido}"></div>
+                                 <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1 ring-2 ring-primary/20" style="background-image: url('${adminImg}');" title="${escHtml(resp.nombre)} ${escHtml(resp.apellido)}"></div>
                                  <div class="flex-1 space-y-2 flex flex-col items-end">
                                      <div class="flex items-baseline justify-between w-full flex-row-reverse">
-                                         <span class="font-bold text-text-main dark:text-white">${resp.nombre} ${resp.apellido} <span class="text-xs font-normal text-primary ml-1">(Admin)</span></span>
+                                         <span class="font-bold text-white">${escHtml(resp.nombre)} ${escHtml(resp.apellido)} <span class="text-xs font-normal text-primary ml-1">(Admin)</span></span>
                                          <span class="text-xs text-text-secondary">${fechaRespFormateada}</span>
                                      </div>
-                                     <div class="bg-white dark:bg-gray-800 p-4 rounded-l-xl rounded-br-xl text-text-main dark:text-gray-200 text-sm leading-relaxed border border-[#f0f3f4] dark:border-gray-700 shadow-sm w-full">
-                                         <p class="whitespace-pre-wrap">${resp.mensaje}</p>
+                                     <div class="bg-[#1b1a17] p-4 rounded-l-xl rounded-br-xl text-neutral-300 text-sm leading-relaxed border border-[#2d2920] shadow-sm w-full">
+                                         <p class="whitespace-pre-wrap">${escHtml(resp.mensaje)}</p>
                                          ${archivoHtml}
                                      </div>
                                  </div>
@@ -367,7 +379,7 @@ function verDetallePQR(pqr) {
     .catch((err) => {
       console.error("Error cargando respuestas:", err);
       respuestasList.innerHTML =
-        '<p class="text-center text-xs text-red-500 py-4">Error al cargar la conversación.</p>';
+        '<p class="text-center text-xs text-red-400 py-4">Error al cargar la conversación.</p>';
     });
 }
 
@@ -473,3 +485,148 @@ function toggleSidebar() {
     }, 300);
   }
 }
+
+// ---------- Alerta animada al enviar una respuesta ----------
+const AVISOS_PQR = {
+  resp_ok: ["¡Respuesta enviada!", "El huésped ya puede ver tu respuesta en su panel."],
+  resp_vacia: ["Falta la respuesta", "Escribe un mensaje antes de enviarlo."],
+  adjunto_tipo: ["Archivo no permitido", "Solo puedes adjuntar archivos PDF, JPG o PNG."],
+  adjunto_grande: ["Archivo muy pesado", "El adjunto no puede superar los 5 MB."],
+  adjunto_error: ["No se pudo subir el archivo", "Inténtalo de nuevo o envía la respuesta sin adjunto."],
+  pqr_no_existe: ["Solicitud no encontrada", "Esta PQR ya no existe. Recarga la página."],
+  sesion: ["Tu sesión terminó", "Vuelve a iniciar sesión para responder."],
+  error: ["No se pudo enviar", "Ocurrió un error al guardar la respuesta. Inténtalo de nuevo."],
+};
+
+function mostrarAvisoPQR(code, opciones) {
+  const [titulo, texto] = AVISOS_PQR[code] || AVISOS_PQR.error;
+  const exito = code === "resp_ok";
+  const dur = 4500;
+  document.querySelectorAll(".pa-wrap").forEach((w) => w.remove());
+
+  const wrap = document.createElement("div");
+  wrap.className = "pa-wrap";
+  wrap.setAttribute("role", exito ? "status" : "alertdialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-labelledby", "pa-title");
+  if (!exito) wrap.style.setProperty("--pa", "#dc2626");
+
+  let top;
+  if (exito) {
+    const sparks = Array.from({ length: 12 }, (_, i) => '<span class="pa-spark" style="--r:' + i * 30 + 'deg"></span>').join("");
+    top =
+      '<div class="pa-icon" style="position:relative">' + sparks +
+      '<span class="pa-trail" style="width:34px;left:6px;top:46px"></span><span class="pa-trail" style="width:24px;left:12px;top:56px;animation-delay:.65s"></span>' +
+      '<svg class="pa-plane" width="42" height="42" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11.2 20.4 3.6c.6-.3 1.2.3.9.9L13.8 21c-.3.6-1.1.5-1.3-.1l-2-6.4-6.4-2c-.6-.2-.7-1-.1-1.3Z" fill="#0b0b0b"/><path d="m10.5 14.5 4.2-4.2" stroke="#d4af37" stroke-width="1.8" stroke-linecap="round"/></svg></div>';
+  } else {
+    top = '<div class="pa-icon"><svg class="pa-svg" width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>';
+  }
+
+  wrap.innerHTML =
+    '<div class="pa-card">' + top +
+    '<h2 class="pa-title" id="pa-title"></h2><span class="pa-line"></span><p class="pa-msg"></p>' +
+    '<button type="button" class="pa-btn"></button>' +
+    (exito ? '<span class="pa-bar" style="animation-duration:' + dur + 'ms"></span>' : "") +
+    "</div>";
+  wrap.querySelector(".pa-title").textContent = (opciones && opciones.titulo) || titulo;
+  wrap.querySelector(".pa-msg").textContent = (opciones && opciones.texto) || texto;
+  const btn = wrap.querySelector(".pa-btn");
+  btn.textContent = exito ? "Perfecto" : "Entendido";
+
+  let timer;
+  const cerrar = () => {
+    clearTimeout(timer);
+    document.removeEventListener("keydown", onKey);
+    wrap.classList.remove("show");
+    setTimeout(() => wrap.remove(), 300);
+  };
+  const onKey = (e) => { if (e.key === "Escape") cerrar(); };
+  btn.addEventListener("click", cerrar);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) cerrar(); });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add("show"));
+  btn.focus({ preventScroll: true });
+  if (exito) timer = setTimeout(cerrar, dur);
+}
+
+// Actualiza el punto, el color y el filtro de la fila en la lista sin recargar
+function actualizarFilaPQR(id, estado) {
+  const fila = document.querySelector('.pqr-item[data-id="' + id + '"]');
+  if (!fila) return;
+  const colores = {
+    Pendiente: ["text-red-400", "bg-red-500"],
+    "En Progreso": ["text-gold-300", "bg-gold-400"],
+    Resuelto: ["text-green-400", "bg-green-500"],
+  };
+  const [texto, punto] = colores[estado] || colores.Pendiente;
+  fila.dataset.status = estado;
+  fila.classList.toggle("opacity-60", estado === "Resuelto");
+  const dot = fila.querySelector("span.rounded-full");
+  if (dot) dot.className = "w-2 h-2 rounded-full " + punto;
+  const etiqueta = dot && dot.nextElementSibling;
+  if (etiqueta) etiqueta.className = "text-xs font-bold uppercase " + texto;
+  fila.classList.remove("pa-bump");
+  void fila.offsetWidth;
+  fila.classList.add("pa-bump");
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.getElementById("form-respuesta");
+  if (form) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const textarea = form.querySelector('textarea[name="mensaje"]');
+      const btn = document.getElementById("btn-enviar-respuesta");
+      if (!textarea.value.trim()) {
+        mostrarAvisoPQR("resp_vacia");
+        textarea.focus();
+        return;
+      }
+      const adjunto = form.querySelector('input[name="adjunto"]').files[0];
+      if (adjunto) {
+        if (!/\.(pdf|jpe?g|png)$/i.test(adjunto.name)) return mostrarAvisoPQR("adjunto_tipo");
+        if (adjunto.size > 5 * 1024 * 1024) return mostrarAvisoPQR("adjunto_grande");
+      }
+
+      const htmlBtn = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add("pa-sending");
+      btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Enviando…';
+
+      fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { "X-Requested-With": "fetch" },
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (!data.ok) return mostrarAvisoPQR(data.codigo);
+          estadosActualizados[data.pqr_id] = data.estado;
+          actualizarFilaPQR(data.pqr_id, data.estado);
+          form.reset();
+          document.getElementById("file-name").textContent = "";
+          const nombre = currentPqr ? (currentPqr.nombre + " " + (currentPqr.apellido || "")).trim() : "el huésped";
+          mostrarAvisoPQR("resp_ok", {
+            texto: "Tu respuesta a la PQR #" + data.pqr_id + " llegó a " + nombre + ". Estado: " + data.estado + ".",
+          });
+          if (currentPqr && String(currentPqr.id) === String(data.pqr_id)) verDetallePQR(currentPqr);
+        })
+        .catch(() => mostrarAvisoPQR("error"))
+        .finally(() => {
+          btn.disabled = false;
+          btn.classList.remove("pa-sending");
+          btn.innerHTML = htmlBtn;
+        });
+    });
+  }
+
+  // Aviso que llega por la URL (envío sin JavaScript)
+  const params = new URLSearchParams(location.search);
+  const aviso = params.get("aviso");
+  if (aviso) {
+    params.delete("aviso");
+    history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+    setTimeout(() => mostrarAvisoPQR(aviso), 200);
+  }
+});

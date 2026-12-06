@@ -1,237 +1,63 @@
-<!DOCTYPE html>
 <?php
 session_start();
+
+// Comprimir la respuesta (el servidor local no tiene mod_deflate)
+if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
+    ob_start('ob_gzhandler');
+}
 if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado."); window.location = "../../auth/login.php";</script>';
     die();
 }
 include '../../auth/conexion_be.php';
+
+// Foto de un apartamento: versión WebP liviana si existe (las originales pesan varios MB)
+$imgApt = static function (?string $file): string {
+    $file = basename((string) $file);
+    $base = pathinfo($file, PATHINFO_FILENAME);
+    foreach (["$base-640.webp", "$base.webp"] as $opt) {
+        if ($base !== '' && is_file(__DIR__ . '/../../assets/img/apartamentos/opt/' . $opt)) {
+            return '/assets/img/apartamentos/opt/' . rawurlencode($opt);
+        }
+    }
+    return '/assets/img/apartamentos/' . rawurlencode($file);
+};
 ?>
 
 
 
+<!DOCTYPE html>
 <html class="dark" lang="es">
 
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Santamartabeachfront - Panel de Administrador</title>
-    <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
-    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0b0b0b">
+    <?php include __DIR__ . '/_admin_head.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" />
     <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "<?php echo isset($_SESSION['tema']) ? $_SESSION['tema'] : '#13a4ec'; ?>",
-                        "primary-hover": "<?php echo isset($_SESSION['tema']) ? $_SESSION['tema'] : '#0e8ac7'; ?>",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101c22",
-                        "card-light": "#ffffff",
-                        "card-dark": "#1a2c35",
-                        "text-main": "#111618",
-                        "text-secondary": "#617c89",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
-    </script>
     <style>
-        .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-            font-size: 24px;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        #apartment-modal {
-            display: none;
-        }
-
-        #apartment-modal:target {
-            display: flex;
-        }
-
-        /* Ajustes para Driver.js en Modo Oscuro */
-        .driver-popover {
-            background-color: #ffffff !important;
-            color: #111618 !important;
-            border-radius: 12px !important;
-            padding: 20px !important;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
-        }
-
-        .dark .driver-popover {
-            background-color: #1a2c35 !important;
-            color: #ffffff !important;
-            border: 1px solid #374151 !important;
-        }
-
-        .driver-popover-title {
-            font-weight: 800 !important;
-            font-size: 18px !important;
-            margin-bottom: 8px !important;
-            color: inherit !important;
-        }
-
-        .driver-popover-description {
-            font-size: 14px !important;
-            color: inherit !important;
-            opacity: 0.9;
-        }
-
-        .driver-popover-btn {
-            background-color: #f3f4f6 !important;
-            color: #111618 !important;
-            border: none !important;
-            text-shadow: none !important;
-            font-weight: 600 !important;
-            padding: 6px 12px !important;
-            border-radius: 6px !important;
-        }
-
-        .dark .driver-popover-btn {
-            background-color: #374151 !important;
-            color: #ffffff !important;
-        }
-
-        .driver-popover-btn:hover {
-            background-color: #e5e7eb !important;
-        }
-
-        .dark .driver-popover-btn:hover {
-            background-color: #4b5563 !important;
-        }
-
-        .driver-popover-progress-text {
-            color: #6b7280 !important;
-        }
-
-        .dark .driver-popover-progress-text {
-            color: #9ca3af !important;
-        }
-
-        .driver-popover-arrow {
-            border-color: #ffffff !important;
-        }
-
-        .dark .driver-popover-arrow {
-            border-color: #1a2c35 !important;
-        }
+        #apartment-modal { display: none; } #apartment-modal:target { display: flex; }
     </style>
 </head>
 
-<body class="bg-background-light dark:bg-background-dark text-text-main dark:text-white font-display overflow-hidden">
+<body class="bg-[#0b0b0b] text-neutral-100 antialiased overflow-hidden">
     <div class="flex h-screen w-full">
-        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden transition-opacity opacity-0"></div>
-
-        <aside id="sidebar-nav" class="w-72 bg-card-light dark:bg-card-dark border-r border-[#f0f3f4] dark:border-gray-800 flex flex-col h-full hidden md:flex shrink-0 z-20">
-            <div class="p-6 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-3 rounded-lg">
-                        <img src="/public/img/logo-def-Photoroom.png" alt="logo" class="w-16 h-16 object-contain">
-                    </div>
-                    <div>
-                        <h1 class="text-base font-bold text-text-main dark:text-white leading-none">Santamarta</h1>
-                        <p class="text-xs text-text-secondary dark:text-gray-400 mt-1">Beachfront Admin</p>
-                    </div>
-                </div>
-                <!-- Botón cerrar menú en móvil -->
-                <button onclick="toggleSidebar()" class="md:hidden text-text-secondary hover:text-red-500">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="flex-1 overflow-y-auto px-4 py-2 space-y-1">
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/dashboard.php">
-                    <span class="material-symbols-outlined group-hover:text-primary transition-colors">dashboard</span>
-                    <span class="text-sm font-medium">Dashboard</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg bg-primary/10 text-primary transition-colors group" href="#apartments-section">
-                    <span class="material-symbols-outlined fill-1">apartment</span>
-                    <span class="text-sm font-semibold">Apartamentos</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/reservas.php">
-                    <span class="material-symbols-outlined group-hover:text-primary transition-colors">calendar_month</span>
-                    <span class="text-sm font-medium">Reservas</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/usuarios.php">
-                    <span class="material-symbols-outlined group-hover:text-primary transition-colors">group</span>
-                    <span class="text-sm font-medium">Usuarios</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/pqr.php">
-                    <span class="material-symbols-outlined group-hover:text-primary transition-colors">mail</span>
-                    <span class="text-sm font-medium">PQR</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/sugerencia.php">
-                    <span class="material-symbols-outlined group-hover:text-primary transition-colors">lightbulb</span>
-                    <span class="text-sm font-medium">Sugerencias</span>
-                </a>
-                <div class="pt-4 mt-4 border-t border-[#f0f3f4] dark:border-gray-800">
-                    <p class="px-3 text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Sistema</p>
-                    <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/configuracion.php">
-                        <span class="material-symbols-outlined group-hover:text-primary transition-colors">settings</span>
-                        <span class="text-sm font-medium">Configuración</span>
-                    </a>
-                    <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-red-50 hover:text-red-600 transition-colors group" href="../../auth/cerrar_sesion.php">
-                        <span class="material-symbols-outlined group-hover:text-red-600 transition-colors">logout</span>
-                        <span class="text-sm font-medium">Cerrar Sesión</span>
-                    </a>
-                </div>
-            </div>
-            <div class="p-4 border-t border-[#f0f3f4] dark:border-gray-800">
-                <div class="flex items-center gap-3 bg-background-light dark:bg-gray-800 p-3 rounded-lg">
-                    <div class="bg-center bg-no-repeat bg-cover rounded-full size-10 shrink-0" style='background-image: url("<?php echo !empty($_SESSION['imagen']) ? '../../assets/img/usuarios/' . $_SESSION['imagen'] : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCzvH7sb1-qStnSjyW_73yFZuyDV7-Ez2-2LB3V9LiRgrVaP0tp_Kk2bt9RvnuHLpnRQe7JiDm7bwq_2wnzXuXZ-R-5XcOiQI8b3n76MYdNVwUFnHzbUBz8DnJ3mOJqVBJB3XZLkdjkLWIA3bK2AZVnmo-mlgAWRk_hf_1QVYuCIa9mk0_SN_rZwpFYSMXx9CGSEZ-Q5GtTTRX-vx3RJZ8qzgct2lexQnXKpF0xitcnMVaPElXaFz5LeT0rtCIzJ-EXlYRcbDbwcMM'; ?>");'></div>
-                    <div class="flex flex-col overflow-hidden">
-                        <span class="text-sm font-bold truncate dark:text-white"><?php echo $_SESSION['nombre'] . ' ' . $_SESSION['apellido']; ?></span>
-                        <span class="text-xs text-text-secondary dark:text-gray-400 truncate"><?php echo $_SESSION['email']; ?></span>
-                    </div>
-                </div>
-            </div>
-        </aside>
+        <?php $adminActivo = 'apartamentos'; include __DIR__ . '/_admin_sidebar.php'; ?>
         <div class="flex flex-col flex-1 min-w-0 relative">
-            <header class="h-16 bg-card-light dark:bg-card-dark border-b border-[#f0f3f4] dark:border-gray-800 flex items-center justify-between px-6 sticky top-0 z-10">
+            <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">
-                    <button onclick="toggleSidebar()" class="md:hidden text-text-secondary hover:text-primary">
+                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
-                    <h2 class="text-lg font-bold text-text-main dark:text-white hidden sm:block">Apartamentos</h2>
+                    <h2 class="text-lg font-bold text-white hidden sm:block">Apartamentos</h2>
                 </div>
                 <div class="flex items-center gap-4">
-                    <button id="start-tour" class="flex items-center gap-2 px-4 py-2 rounded-full bg-gray-600 text-white hover:bg-gray-700 transition-colors text-sm font-medium shadow-sm">
+                    <button id="start-tour" class="group flex items-center justify-center gap-2 h-10 px-4 rounded-full border border-gold-400/60 text-gold-300 hover:bg-gold-400 hover:text-black transition-colors text-sm font-semibold">
                         <span class="material-symbols-outlined text-[20px]">help</span>
                         <span>Guía del Panel</span>
                     </button>
@@ -241,12 +67,12 @@ include '../../auth/conexion_be.php';
                 <section class="space-y-6" id="apartments-section">
                     <div id="inventory-header" class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
-                            <h2 class="text-2xl font-bold text-text-main dark:text-white">Inventario de Propiedades</h2>
+                            <h2 class="text-2xl font-bold text-white">Inventario de Propiedades</h2>
                             <p class="text-text-secondary text-sm mt-1">Gestiona los detalles, precios, multimedia y disponibilidad.</p>
                         </div>
                         <div class="flex gap-3">
 
-                            <a class="flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg shadow-primary/30" href="#apartment-modal" onclick="limpiarFormulario()">
+                            <a class="flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-black px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg shadow-primary/30" href="#apartment-modal" onclick="limpiarFormulario()">
                                 <span class="material-symbols-outlined text-xl">add</span>
                                 <span>Añadir Nuevo</span>
                             </a>
@@ -263,9 +89,9 @@ include '../../auth/conexion_be.php';
                             while ($row = $result->fetch_assoc()) {
                                 $row_json = htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8');
                         ?>
-                                <div class="apartment-card bg-card-light dark:bg-card-dark rounded-xl border border-[#f0f3f4] dark:border-gray-800 shadow-sm p-4 hover:shadow-md transition-shadow">
+                                <div class="apartment-card bg-card-dark rounded-xl border border-[#2d2920] shadow-sm p-4 hover:shadow-md transition-shadow">
                                     <div class="flex flex-col md:flex-row gap-4">
-                                        <div class="w-full md:w-48 h-32 rounded-lg bg-cover bg-center shrink-0 relative" style='background-image: url("../../assets/img/apartamentos/<?php echo $row["imagen_principal"]; ?>");'>
+                                        <div class="w-full md:w-48 h-32 rounded-lg bg-cover bg-center shrink-0 relative" style='background-image: url("<?php echo htmlspecialchars($imgApt($row["imagen_principal"])); ?>");'>
                                             <div class="m-2 absolute bottom-0 left-0 bg-black/50 backdrop-blur-sm text-white text-xs font-bold px-2 py-1 rounded">
                                                 $<?php echo number_format($row['precio'], 0, ',', '.'); ?> / noche
                                             </div>
@@ -274,17 +100,17 @@ include '../../auth/conexion_be.php';
                                             <div class="flex justify-between items-start">
                                                 <div>
                                                     <div class="flex items-center gap-2 mb-1">
-                                                        <h3 class="text-lg font-bold text-text-main dark:text-white"><?php echo $row['titulo']; ?></h3>
-                                                        <span class="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 text-xs px-2 py-0.5 rounded-full font-bold border border-green-200 dark:border-green-900">Publicado</span>
+                                                        <h3 class="text-lg font-bold text-white"><?php echo htmlspecialchars($row['titulo']); ?></h3>
+                                                        <span class="bg-green-900/30 text-green-400 text-xs px-2 py-0.5 rounded-full font-bold border border-green-900">Publicado</span>
                                                     </div>
                                                     <div class="flex items-center gap-1 text-text-secondary text-sm mb-2">
                                                         <span class="material-symbols-outlined text-sm">location_on</span>
                                                         <?php echo $row['ubicacion']; ?>
                                                     </div>
                                                     <div class="flex items-center gap-4 text-sm text-text-secondary">
-                                                        <span class="flex items-center gap-1 bg-background-light dark:bg-gray-800 px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">bed</span> <?php echo $row['habitaciones']; ?> Hab</span>
-                                                        <span class="flex items-center gap-1 bg-background-light dark:bg-gray-800 px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">shower</span> <?php echo $row['banos']; ?> Baños</span>
-                                                        <span class="flex items-center gap-1 bg-background-light dark:bg-gray-800 px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">group</span> <?php echo $row['capacidad']; ?> Pax</span>
+                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">bed</span> <?php echo $row['habitaciones']; ?> Hab</span>
+                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">shower</span> <?php echo $row['banos']; ?> Baños</span>
+                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">group</span> <?php echo $row['capacidad']; ?> Pax</span>
                                                     </div>
                                                 </div>
                                                 <div <?php echo $isFirst ? 'id="apartment-actions"' : ''; ?> class="flex items-center gap-2">
@@ -294,14 +120,14 @@ include '../../auth/conexion_be.php';
                                                     <a class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer" onclick='editarApartamento(<?php echo $row_json; ?>)' href="#apartment-modal" title="Editar">
                                                         <span class="material-symbols-outlined">edit</span>
                                                     </a>
-                                                    <a class="p-2 text-text-secondary hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer" onclick="eliminarApartamento(<?php echo $row['id']; ?>)" title="Eliminar">
+                                                    <a class="p-2 text-text-secondary hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer" onclick="eliminarApartamento(<?php echo $row['id']; ?>)" title="Eliminar">
                                                         <span class="material-symbols-outlined">delete</span>
                                                     </a>
                                                 </div>
                                             </div>
-                                            <div class="mt-4 pt-4 border-t border-[#f0f3f4] dark:border-gray-800 flex justify-between items-center">
+                                            <div class="mt-4 pt-4 border-t border-[#2d2920] flex justify-between items-center">
                                                 <div class="text-xs text-text-secondary">
-                                                    Publicado: <span class="font-medium text-text-main dark:text-white"><?php echo date('d/m/Y', strtotime($row['fecha_creacion'])); ?></span>
+                                                    Publicado: <span class="font-medium text-white"><?php echo date('d/m/Y', strtotime($row['fecha_creacion'])); ?></span>
                                                 </div>
                                             </div>
                                         </div>
@@ -319,32 +145,32 @@ include '../../auth/conexion_be.php';
             </main>
 
             <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm justify-end transition-opacity" id="apartment-modal">
-                <div class="w-full max-w-2xl h-full bg-card-light dark:bg-card-dark shadow-2xl overflow-y-auto border-l border-[#f0f3f4] dark:border-gray-800 flex flex-col">
+                <div class="w-full max-w-2xl h-full bg-card-dark shadow-2xl overflow-y-auto border-l border-[#2d2920] flex flex-col">
                     <form action="guardar_apartamento_be.php" method="POST" enctype="multipart/form-data" class="flex flex-col h-full" id="form-apartamento">
                         <input type="hidden" name="id" id="apartamento_id">
-                        <div class="px-6 py-4 border-b border-[#f0f3f4] dark:border-gray-800 flex justify-between items-center bg-card-light dark:bg-card-dark sticky top-0 z-10">
+                        <div class="px-6 py-4 border-b border-[#2d2920] flex justify-between items-center bg-card-dark sticky top-0 z-10">
                             <div>
-                                <h3 class="text-xl font-bold text-text-main dark:text-white" id="modal-title">Gestionar Apartamento</h3>
+                                <h3 class="text-xl font-bold text-white" id="modal-title">Gestionar Apartamento</h3>
                                 <p class="text-xs text-text-secondary">Configura detalles y archivos multimedia.</p>
                             </div>
                             <div class="flex items-center gap-3">
-                                <a class="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors text-text-secondary" href="#">
+                                <a class="p-2 hover:bg-[#1b1a17] rounded-full transition-colors text-text-secondary" href="#">
                                     <span class="material-symbols-outlined">close</span>
                                 </a>
                             </div>
                         </div>
                         <div class="p-6 space-y-8 flex-1">
                             <section class="space-y-4">
-                                <h4 class="text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Imagen Principal</h4>
-                                <div class="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-background-light dark:hover:bg-gray-800 transition-colors group">
-                                    <input type="file" name="imagen" id="imagen_input" required class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                                <h4 class="text-sm font-bold text-white uppercase tracking-wider">Imagen Principal</h4>
+                                <div class="border-2 border-dashed border-[#2d2920] rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#1b1a17] transition-colors group">
+                                    <input type="file" name="imagen" id="imagen_input" required class="block w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
                                 </div>
                             </section>
 
                             <section class="space-y-4">
-                                <h4 class="text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Galería de Imágenes (Opcional)</h4>
-                                <div class="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-background-light dark:hover:bg-gray-800 transition-colors group">
-                                    <input type="file" name="imagenes_galeria[]" multiple accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                                <h4 class="text-sm font-bold text-white uppercase tracking-wider">Galería de Imágenes (Opcional)</h4>
+                                <div class="border-2 border-dashed border-[#2d2920] rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#1b1a17] transition-colors group">
+                                    <input type="file" name="imagenes_galeria[]" multiple accept="image/*" class="block w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
                                     <p class="mt-2 text-xs text-text-secondary">Selecciona varias imágenes para agregar a la galería.</p>
                                 </div>
                                 <div id="galeria-imagenes-existentes" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4">
@@ -353,9 +179,9 @@ include '../../auth/conexion_be.php';
                             </section>
 
                             <section class="space-y-4">
-                                <h4 class="text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Videos (Opcional)</h4>
-                                <div class="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-background-light dark:hover:bg-gray-800 transition-colors group">
-                                    <input type="file" name="videos_galeria[]" multiple accept="video/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                                <h4 class="text-sm font-bold text-white uppercase tracking-wider">Videos (Opcional)</h4>
+                                <div class="border-2 border-dashed border-[#2d2920] rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#1b1a17] transition-colors group">
+                                    <input type="file" name="videos_galeria[]" multiple accept="video/*" class="block w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
                                     <p class="mt-2 text-xs text-text-secondary">Selecciona videos para cargar (mp4, webm, ogg).</p>
                                 </div>
                                 <div id="galeria-videos-existentes" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
@@ -364,44 +190,44 @@ include '../../auth/conexion_be.php';
                             </section>
 
                             <section class="space-y-4">
-                                <h4 class="text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Documentos (Opcional)</h4>
-                                <div class="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-background-light dark:hover:bg-gray-800 transition-colors group">
-                                    <input type="file" name="pdf" accept=".pdf" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                                <h4 class="text-sm font-bold text-white uppercase tracking-wider">Documentos (Opcional)</h4>
+                                <div class="border-2 border-dashed border-[#2d2920] rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#1b1a17] transition-colors group">
+                                    <input type="file" name="pdf" accept=".pdf" class="block w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
                                     <p class="mt-2 text-xs text-text-secondary">Selecciona un archivo PDF.</p>
                                 </div>
-                                <div id="pdf-existente" class="mt-2 text-sm text-text-main dark:text-white">
+                                <div id="pdf-existente" class="mt-2 text-sm text-white">
                                     <!-- El PDF existente se mostrará aquí -->
                                 </div>
                             </section>
 
                             <section class="space-y-4">
-                                <h4 class="text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Detalles Generales</h4>
+                                <h4 class="text-sm font-bold text-white uppercase tracking-wider">Detalles Generales</h4>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div class="space-y-2">
                                         <label class="text-xs font-semibold text-text-secondary">Nombre de la Propiedad</label>
-                                        <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 px-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" placeholder="Ej: Suite Panorámica" type="text" name="titulo" required />
+                                        <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 px-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="Ej: Suite Panorámica" type="text" name="titulo" required />
                                     </div>
                                     <div class="space-y-2">
                                         <label class="text-xs font-semibold text-text-secondary">Precio por Noche</label>
-                                        <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 px-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" placeholder="Ej: 450000" type="number" name="precio" required />
+                                        <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 px-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="Ej: 450000" type="number" name="precio" required />
                                     </div>
 
                                     <div class="space-y-2 md:col-span-2">
                                         <label class="text-xs font-semibold text-text-secondary">Ubicación</label>
                                         <div class="relative">
                                             <span class="material-symbols-outlined absolute left-3 top-2.5 text-text-secondary text-sm">location_on</span>
-                                            <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" placeholder="Ej: Edificio Rodadero Real, Piso 12" type="text" name="ubicacion" required />
+                                            <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="Ej: Edificio Rodadero Real, Piso 12" type="text" name="ubicacion" required />
                                         </div>
                                     </div>
 
                                     <div class="space-y-2 md:col-span-2">
                                         <label class="text-xs font-semibold text-text-secondary">Descripción</label>
-                                        <textarea class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white h-24 resize-none" placeholder="Describe las características principales..." name="descripcion" required></textarea>
+                                        <textarea class="w-full bg-[#1b1a17] border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary/50 text-white h-24 resize-none" placeholder="Describe las características principales..." name="descripcion" required></textarea>
                                     </div>
 
                                     <div class="space-y-2 md:col-span-2">
                                         <label class="text-xs font-semibold text-text-secondary">Servicios y Amenidades</label>
-                                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 bg-background-light dark:bg-gray-800 p-4 rounded-lg h-64 overflow-y-auto">
+                                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 bg-[#1b1a17] p-4 rounded-lg h-64 overflow-y-auto">
                                             <?php
                                             $lista_servicios = [
                                                 "Acomodación y dormitorios" => "bed",
@@ -436,9 +262,9 @@ include '../../auth/conexion_be.php';
                                             ];
                                             foreach ($lista_servicios as $servicio => $icono) {
                                                 echo '<label class="flex items-center gap-2 cursor-pointer group">';
-                                                echo '<input type="checkbox" name="servicios[]" value="' . $servicio . '" class="rounded border-gray-300 text-primary focus:ring-primary/50 dark:bg-gray-700 dark:border-gray-600">';
+                                                echo '<input type="checkbox" name="servicios[]" value="' . $servicio . '" class="rounded text-primary focus:ring-primary/50 bg-[#2d2920] border-[#2d2920]">';
                                                 echo '<span class="material-symbols-outlined text-text-secondary group-hover:text-primary text-lg">' . $icono . '</span>';
-                                                echo '<span class="text-xs text-text-main dark:text-gray-300 group-hover:text-primary transition-colors">' . $servicio . '</span>';
+                                                echo '<span class="text-xs text-neutral-300 group-hover:text-primary transition-colors">' . $servicio . '</span>';
                                                 echo '</label>';
                                             }
                                             ?>
@@ -448,42 +274,42 @@ include '../../auth/conexion_be.php';
                             </section>
 
                             <section class="space-y-4">
-                                <h4 class="text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Características</h4>
+                                <h4 class="text-sm font-bold text-white uppercase tracking-wider">Características</h4>
                                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                                     <div class="space-y-2">
                                         <label class="text-xs font-semibold text-text-secondary">Habitaciones</label>
                                         <div class="relative">
                                             <span class="material-symbols-outlined absolute left-3 top-2.5 text-text-secondary text-sm">bed</span>
-                                            <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" type="number" name="habitaciones" required />
+                                            <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" type="number" name="habitaciones" required />
                                         </div>
                                     </div>
                                     <div class="space-y-2">
                                         <label class="text-xs font-semibold text-text-secondary">Baños</label>
                                         <div class="relative">
                                             <span class="material-symbols-outlined absolute left-3 top-2.5 text-text-secondary text-sm">shower</span>
-                                            <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" type="number" name="banos" required />
+                                            <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" type="number" name="banos" required />
                                         </div>
                                     </div>
                                     <div class="space-y-2">
                                         <label class="text-xs font-semibold text-text-secondary">Capacidad (Pax)</label>
                                         <div class="relative">
                                             <span class="material-symbols-outlined absolute left-3 top-2.5 text-text-secondary text-sm">group</span>
-                                            <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" type="text" name="capacidad" required />
+                                            <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" type="text" name="capacidad" required />
                                         </div>
                                     </div>
                                     <div class="space-y-2">
                                         <label class="text-xs font-semibold text-text-secondary">Camas</label>
                                         <div class="relative">
                                             <span class="material-symbols-outlined absolute left-3 top-2.5 text-text-secondary text-sm">bed</span>
-                                            <input class="w-full bg-background-light dark:bg-gray-800 border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-text-main dark:text-white" type="number" name="cama" required />
+                                            <input class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-9 pr-3 text-sm focus:ring-2 focus:ring-primary/50 text-white" type="number" name="cama" required />
                                         </div>
                                     </div>
                                 </div>
                             </section>
                         </div>
-                        <div class="p-6 border-t border-[#f0f3f4] dark:border-gray-800 bg-card-light dark:bg-card-dark sticky bottom-0 z-10 flex justify-end gap-3">
-                            <a class="px-4 py-2 text-sm font-bold text-text-secondary hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors" href="#">Cancelar</a>
-                            <button type="submit" class="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-lg shadow-primary/30 transition-all">Guardar Cambios</button>
+                        <div class="p-6 border-t border-[#2d2920] bg-card-dark sticky bottom-0 z-10 flex justify-end gap-3">
+                            <a class="px-4 py-2 text-sm font-bold text-text-secondary hover:bg-[#1b1a17] rounded-lg transition-colors" href="#">Cancelar</a>
+                            <button type="submit" class="px-6 py-2 text-sm font-bold text-black bg-primary hover:bg-primary-hover rounded-lg shadow-lg shadow-primary/30 transition-all">Guardar Cambios</button>
                         </div>
                     </form>
                 </div>
@@ -493,7 +319,7 @@ include '../../auth/conexion_be.php';
 
     <!-- Modal de Vista Previa -->
     <div class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm justify-center items-center transition-opacity p-4" id="preview-modal">
-        <div class="w-full max-w-4xl bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="w-full max-w-4xl bg-card-dark rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div class="relative h-64 md:h-80 shrink-0">
                 <img id="preview-image" src="" alt="Vista previa" class="w-full h-full object-cover">
                 <button onclick="cerrarPreview()" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm">
@@ -502,59 +328,59 @@ include '../../auth/conexion_be.php';
                 <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
                     <div class="bg-black/50 backdrop-blur-sm p-4 rounded-xl text-white">
                         <h3 class="text-2xl font-bold" id="preview-title"></h3>
-                        <div class="flex items-center gap-1 text-gray-200 text-sm mt-1">
+                        <div class="flex items-center gap-1 text-neutral-300 text-sm mt-1">
                             <span class="material-symbols-outlined text-sm">location_on</span>
                             <span id="preview-location"></span>
                         </div>
                     </div>
-                    <div class="bg-primary text-white px-4 py-2 rounded-xl font-bold text-lg shadow-lg" id="preview-price">
+                    <div class="bg-primary text-black px-4 py-2 rounded-xl font-bold text-lg shadow-lg" id="preview-price">
                     </div>
                 </div>
             </div>
 
             <div class="p-6 md:p-8 overflow-y-auto">
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-                    <div class="bg-background-light dark:bg-gray-800 p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
+                    <div class="bg-[#1b1a17] p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
                         <span class="material-symbols-outlined text-primary text-3xl">bed</span>
-                        <span class="font-bold text-text-main dark:text-white" id="preview-habitaciones"></span>
+                        <span class="font-bold text-white" id="preview-habitaciones"></span>
                     </div>
-                    <div class="bg-background-light dark:bg-gray-800 p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
+                    <div class="bg-[#1b1a17] p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
                         <span class="material-symbols-outlined text-primary text-3xl">shower</span>
-                        <span class="font-bold text-text-main dark:text-white" id="preview-banos"></span>
+                        <span class="font-bold text-white" id="preview-banos"></span>
                     </div>
-                    <div class="bg-background-light dark:bg-gray-800 p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
+                    <div class="bg-[#1b1a17] p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
                         <span class="material-symbols-outlined text-primary text-3xl">group</span>
-                        <span class="font-bold text-text-main dark:text-white" id="preview-capacidad"></span>
+                        <span class="font-bold text-white" id="preview-capacidad"></span>
                     </div>
-                    <div class="bg-background-light dark:bg-gray-800 p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
+                    <div class="bg-[#1b1a17] p-4 rounded-xl flex flex-col items-center justify-center text-center gap-2">
                         <span class="material-symbols-outlined text-primary text-3xl">single_bed</span>
-                        <span class="font-bold text-text-main dark:text-white" id="preview-cama"></span>
+                        <span class="font-bold text-white" id="preview-cama"></span>
                     </div>
                 </div>
 
                 <!-- Galería en Vista Previa -->
                 <div class="mb-8 hidden" id="preview-gallery-container">
-                    <h4 class="text-lg font-bold text-text-main dark:text-white mb-3">Galería</h4>
+                    <h4 class="text-lg font-bold text-white mb-3">Galería</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" id="preview-gallery-grid">
                         <!-- Se llena dinámicamente -->
                     </div>
                 </div>
 
                 <div>
-                    <h4 class="text-lg font-bold text-text-main dark:text-white mb-3">Descripción</h4>
+                    <h4 class="text-lg font-bold text-white mb-3">Descripción</h4>
                     <p class="text-text-secondary leading-relaxed whitespace-pre-line" id="preview-description"></p>
                 </div>
 
                 <div id="preview-services-container" class="mt-8 hidden">
-                    <h4 class="text-lg font-bold text-text-main dark:text-white mb-3">Servicios y Amenidades</h4>
+                    <h4 class="text-lg font-bold text-white mb-3">Servicios y Amenidades</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="preview-services-grid">
                         <!-- Servicios se cargarán aquí -->
                     </div>
                 </div>
             </div>
 
-            <div class="p-4 border-t border-[#f0f3f4] dark:border-gray-800 flex justify-end bg-card-light dark:bg-card-dark">
-                <button onclick="cerrarPreview()" class="px-6 py-2 bg-gray-100 dark:bg-gray-800 text-text-main dark:text-white font-bold rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+            <div class="p-4 border-t border-[#2d2920] flex justify-end bg-card-dark">
+                <button onclick="cerrarPreview()" class="px-6 py-2 bg-[#1b1a17] text-white font-bold rounded-lg hover:bg-[#2d2920] transition-colors">
                     Cerrar
                 </button>
             </div>
@@ -582,7 +408,7 @@ include '../../auth/conexion_be.php';
                     }
                 },
                 {
-                    element: '#sidebar-nav',
+                    element: '#sidebar',
                     popover: {
                         title: 'Menú de Navegación',
                         description: 'Desde aquí puedes acceder a las diferentes secciones del administrador.',

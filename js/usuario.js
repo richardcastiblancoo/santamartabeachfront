@@ -109,10 +109,10 @@ function openPreviewModal(data) {
   roleBadge.textContent = data.rol;
   if (data.rol.toLowerCase() === "admin") {
     roleBadge.className =
-      "px-3 py-1 rounded-full text-xs font-bold uppercase mb-6 bg-blue-100 text-blue-700";
+      "px-3 py-1 rounded-full text-xs font-bold uppercase mb-6 bg-gold-400/10 text-gold-300";
   } else {
     roleBadge.className =
-      "px-3 py-1 rounded-full text-xs font-bold uppercase mb-6 bg-gray-100 text-gray-700";
+      "px-3 py-1 rounded-full text-xs font-bold uppercase mb-6 bg-[#1b1a17] text-neutral-100";
   }
 
   const modal = document.getElementById("preview-user-modal");

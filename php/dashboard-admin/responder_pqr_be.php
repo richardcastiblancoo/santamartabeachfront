@@ -2,63 +2,90 @@
 session_start();
 include '../../auth/conexion_be.php';
 
-if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] != 'Admin' && $_SESSION['rol'] != 'admin')) {
-    header("Location: ../../auth/login.php");
-    exit();
-}
+// Si la petición viene del formulario con fetch, se responde en JSON; si no, se vuelve a pqr.php con ?aviso=
+$es_fetch = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $pqr_id = $_POST['pqr_id'];
-    $mensaje = mysqli_real_escape_string($conn, $_POST['mensaje']);
-    $estado = $_POST['estado'];
-    $admin_id = $_SESSION['id'];
-    
-    // Procesar archivo adjunto (si existe)
-    $archivo_path = null;
-    if (isset($_FILES['adjunto']) && $_FILES['adjunto']['error'] == 0) {
-        $archivo_nombre = $_FILES['adjunto']['name'];
-        $archivo_temp = $_FILES['adjunto']['tmp_name'];
-        $archivo_ext = strtolower(pathinfo($archivo_nombre, PATHINFO_EXTENSION));
-        
-        // Validar extensiones permitidas (pdf, jpg, jpeg, png)
-        $allowed_ext = array('pdf', 'jpg', 'jpeg', 'png');
-        
-        if (in_array($archivo_ext, $allowed_ext)) {
-            $nuevo_nombre = 'pqr_' . $pqr_id . '_' . time() . '.' . $archivo_ext;
-            $destino = '../../assets/archivos/pqr/';
-            
-            if (!file_exists($destino)) {
-                mkdir($destino, 0777, true);
-            }
-            
-            if (move_uploaded_file($archivo_temp, $destino . $nuevo_nombre)) {
-                $archivo_path = 'assets/archivos/pqr/' . $nuevo_nombre;
-            } else {
-                echo '<script>alert("Error al subir el archivo."); window.location = "pqr.php";</script>';
-                exit();
-            }
-        } else {
-            echo '<script>alert("Formato de archivo no permitido. Solo PDF, JPG, PNG."); window.location = "pqr.php";</script>';
-            exit();
-        }
-    }
-
-    // Insertar respuesta
-    $sql_respuesta = "INSERT INTO respuestas_pqr (pqr_id, admin_id, mensaje, archivo) VALUES ('$pqr_id', '$admin_id', '$mensaje', " . ($archivo_path ? "'$archivo_path'" : "NULL") . ")";
-    
-    if (mysqli_query($conn, $sql_respuesta)) {
-        // Actualizar estado de la PQR
-        $sql_update = "UPDATE pqr SET estado = '$estado' WHERE id = '$pqr_id'";
-        mysqli_query($conn, $sql_update);
-        
-        echo '<script>alert("Respuesta enviada correctamente."); window.location = "pqr.php";</script>';
+function responder(string $codigo, array $extra = []): void
+{
+    global $es_fetch;
+    if ($es_fetch) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => $codigo === 'resp_ok', 'codigo' => $codigo] + $extra);
     } else {
-        echo '<script>alert("Error al enviar la respuesta: ' . mysqli_error($conn) . '"); window.location = "pqr.php";</script>';
+        header('Location: pqr.php?aviso=' . $codigo);
     }
-    
-    mysqli_close($conn);
-} else {
-    header("Location: pqr.php");
-    exit();
+    exit;
 }
-?>
+
+if (!isset($_SESSION['usuario']) || !in_array($_SESSION['rol'] ?? '', ['Admin', 'admin'], true)) {
+    if ($es_fetch) {
+        http_response_code(401);
+        responder('sesion');
+    }
+    header("Location: ../../auth/login.php");
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header("Location: pqr.php");
+    exit;
+}
+
+$pqr_id = (int) ($_POST['pqr_id'] ?? 0);
+$mensaje = trim((string) ($_POST['mensaje'] ?? ''));
+$estado = (string) ($_POST['estado'] ?? '');
+$admin_id = (int) $_SESSION['id'];
+
+if ($mensaje === '') {
+    responder('resp_vacia');
+}
+if (!in_array($estado, ['Pendiente', 'En Progreso', 'Resuelto'], true)) {
+    $estado = 'En Progreso';
+}
+
+$stmt = $conn->prepare("SELECT id FROM pqr WHERE id = ?");
+$stmt->bind_param('i', $pqr_id);
+$stmt->execute();
+if ($stmt->get_result()->num_rows === 0) {
+    responder('pqr_no_existe');
+}
+$stmt->close();
+
+// Archivo adjunto opcional (PDF, JPG o PNG, máximo 5 MB)
+$archivo_path = null;
+if (isset($_FILES['adjunto']) && $_FILES['adjunto']['error'] !== UPLOAD_ERR_NO_FILE) {
+    $f = $_FILES['adjunto'];
+    if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > 5 * 1024 * 1024) {
+        responder('adjunto_grande');
+    }
+    if ($f['error'] !== UPLOAD_ERR_OK) {
+        responder('adjunto_error');
+    }
+    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+    if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+        responder('adjunto_tipo');
+    }
+    $destino = __DIR__ . '/../../assets/archivos/pqr/';
+    if (!is_dir($destino)) {
+        mkdir($destino, 0755, true);
+    }
+    $nuevo_nombre = 'pqr_' . $pqr_id . '_' . time() . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], $destino . $nuevo_nombre)) {
+        responder('adjunto_error');
+    }
+    $archivo_path = 'assets/archivos/pqr/' . $nuevo_nombre;
+}
+
+$stmt = $conn->prepare("INSERT INTO respuestas_pqr (pqr_id, admin_id, mensaje, archivo) VALUES (?, ?, ?, ?)");
+$stmt->bind_param('iiss', $pqr_id, $admin_id, $mensaje, $archivo_path);
+if (!$stmt->execute()) {
+    responder('error');
+}
+$stmt->close();
+
+$stmt = $conn->prepare("UPDATE pqr SET estado = ? WHERE id = ?");
+$stmt->bind_param('si', $estado, $pqr_id);
+$stmt->execute();
+$stmt->close();
+
+responder('resp_ok', ['pqr_id' => $pqr_id, 'estado' => $estado]);

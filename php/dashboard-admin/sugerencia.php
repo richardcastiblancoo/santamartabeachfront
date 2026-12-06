@@ -1,5 +1,10 @@
 <?php
 session_start();
+
+// Comprimir la respuesta (el servidor local no tiene mod_deflate)
+if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
+    ob_start('ob_gzhandler');
+}
 if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado. Por favor, inicia sesión como administrador."); window.location = "../../auth/login.php";</script>';
     die();
@@ -39,140 +44,32 @@ $sugerencias_res = $conn->query($sugerencias_query);
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Santamartabeachfront - Sugerencias</title>
-    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
-
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0b0b0b">
+    <?php include __DIR__ . '/_admin_head.php'; ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "<?php echo isset($_SESSION['tema']) ? $_SESSION['tema'] : '#13a4ec'; ?>",
-                        "primary-hover": "<?php echo isset($_SESSION['tema']) ? $_SESSION['tema'] : '#0e8ac7'; ?>",
-                        "background-dark": "#101c22",
-                        "card-dark": "#1a2c35",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    }
-                },
-            },
-        }
-    </script>
     <style>
-        body {
-            background-color: #101c22;
-            scrollbar-gutter: stable;
-        }
-
-        .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-        }
-
-        #sidebar {
-            transition: transform 0.3s ease-in-out;
-        }
-
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+        .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; } body { scrollbar-gutter: stable; }
     </style>
 </head>
 
-<body class="bg-background-dark text-gray-200 font-display overflow-hidden">
+<body class="bg-[#0b0b0b] text-neutral-100 antialiased overflow-hidden">
     <div class="flex h-screen overflow-hidden">
 
-        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden md:hidden transition-opacity"></div>
-
-        <aside id="sidebar" class="w-72 bg-card-dark border-r border-gray-800 flex flex-col h-full fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 z-50 shrink-0">
-            <div class="p-6 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="bg-primary/10 p-3 rounded-lg">
-                        <img src="/public/img/logo-def-Photoroom.png" alt="logo" class="w-16 h-16 object-contain">
-                    </div>
-                    <div>
-                        <h1 class="text-base font-bold text-text-main dark:text-white leading-none">Santamarta</h1>
-                        <p class="text-xs text-text-secondary dark:text-gray-400 mt-1">Beachfront Admin</p>
-                    </div>
-                </div>
-                <button onclick="toggleSidebar()" class="md:hidden text-text-secondary hover:text-red-500">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-
-            <div class="flex-1 overflow-y-auto px-4 py-2 space-y-1">
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-gray-400 hover:bg-gray-800 transition-colors group" href="/php/dashboard-admin/dashboard.php">
-                    <span class="material-symbols-outlined group-hover:text-primary">dashboard</span>
-                    <span class="text-sm font-medium">Dashboard</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-gray-400 hover:bg-gray-800 transition-colors group" href="/php/dashboard-admin/apartamentos.php">
-                    <span class="material-symbols-outlined group-hover:text-primary">apartment</span>
-                    <span class="text-sm font-medium">Apartamentos</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-gray-400 hover:bg-gray-800 transition-colors group" href="/php/dashboard-admin/reservas.php">
-                    <span class="material-symbols-outlined group-hover:text-primary">calendar_month</span>
-                    <span class="text-sm font-medium">Reservas</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-gray-400 hover:bg-gray-800 transition-colors group" href="/php/dashboard-admin/usuarios.php">
-                    <span class="material-symbols-outlined group-hover:text-primary">group</span>
-                    <span class="text-sm font-medium">Usuarios</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-gray-400 hover:bg-gray-800 transition-colors group" href="/php/dashboard-admin/pqr.php">
-                    <span class="material-symbols-outlined group-hover:text-primary">mail</span>
-                    <span class="text-sm font-medium">PQR</span>
-                </a>
-                <a class="flex items-center gap-3 px-3 py-3 rounded-lg bg-primary/10 text-primary border border-primary/20" href="#">
-                    <span class="material-symbols-outlined fill-1">lightbulb</span>
-                    <span class="text-sm font-semibold">Sugerencias</span>
-                </a>
-
-                <div class="pt-4 mt-4 border-t border-gray-800">
-                    <p class="px-3 text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Sistema</p>
-                    <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-text-secondary hover:bg-background-light dark:hover:bg-gray-800 dark:text-gray-400 hover:text-text-main transition-colors group" href="/php/dashboard-admin/configuracion.php">
-                        <span class="material-symbols-outlined group-hover:text-primary transition-colors">settings</span>
-                        <span class="text-sm font-medium">Configuración</span>
-                    </a>
-                    <a class="flex items-center gap-3 px-3 py-3 rounded-lg text-gray-400 hover:bg-red-900/20 hover:text-red-500 transition-colors" href="../../auth/cerrar_sesion.php">
-                        <span class="material-symbols-outlined">logout</span>
-                        <span class="text-sm font-medium">Cerrar Sesión</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="p-4 border-t border-gray-800">
-                <div class="flex items-center gap-3 bg-background-light dark:bg-gray-800 p-3 rounded-lg">
-                    <div class="bg-center bg-no-repeat bg-cover rounded-full size-10 shrink-0" style='background-image: url("<?php echo !empty($_SESSION['imagen']) ? '../../assets/img/usuarios/' . $_SESSION['imagen'] : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCzvH7sb1-qStnSjyW_73yFZuyDV7-Ez2-2LB3V9LiRgrVaP0tp_Kk2bt9RvnuHLpnRQe7JiDm7bwq_2wnzXuXZ-R-5XcOiQI8b3n76MYdNVwUFnHzbUBz8DnJ3mOJqVBJB3XZLkdjkLWIA3bK2AZVnmo-mlgAWRk_hf_1QVYuCIa9mk0_SN_rZwpFYSMXx9CGSEZ-Q5GtTTRX-vx3RJZ8qzgct2lexQnXKpF0xitcnMVaPElXaFz5LeT0rtCIzJ-EXlYRcbDbwcMM'; ?>");'></div>
-                    <div class="flex flex-col overflow-hidden">
-                        <span class="text-sm font-bold truncate dark:text-white"><?php echo $_SESSION['nombre'] . ' ' . $_SESSION['apellido']; ?></span>
-                        <span class="text-xs text-text-secondary dark:text-gray-400 truncate"><?php echo $_SESSION['email']; ?></span>
-                    </div>
-                </div>
-            </div>
-        </aside>
+        <?php $adminActivo = 'sugerencia'; include __DIR__ . '/_admin_sidebar.php'; ?>
 
         <main class="flex-1 flex flex-col bg-background-dark overflow-hidden">
 
-            <header class="h-16 bg-card-dark border-b border-gray-800 flex items-center justify-between px-4 md:px-8 shrink-0">
+            <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-4 md:px-8 shrink-0">
                 <div class="flex items-center gap-4">
-                    <button onclick="toggleSidebar()" class="md:hidden text-white p-2 hover:bg-gray-800 rounded-lg">
+                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-white p-2 hover:bg-[#1b1a17] rounded-lg">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h1 class="text-lg font-bold text-white hidden sm:block">Sugerencias de huéspedes</h1>
                 </div>
 
-                <button id="btn-guide" class="flex items-center gap-2 px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs font-bold transition-all border border-gray-600">
+                <button id="btn-guide" class="group flex items-center justify-center gap-2 h-10 px-4 rounded-full border border-gold-400/60 text-gold-300 hover:bg-gold-400 hover:text-black transition-colors text-sm font-semibold">
                     <span class="material-symbols-outlined text-[16px]">help</span>
                     Guía del Panel
                 </button>
@@ -180,48 +77,49 @@ $sugerencias_res = $conn->query($sugerencias_query);
 
             <div class="flex-1 overflow-y-auto p-4 md:p-8">
 
-                <div id="table-container" class="bg-card-dark rounded-2xl border border-gray-800 shadow-2xl overflow-hidden">
-                    <div class="p-5 border-b border-gray-800 bg-gray-800/20 flex flex-col md:flex-row gap-4 items-center justify-between">
+                <div id="table-container" class="bg-card-dark rounded-2xl border border-[#2d2920] shadow-2xl overflow-hidden">
+                    <div class="p-5 border-b border-[#2d2920] bg-[#1b1a17]/20 flex flex-col md:flex-row gap-4 items-center justify-between">
 
                         <div id="filter-container" class="flex gap-2 w-full md:w-auto">
-                            <button id="filter-all" class="flex-1 md:flex-none px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold transition-colors">Todas</button>
-                            <button id="filter-new" class="flex-1 md:flex-none px-4 py-2 text-gray-400 hover:text-white text-sm font-semibold transition-colors">Nuevas</button>
+                            <button id="filter-all" class="flex-1 md:flex-none px-4 py-2 bg-primary text-black rounded-lg text-sm font-bold transition-colors">Todas</button>
+                            <button id="filter-new" class="flex-1 md:flex-none px-4 py-2 text-neutral-400 hover:text-white text-sm font-semibold transition-colors">Nuevas</button>
                         </div>
 
                         <div class="relative w-full max-w-md">
-                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">search</span>
-                            <input id="realTimeSearch" class="w-full pl-10 pr-4 py-2.5 bg-background-dark border border-gray-700 rounded-xl text-sm text-white focus:ring-2 focus:ring-primary outline-none transition-all" placeholder="Buscar por nombre o mensaje..." type="text" />
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">search</span>
+                            <input id="realTimeSearch" class="w-full pl-10 pr-4 py-2.5 bg-background-dark border border-[#2d2920] rounded-xl text-sm text-white focus:ring-2 focus:ring-primary outline-none transition-all" placeholder="Buscar por nombre o mensaje..." type="text" />
                         </div>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table id="sugerenciasTable" class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-gray-900/50 text-gray-500 text-[11px] uppercase tracking-widest font-black">
+                                <tr class="bg-[#0f0f0f]/50 text-neutral-400 text-[11px] uppercase tracking-widest font-black">
                                     <th class="px-6 py-4">Huésped</th>
                                     <th class="px-6 py-4">Fecha</th>
                                     <th class="px-6 py-4">Sugerencia</th>
                                     <th class="px-6 py-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-800">
+                            <tbody class="divide-y divide-[#2d2920]">
                                 <?php if ($sugerencias_res && $sugerencias_res->num_rows > 0): ?>
                                     <?php while ($sug = $sugerencias_res->fetch_assoc()):
-                                        $img = !empty($sug['usuario_imagen']) ? '../../assets/img/usuarios/' . $sug['usuario_imagen'] : 'https://ui-avatars.com/api/?name=' . urlencode($sug['nombre']);
+                                        $img = !empty($sug['usuario_imagen']) ? '/assets/img/usuarios/' . rawurlencode(basename($sug['usuario_imagen'])) : 'https://ui-avatars.com/api/?background=d4af37&color=0b0b0b&name=' . urlencode($sug['nombre']);
+                                        $jsArgs = htmlspecialchars(implode(', ', array_map('json_encode', [$sug['nombre'] . ' ' . $sug['apellido'], (string) $sug['fecha_creacion'], (string) $sug['mensaje'], $img])), ENT_QUOTES, 'UTF-8');
                                     ?>
                                         <tr class="suggestion-row group hover:bg-primary/5 transition-all">
                                             <td class="px-6 py-4">
                                                 <div class="flex items-center gap-3">
-                                                    <img class="w-9 h-9 rounded-full object-cover border border-gray-700" src="<?php echo $img; ?>" alt="Perfil">
-                                                    <span class="text-sm font-bold text-gray-200 user-name"><?php echo $sug['nombre'] . ' ' . $sug['apellido']; ?></span>
+                                                    <img class="w-9 h-9 rounded-full object-cover border border-[#2d2920]" src="<?php echo htmlspecialchars($img); ?>" alt="" width="36" height="36" loading="lazy">
+                                                    <span class="text-sm font-bold text-neutral-300 user-name"><?php echo htmlspecialchars($sug['nombre'] . ' ' . $sug['apellido']); ?></span>
                                                 </div>
                                             </td>
-                                            <td class="px-6 py-4 text-xs text-gray-500 date-col"><?php echo date('d/m/Y', strtotime($sug['fecha_creacion'])); ?></td>
+                                            <td class="px-6 py-4 text-xs text-neutral-400 date-col"><?php echo date('d/m/Y', strtotime($sug['fecha_creacion'])); ?></td>
                                             <td class="px-6 py-4">
-                                                <p class="text-sm text-gray-400 truncate max-w-xs sug-text"><?php echo $sug['mensaje']; ?></p>
+                                                <p class="text-sm text-neutral-400 truncate max-w-xs sug-text"><?php echo htmlspecialchars($sug['mensaje']); ?></p>
                                             </td>
                                             <td class="px-6 py-4 text-right">
-                                                <button onclick="openModal('<?php echo addslashes($sug['nombre'] . ' ' . $sug['apellido']); ?>', '<?php echo $sug['fecha_creacion']; ?>', '<?php echo addslashes($sug['mensaje']); ?>', '<?php echo $img; ?>')" class="p-2 hover:bg-primary/20 rounded-lg text-primary transition-colors action-btn">
+                                                <button onclick="openModal(<?php echo $jsArgs; ?>)" aria-label="Ver sugerencia" class="p-2 hover:bg-primary/20 rounded-lg text-primary transition-colors action-btn">
                                                     <span class="material-symbols-outlined">visibility</span>
                                                 </button>
                                             </td>
@@ -229,7 +127,7 @@ $sugerencias_res = $conn->query($sugerencias_query);
                                     <?php endwhile; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="4" class="px-6 py-10 text-center text-gray-600">No se encontraron sugerencias.</td>
+                                        <td colspan="4" class="px-6 py-10 text-center text-neutral-400">No se encontraron sugerencias.</td>
                                     </tr>
                                 <?php endif; ?>
                             </tbody>
@@ -237,22 +135,22 @@ $sugerencias_res = $conn->query($sugerencias_query);
                     </div>
 
                     <?php if ($total_paginas > 1): ?>
-                        <div class="p-5 border-t border-gray-800 bg-gray-900/20 flex justify-center items-center gap-2">
+                        <div class="p-5 border-t border-[#2d2920] bg-[#0f0f0f]/20 flex justify-center items-center gap-2">
                             <?php if ($pagina_actual > 1): ?>
-                                <a href="?p=<?php echo $pagina_actual - 1; ?>" class="px-3 py-2 bg-gray-800 text-gray-400 rounded-lg hover:text-white transition-colors">
+                                <a href="?p=<?php echo $pagina_actual - 1; ?>" class="px-3 py-2 bg-[#1b1a17] text-neutral-400 rounded-lg hover:text-white transition-colors">
                                     <span class="material-symbols-outlined text-sm">chevron_left</span>
                                 </a>
                             <?php endif; ?>
 
                             <?php for ($i = 1; $i <= $total_paginas; $i++): ?>
                                 <a href="?p=<?php echo $i; ?>"
-                                    class="px-4 py-2 rounded-lg text-sm font-bold transition-all <?php echo ($i == $pagina_actual) ? 'bg-primary text-white scale-110 shadow-lg' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'; ?>">
+                                    class="px-4 py-2 rounded-lg text-sm font-bold transition-all <?php echo ($i == $pagina_actual) ? 'bg-primary text-white scale-110 shadow-lg' : 'bg-[#1b1a17] text-neutral-400 hover:bg-[#2d2920]'; ?>">
                                     <?php echo $i; ?>
                                 </a>
                             <?php endfor; ?>
 
                             <?php if ($pagina_actual < $total_paginas): ?>
-                                <a href="?p=<?php echo $pagina_actual + 1; ?>" class="px-3 py-2 bg-gray-800 text-gray-400 rounded-lg hover:text-white transition-colors">
+                                <a href="?p=<?php echo $pagina_actual + 1; ?>" class="px-3 py-2 bg-[#1b1a17] text-neutral-400 rounded-lg hover:text-white transition-colors">
                                     <span class="material-symbols-outlined text-sm">chevron_right</span>
                                 </a>
                             <?php endif; ?>
@@ -266,21 +164,21 @@ $sugerencias_res = $conn->query($sugerencias_query);
     <div id="suggestionModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
         <div id="modalBackdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity opacity-0"></div>
 
-        <div id="modalContent" class="relative bg-card-dark border border-gray-700 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden scale-95 opacity-0 translate-y-4 transition-all duration-300">
-            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-800/20">
+        <div id="modalContent" class="relative bg-card-dark border border-[#2d2920] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden scale-95 opacity-0 translate-y-4 transition-all duration-300">
+            <div class="p-6 border-b border-[#2d2920] flex justify-between items-center bg-[#1b1a17]/20">
                 <h2 class="font-bold text-white flex items-center gap-2"><span class="material-symbols-outlined text-primary">chat</span> Detalle</h2>
-                <button onclick="closeModal()" class="text-gray-500 hover:text-white"><span class="material-symbols-outlined">close</span></button>
+                <button onclick="closeModal()" class="text-neutral-400 hover:text-white"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="p-6 space-y-4">
                 <div class="flex items-center gap-4">
-                    <img id="modalImg" class="w-14 h-14 rounded-full object-cover border border-gray-700" alt="Perfil">
+                    <img id="modalImg" class="w-14 h-14 rounded-full object-cover border border-[#2d2920]" alt="Perfil">
                     <div>
                         <h3 id="modalName" class="font-bold text-white text-lg"></h3>
                         <p id="modalDate" class="text-xs text-primary font-medium"></p>
                     </div>
                 </div>
-                <div class="bg-background-dark p-4 rounded-xl border border-gray-800">
-                    <p id="modalText" class="text-gray-300 text-sm leading-relaxed whitespace-pre-line"></p>
+                <div class="bg-background-dark p-4 rounded-xl border border-[#2d2920]">
+                    <p id="modalText" class="text-neutral-300 text-sm leading-relaxed whitespace-pre-line"></p>
                 </div>
             </div>
         </div>
@@ -370,8 +268,8 @@ $sugerencias_res = $conn->query($sugerencias_query);
             }
 
             function updateFilterStyles(active, inactive) {
-                active.className = "flex-1 md:flex-none px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold transition-colors";
-                inactive.className = "flex-1 md:flex-none px-4 py-2 text-gray-400 hover:text-white text-sm font-semibold transition-colors";
+                active.className = "flex-1 md:flex-none px-4 py-2 bg-primary text-black rounded-lg text-sm font-bold transition-colors";
+                inactive.className = "flex-1 md:flex-none px-4 py-2 text-neutral-400 hover:text-white text-sm font-semibold transition-colors";
             }
 
             const searchInput = document.getElementById("realTimeSearch");
