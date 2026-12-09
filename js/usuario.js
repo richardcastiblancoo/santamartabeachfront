@@ -1,9 +1,15 @@
 document.addEventListener("DOMContentLoaded", function () {
   const searchInput = document.getElementById("search_input");
   if (searchInput) {
-    searchInput.addEventListener("keyup", function () {
-      let query = this.value;
-      let role = "<?php echo $role_filter; ?>";
+    let espera;
+    searchInput.addEventListener("input", function () {
+      clearTimeout(espera);
+      const query = this.value;
+      espera = setTimeout(() => buscar(query), 250);
+    });
+    function buscar(query) {
+      const roleInput = document.querySelector('input[name="role"]');
+      let role = roleInput ? roleInput.value : "all";
 
       let formData = new FormData();
       formData.append("search", query);
@@ -18,14 +24,13 @@ document.addEventListener("DOMContentLoaded", function () {
           document.querySelector("tbody").innerHTML = data;
         })
         .catch((error) => console.error("Error:", error));
-    });
+    }
   }
 });
 
 function openDeleteModal(id) {
   const modal = document.getElementById("delete-user-modal");
-  const confirmBtn = document.getElementById("confirm-delete-btn");
-  confirmBtn.href = `eliminar_usuario_be.php?id=${id}`;
+  document.getElementById("confirm-delete-id").value = String(parseInt(id, 10));
   modal.classList.remove("hidden");
   modal.style.display = "flex";
 }
@@ -56,16 +61,14 @@ function openEditModal(data) {
 
   // Previsualizar imagen actual
   let imagenUrl =
-    "https://ui-avatars.com/api/?name=" +
+    "/php/avatar.php?name=" +
     encodeURIComponent(data.nombre + " " + data.apellido) +
     "&background=random";
   if (data.imagen) {
-    imagenUrl = data.imagen.startsWith("assets/")
-      ? "../../" + data.imagen
-      : "../../assets/img/usuarios/" + data.imagen;
+    imagenUrl = "/assets/img/usuarios/" + encodeURIComponent(String(data.imagen).split("/").pop());
   }
   document.getElementById("edit-image-preview").style.backgroundImage =
-    `url('${imagenUrl}')`;
+    `url("${imagenUrl.replace(/["\\]/g, "")}")`;
 
   const modal = document.getElementById("edit-user-modal");
   modal.classList.remove("hidden");
@@ -93,16 +96,14 @@ function openPreviewModal(data) {
 
   // Imagen
   let imagenUrl =
-    "https://ui-avatars.com/api/?name=" +
+    "/php/avatar.php?name=" +
     encodeURIComponent(data.nombre + " " + data.apellido) +
     "&background=random";
   if (data.imagen) {
-    imagenUrl = data.imagen.startsWith("assets/")
-      ? "../../" + data.imagen
-      : "../../assets/img/usuarios/" + data.imagen;
+    imagenUrl = "/assets/img/usuarios/" + encodeURIComponent(String(data.imagen).split("/").pop());
   }
   document.getElementById("preview-image").style.backgroundImage =
-    `url('${imagenUrl}')`;
+    `url("${imagenUrl.replace(/["\\]/g, "")}")`;
 
   // Rol y estilos
   const roleBadge = document.getElementById("preview-role");

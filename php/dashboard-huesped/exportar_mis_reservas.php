@@ -6,7 +6,8 @@ declare(strict_types=1);
  * Solo exporta sus propias reservas: usuario_id = $_SESSION['id'].
  */
 
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireLogin();
 
 if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
     header('Location: ../../auth/login.php');

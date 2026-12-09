@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../app/bootstrap.php';
 
 /*
  * Galería Santamarta Beachfront
@@ -23,10 +24,7 @@ function imgThumb(int $n): string
     return THUMB_DIR . 'sm-' . $n . '.webp';
 }
 
-function e(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
+// e() (escapar HTML) viene de app/helpers.php
 
 // Orden visual de la página (y del visor al navegar con las flechas).
 $heroImages      = [1, 2, 3, 4];

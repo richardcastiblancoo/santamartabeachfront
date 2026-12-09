@@ -1,96 +1,47 @@
 <?php
-include '../../auth/conexion_be.php';
+declare(strict_types=1);
+require_once __DIR__ . '/../../app/bootstrap.php';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $nombre = $_POST['nombre'];
-    $apellido = $_POST['apellido'];
-    $usuario = $_POST['usuario'];
-    $email = $_POST['email'];
-    $password = $_POST['password'];
-    $rol = $_POST['rol'];
+use App\Core\Auth;
+use App\Core\Http;
+use App\Core\Session;
+use App\Core\Upload;
+use App\Models\Usuario;
 
-    // Validar campos obligatorios
-    if (empty($nombre) || empty($apellido) || empty($usuario) || empty($email) || empty($password) || empty($rol)) {
-        echo '
-            <script>
-                alert("Por favor, completa todos los campos obligatorios.");
-                window.location = "usuarios.php";
-            </script>
-        ';
-        exit();
-    }
+Auth::requireAdmin();
+Http::requireMethod('POST');
 
-    // Verificar si el usuario o correo ya existen
-    $check_query = "SELECT * FROM usuarios WHERE usuario = '$usuario' OR email = '$email'";
-    $check_result = mysqli_query($conn, $check_query);
+$datos = [
+    'nombre' => trim((string) ($_POST['nombre'] ?? '')),
+    'apellido' => trim((string) ($_POST['apellido'] ?? '')),
+    'usuario' => trim((string) ($_POST['usuario'] ?? '')),
+    'email' => mb_strtolower(trim((string) ($_POST['email'] ?? ''))),
+    'password' => (string) ($_POST['password'] ?? ''),
+];
+$rol = Usuario::normalizeRole($_POST['rol'] ?? '');
 
-    if (mysqli_num_rows($check_result) > 0) {
-        echo '
-            <script>
-                alert("El usuario o correo electrónico ya están registrados.");
-                window.location = "usuarios.php";
-            </script>
-        ';
-        exit();
-    }
-
-    // Procesar la imagen
-    $imagen_path = null;
-    if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] == 0) {
-        $imagen_nombre = $_FILES['imagen']['name'];
-        $imagen_temp = $_FILES['imagen']['tmp_name'];
-        $imagen_ext = pathinfo($imagen_nombre, PATHINFO_EXTENSION);
-        $imagen_nuevo_nombre = 'user_' . $usuario . '_' . time() . '.' . $imagen_ext;
-        $destino = '../../assets/img/usuarios/' . $imagen_nuevo_nombre;
-        
-        // Crear directorio si no existe
-        if (!file_exists('../../assets/img/usuarios/')) {
-            mkdir('../../assets/img/usuarios/', 0777, true);
-        }
-
-        if (move_uploaded_file($imagen_temp, $destino)) {
-            // Guardar ruta relativa para la base de datos (o absoluta según prefieras, pero relativa es mejor para portabilidad)
-            // En este caso guardaremos la ruta relativa desde la raíz del sitio o la ruta completa de la imagen
-            // Considerando cómo se usa en usuarios.php, parece que se usan URLs completas o rutas relativas.
-            // Guardaremos la ruta relativa a la carpeta assets
-            $imagen_path = 'assets/img/usuarios/' . $imagen_nuevo_nombre;
-        } else {
-            echo '
-                <script>
-                    alert("Error al subir la imagen.");
-                    window.location = "usuarios.php";
-                </script>
-            ';
-            exit();
-        }
-    }
-
-    // Encriptar contraseña
-    $password_hash = password_hash($password, PASSWORD_DEFAULT);
-
-    // Insertar en la base de datos
-    $query = "INSERT INTO usuarios (nombre, apellido, usuario, email, password, rol, imagen) 
-              VALUES ('$nombre', '$apellido', '$usuario', '$email', '$password_hash', '$rol', '$imagen_path')";
-
-    if (mysqli_query($conn, $query)) {
-        echo '
-            <script>
-                alert("Usuario registrado exitosamente.");
-                window.location = "usuarios.php";
-            </script>
-        ';
-    } else {
-        echo '
-            <script>
-                alert("Error al registrar el usuario: ' . mysqli_error($conn) . '");
-                window.location = "usuarios.php";
-            </script>
-        ';
-    }
-
-    mysqli_close($conn);
-} else {
-    header("Location: usuarios.php");
-    exit();
+$error = Usuario::validate($datos, true);
+if ($error === null && Usuario::existsUsuarioOrEmail($datos['usuario'], $datos['email'])) {
+    $error = 'El usuario o correo electrónico ya están registrados.';
 }
-?>
+
+$imagen = null;
+if ($error === null && Upload::has('imagen')) {
+    try {
+        $archivo = Upload::store(Upload::files('imagen')[0], APP_ROOT . '/assets/img/usuarios', Upload::IMAGES, 5 * 1024 * 1024, 'user');
+        $imagen = 'assets/img/usuarios/' . $archivo;
+    } catch (RuntimeException $e) {
+        $error = 'Imagen: ' . $e->getMessage();
+    }
+}
+
+if ($error !== null) {
+    Session::flash('admin_error', $error);
+    Http::redirect('usuarios.php');
+}
+
+pdo()->prepare('INSERT INTO usuarios (nombre, apellido, usuario, email, password, rol, imagen, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
+    ->execute([$datos['nombre'], $datos['apellido'], $datos['usuario'], $datos['email'], password_hash($datos['password'], PASSWORD_DEFAULT), $rol, $imagen]);
+
+Session::flash('admin_ok', 'Usuario registrado exitosamente.');
+Http::redirect('usuarios.php');

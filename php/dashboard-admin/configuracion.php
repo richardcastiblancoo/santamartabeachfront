@@ -1,10 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado. Por favor, inicia sesión como administrador."); window.location = "../../auth/login.php";</script>';
     exit;

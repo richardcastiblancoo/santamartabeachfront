@@ -1,8 +1,5 @@
 <?php
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
+require_once __DIR__ . '/../app/bootstrap.php';
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
@@ -286,7 +283,9 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
                         <span data-key="tab-register" class="text-sm font-bold leading-normal">Registrarse</span>
                     </a>
                 </nav>
+                <?= flash_alert('login_error', 'login_ok') ?>
                 <form action="login_usuario_be.php" method="POST" class="flex flex-col gap-5">
+                    <?= csrf_field() ?>
                     <label class="flex flex-col gap-2">
                         <span data-key="label-user" class="text-sm font-bold text-white">Usuario</span>
                         <div class="relative">
@@ -325,7 +324,7 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
                     </label>
 
                     <!-- Widget de Cloudflare Turnstile dentro del formulario -->
-                    <div class="cf-turnstile" data-sitekey="0x4AAAAAADOhGMjKIxGqA8YD" data-theme="dark"></div>
+                    <div class="cf-turnstile" data-sitekey="<?= e(\App\Services\Turnstile::siteKey() ?: '0x4AAAAAADOhGMjKIxGqA8YD') ?>" data-theme="dark"></div>
 
                     <button
                         type="submit"

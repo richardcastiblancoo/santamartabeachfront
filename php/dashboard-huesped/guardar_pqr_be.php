@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireLogin();
 include '../../auth/conexion_be.php';
 
 // Vuelve al panel con un código que muestra la alerta animada
@@ -20,10 +21,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $usuario_id = (int) $_SESSION['id'];
 $tipo = trim((string) ($_POST['tipo'] ?? ''));
-$asunto = trim((string) ($_POST['asunto'] ?? ''));
-$mensaje = trim((string) ($_POST['mensaje'] ?? ''));
+$asunto = mb_substr(trim((string) ($_POST['asunto'] ?? '')), 0, 100);
+$mensaje = mb_substr(trim((string) ($_POST['mensaje'] ?? '')), 0, 5000);
 
-if ($asunto === '' || $mensaje === '' || $tipo === '') {
+// Máximo 10 solicitudes por hora por usuario
+App\Core\RateLimiter::throttle('pqr:' . $usuario_id, 10, 3600);
+
+if ($asunto === '' || $mensaje === '' || !in_array($tipo, ['Petición', 'Queja', 'Reclamo', 'Sugerencia'], true)) {
     volver('falta');
 }
 

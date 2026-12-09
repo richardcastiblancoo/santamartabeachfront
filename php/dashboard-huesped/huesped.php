@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireLogin();
 if (!isset($_SESSION['usuario'])) {
     echo '<script>alert("Por favor inicia sesión"); window.location = "../../auth/login.php";</script>';
     die();
@@ -15,10 +16,10 @@ $result_apartamentos = $conn->query($sql_apartamentos);
 $usuario_id = $_SESSION['id'];
 
 // Verificar si es usuario de Google
-$sql_user_check = "SELECT google_id, is_verified FROM usuarios WHERE id = '$usuario_id'";
-$result_user_check = $conn->query($sql_user_check);
-$user_data_check = $result_user_check->fetch_assoc();
-$is_google_user = !empty($user_data_check['google_id']);
+$stUser = pdo()->prepare('SELECT google_id, clerk_id, is_verified FROM usuarios WHERE id = ?');
+$stUser->execute([(int) $usuario_id]);
+$user_data_check = $stUser->fetch() ?: [];
+$is_google_user = !empty($user_data_check['google_id']) || !empty($user_data_check['clerk_id']);
 $is_verified = !empty($user_data_check['is_verified']) && $user_data_check['is_verified'] == 1;
 
 // Si es Google user, asumimos verificado para efectos visuales
@@ -26,8 +27,10 @@ if ($is_google_user) {
     $is_verified = true;
 }
 
-$sql_pqr = "SELECT * FROM pqr WHERE usuario_id = '$usuario_id' ORDER BY fecha_creacion DESC";
-$result_pqr = $conn->query($sql_pqr);
+$stPqr = $conn->prepare('SELECT * FROM pqr WHERE usuario_id = ? ORDER BY fecha_creacion DESC');
+$stPqr->bind_param('i', $usuario_id);
+$stPqr->execute();
+$result_pqr = $stPqr->get_result();
 
 $pqr_list = [];
 $num_pqr_activas = 0;
@@ -124,13 +127,9 @@ $proxima = $reservas_activas[0] ?? null;
 $diasFaltan = ($proxima && !empty($proxima['f_in']))
     ? (int) floor((strtotime($proxima['f_in']) - strtotime($fecha_actual)) / 86400) : null;
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 
 // Determinar imagen de perfil (Google vs Local)
-$profile_image = 'https://avatar.iran.liara.run/public/30';
+$profile_image = '/php/avatar.php?name=' . rawurlencode(trim(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido'] ?? '')));
 if (!empty($_SESSION['imagen'])) {
     $img_session = trim($_SESSION['imagen']);
     // Verificar si es una URL completa (http/https)
@@ -574,7 +573,7 @@ if (!empty($_SESSION['imagen'])) {
                                     </div>
                                     <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#2d2920] mt-1">
                                         <p class="text-xs text-neutral-400"><span data-key="lbl-booked-on">Reservado el</span> <?= $fmtFecha($r['creado_en'] ?? null, 'd M Y, H:i') ?></p>
-                                        <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-gold-400 text-black text-sm font-bold shadow-md hover:bg-gold-300 hover:shadow-lg transition-all transform active:scale-95" data-key="view-details">
+                                        <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, <?= e(js((string) $r['titulo'])) ?>)" class="flex items-center justify-center rounded-lg h-9 px-4 bg-gold-400 text-black text-sm font-bold shadow-md hover:bg-gold-300 hover:shadow-lg transition-all transform active:scale-95" data-key="view-details">
                                             Ver detalles
                                         </button>
                                     </div>
@@ -638,7 +637,7 @@ if (!empty($_SESSION['imagen'])) {
                                                     <span class="mr-1 material-symbols-outlined text-sm">star</span><span data-key="btn-review">Dejar reseña</span>
                                                 </button>
                                             <?php endif; ?>
-                                            <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, '<?= htmlspecialchars($r['titulo'], ENT_QUOTES) ?>')" class="flex items-center rounded-lg h-8 px-3 border border-[#2d2920] text-xs font-bold text-neutral-300 hover:border-primary hover:text-primary transition-colors">
+                                            <button onclick="openBookingModal(<?= (int) $r['apartamento_id'] ?>, <?= e(js((string) $r['titulo'])) ?>)" class="flex items-center rounded-lg h-8 px-3 border border-[#2d2920] text-xs font-bold text-neutral-300 hover:border-primary hover:text-primary transition-colors">
                                                 <span class="mr-1 material-symbols-outlined text-sm">replay</span><span data-key="btn-book-again">Reservar de nuevo</span>
                                             </button>
                                         </div>
@@ -691,7 +690,7 @@ if (!empty($_SESSION['imagen'])) {
                                                 <span class="font-bold text-white">$<?php echo number_format($apt_precio, 0, ',', '.'); ?></span>
                                                 <span class=""> / noche</span>
                                             </div>
-                                            <button onclick="openBookingModal(<?php echo $apt_id; ?>, '<?php echo $apt_titulo_js; ?>')" class="flex items-center justify-center rounded-lg h-9 px-4 bg-gold-400 text-black text-sm font-bold shadow-md hover:bg-gold-300 hover:shadow-lg transition-all transform active:scale-95">
+                                            <button onclick="openBookingModal(<?= (int) $apt_id ?>, <?= e(js((string) ($apt['titulo'] ?? 'Apartamento'))) ?>)" class="flex items-center justify-center rounded-lg h-9 px-4 bg-gold-400 text-black text-sm font-bold shadow-md hover:bg-gold-300 hover:shadow-lg transition-all transform active:scale-95">
                                                 Quiero reservar
                                             </button>
                                         </div>
@@ -729,13 +728,13 @@ if (!empty($_SESSION['imagen'])) {
                                 elseif ($pqr['estado'] == 'En Progreso') $estadoClass = 'bg-gold-400/15 text-gold-300';
                                 else $estadoClass = 'bg-emerald-500/15 text-emerald-400';
                             ?>
-                                <div class="p-4 hover:bg-white/5 transition-colors cursor-pointer" onclick="verDetallePQR(<?php echo $pqr['id']; ?>)">
+                                <div class="p-4 hover:bg-white/5 transition-colors cursor-pointer" onclick="verDetallePQR(<?= (int) $pqr['id'] ?>)">
                                     <div class="flex justify-between items-start mb-1">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-xs font-bold text-neutral-400">#<?php echo $pqr['id']; ?></span>
+                                            <span class="text-xs font-bold text-neutral-400">#<?= (int) $pqr['id'] ?></span>
                                             <span class="text-[10px] font-medium bg-[#1b1a17] text-neutral-300 px-1.5 py-0.5 rounded border border-[#2d2920]"><?php echo htmlspecialchars($pqr['tipo'] ?? 'Petición'); ?></span>
                                         </div>
-                                        <span class="<?php echo $estadoClass; ?> text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"><?php echo $pqr['estado']; ?></span>
+                                        <span class="<?php echo $estadoClass; ?> text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"><?= e($pqr['estado']) ?></span>
                                     </div>
                                     <h4 class="text-sm font-bold text-white mb-1 line-clamp-1"><?php echo htmlspecialchars($pqr['asunto']); ?></h4>
                                     <p class="text-xs text-neutral-400 line-clamp-2"><?php echo htmlspecialchars($pqr['mensaje']); ?></p>
@@ -875,8 +874,12 @@ if (!empty($_SESSION['imagen'])) {
 
                     <?php if (!$is_google_user): ?>
                         <div>
+                            <label for="f-current-pass" class="block text-xs font-bold text-white mb-1.5">Contraseña actual <span class="font-normal text-neutral-400">(solo para cambiar correo o contraseña)</span></label>
+                            <input id="f-current-pass" name="current_password" autocomplete="current-password" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="password" placeholder="••••••••" />
+                        </div>
+                        <div>
                             <label for="f-password-8" class="block text-xs font-bold text-white mb-1.5">Nueva Contraseña</label>
-                            <input id="f-password-8" name="password" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="password" placeholder="••••••••" />
+                            <input id="f-password-8" name="password" minlength="8" maxlength="128" autocomplete="new-password" class="w-full bg-[#1b1a17] border border-[#2d2920] focus:border-gold-400 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary text-white" type="password" placeholder="••••••••" />
                         </div>
                     <?php endif; ?>
                 </div>
@@ -1083,7 +1086,7 @@ if (!empty($_SESSION['imagen'])) {
                         html += `<div class="relative pl-4 border-l-2 border-[#2d2920] space-y-6 mt-4">`;
 
                         respuestas.forEach(res => {
-                            let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(res.nombre + ' ' + res.apellido) + '&background=d4af37&color=0b0b0b';
+                            let adminImg = '/php/avatar.php?name=' + encodeURIComponent(res.nombre + ' ' + res.apellido) + '&background=d4af37&color=0b0b0b';
                             if (res.imagen && res.imagen.trim() !== '') {
                                 adminImg = res.imagen.startsWith('assets/') ? '../../' + res.imagen : '../../assets/img/usuarios/' + res.imagen;
                             }
@@ -1092,7 +1095,7 @@ if (!empty($_SESSION['imagen'])) {
                                 <div class="relative">
                                     <div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-primary border-2 border-[#0b0b0b]"></div>
                                     <div class="flex gap-3">
-                                        <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 border border-[#2d2920]" style="background-image: url('${adminImg}');"></div>
+                                        <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 border border-[#2d2920]" style="background-image: url('${esc(adminImg).replace(/[()']/g, "")}');"></div>
                                         <div class="flex-1">
                                             <div class="flex items-baseline justify-between mb-1">
                                                 <span class="text-sm font-bold text-white">${esc(res.nombre)} ${esc(res.apellido)} <span class="text-xs font-normal text-neutral-400">(Admin)</span></span>
@@ -1101,7 +1104,7 @@ if (!empty($_SESSION['imagen'])) {
                                             <div class="bg-[#1b1a17] p-3 rounded-lg rounded-tl-none border border-[#2d2920] shadow-sm">
                                                 <p class="text-sm text-neutral-200">${esc(res.mensaje)}</p>
                                                 ${res.archivo ? `
-                                                    <a href="../../${res.archivo}" target="_blank" class="flex items-center gap-2 mt-3 p-2 bg-[#1b1a17] rounded border border-[#2d2920] hover:bg-white/10 transition-colors group">
+                                                    <a href="/${encodeURI(String(res.archivo).replace(/^\/+/, "").replace(/\.\.\//g, ""))}" target="_blank" class="flex items-center gap-2 mt-3 p-2 bg-[#1b1a17] rounded border border-[#2d2920] hover:bg-white/10 transition-colors group">
                                                         <span class="material-symbols-outlined text-red-500 group-hover:scale-110 transition-transform">description</span>
                                                         <span class="text-xs font-bold text-neutral-300">Ver archivo adjunto</span>
                                                     </a>
@@ -1407,6 +1410,7 @@ if (!empty($_SESSION['imagen'])) {
 
         window.addEventListener('message', (event) => {
             if (!event || !event.data) return;
+            if (event.origin !== window.location.origin) return;
             if (event.data.type === 'reservation_completed') {
                 closeApartmentModal();
                 switchTab('upcoming');
@@ -1485,6 +1489,14 @@ if (!empty($_SESSION['imagen'])) {
             it: { foto: ['Foto aggiornata!', 'La tua nuova foto profilo è pronta. Stai benissimo!'], ok: ['Profilo aggiornato!', 'I tuoi dati sono stati salvati.'], dup: ['Già in uso', 'Questo utente o email appartiene a un altro account.'], grande: ['Foto troppo pesante', 'L’immagine supera i 5 MB. Scegline una più leggera.'], tipo: ['Formato non valido', 'Usa un’immagine JPG, PNG, WEBP o GIF.'], error: ['Qualcosa è andato storto', 'Non è stato possibile salvare le modifiche. Riprova.'], btn: 'Capito', lista: 'Foto pronta — premi «Salva» per applicarla' },
             pt: { foto: ['Foto atualizada!', 'Sua nova foto de perfil está pronta. Ficou ótima!'], ok: ['Perfil atualizado!', 'Seus dados foram salvos com sucesso.'], dup: ['Já está em uso', 'Esse usuário ou e-mail pertence a outra conta.'], grande: ['Foto muito pesada', 'A imagem passa de 5 MB. Escolha uma mais leve.'], tipo: ['Formato inválido', 'Use uma imagem JPG, PNG, WEBP ou GIF.'], error: ['Algo deu errado', 'Não foi possível salvar as alterações. Tente novamente.'], btn: 'Entendi', lista: 'Foto pronta — clique em «Salvar» para aplicar' }
         };
+        // Avisos de seguridad del perfil
+        Object.entries({
+            es: { pass_actual: ['Contraseña actual incorrecta', 'Para cambiar tu correo o contraseña escribe tu contraseña actual.'], pass_debil: ['Contraseña débil', 'Usa al menos 8 caracteres con letras y números.'], datos: ['Revisa tus datos', 'El nombre, usuario o correo no son válidos.'] },
+            en: { pass_actual: ['Wrong current password', 'To change your email or password, type your current password.'], pass_debil: ['Weak password', 'Use at least 8 characters with letters and numbers.'], datos: ['Check your details', 'The name, username or email is not valid.'] },
+            fr: { pass_actual: ['Mot de passe actuel incorrect', 'Pour changer votre e-mail ou mot de passe, saisissez votre mot de passe actuel.'], pass_debil: ['Mot de passe faible', 'Au moins 8 caractères avec lettres et chiffres.'], datos: ['Vérifiez vos données', 'Le nom, l’utilisateur ou l’e-mail ne sont pas valides.'] },
+            it: { pass_actual: ['Password attuale errata', 'Per cambiare email o password inserisci la password attuale.'], pass_debil: ['Password debole', 'Almeno 8 caratteri con lettere e numeri.'], datos: ['Controlla i tuoi dati', 'Nome, utente o email non validi.'] },
+            pt: { pass_actual: ['Senha atual incorreta', 'Para mudar seu e-mail ou senha, digite sua senha atual.'], pass_debil: ['Senha fraca', 'Use pelo menos 8 caracteres com letras e números.'], datos: ['Verifique seus dados', 'O nome, usuário ou e-mail não são válidos.'] },
+        }).forEach(([l, t]) => Object.assign(PERFIL_TXT[l] || (PERFIL_TXT[l] = {}), t));
         const AVISOS_TXT = {
             es: { pqr_ok: ['¡Solicitud enviada!', 'Recibimos tu PQR. Te responderemos muy pronto; verás la respuesta en «Mis Solicitudes».'], sug_ok: ['¡Gracias por tu idea!', 'Tu sugerencia llegó al equipo. Nos ayuda a mejorar tu estadía.'], res_ok: ['¡Gracias por tu reseña!', 'Tu opinión ya está guardada y ayuda a otros viajeros a elegir.'], falta: ['Faltan datos', 'Completa todos los campos antes de enviar.'], estrellas: ['Elige tu calificación', 'Toca de 1 a 5 estrellas antes de enviar tu reseña.'] },
             en: { pqr_ok: ['Request sent!', 'We received your request. We will reply soon; you will see it under "My Requests".'], sug_ok: ['Thanks for your idea!', 'Your suggestion reached our team. It helps us improve your stay.'], res_ok: ['Thanks for your review!', 'Your review is saved and helps other travelers choose.'], falta: ['Missing information', 'Please fill in every field before sending.'], estrellas: ['Choose your rating', 'Tap 1 to 5 stars before sending your review.'] },
@@ -1649,7 +1661,7 @@ if (!empty($_SESSION['imagen'])) {
                             if ("Notification" in window && Notification.permission === "granted") {
                                 const newResp = data.notifications[0];
                                 if (newResp) {
-                                    let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(newResp.nombre + ' ' + newResp.apellido) + '&background=d4af37&color=0b0b0b';
+                                    let adminImg = '/php/avatar.php?name=' + encodeURIComponent(newResp.nombre + ' ' + newResp.apellido) + '&background=d4af37&color=0b0b0b';
                                     if (newResp.imagen && newResp.imagen.trim() !== '') {
                                         adminImg = newResp.imagen.startsWith('assets/') ? '../../' + newResp.imagen : '../../assets/img/usuarios/' + newResp.imagen;
                                     }
@@ -1669,7 +1681,7 @@ if (!empty($_SESSION['imagen'])) {
                         if (data.notifications.length > 0) {
                             let html = '';
                             data.notifications.forEach((notif, index) => {
-                                let adminImg = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(notif.nombre + ' ' + notif.apellido) + '&background=d4af37&color=0b0b0b';
+                                let adminImg = '/php/avatar.php?name=' + encodeURIComponent(notif.nombre + ' ' + notif.apellido) + '&background=d4af37&color=0b0b0b';
                                 if (notif.imagen && notif.imagen.trim() !== '') {
                                     adminImg = notif.imagen.startsWith('assets/') ? '../../' + notif.imagen : '../../assets/img/usuarios/' + notif.imagen;
                                 }
@@ -1682,7 +1694,7 @@ if (!empty($_SESSION['imagen'])) {
                                 html += `
                                     <div class="p-3 border-b border-[#2d2920] hover:bg-white/5 cursor-pointer transition-colors" onclick="abrirNotificacionHuesped(${index})">
                                         <div class="flex gap-3">
-                                            <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${adminImg}');"></div>
+                                            <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${esc(adminImg).replace(/[()']/g, "")}');"></div>
                                             <div class="flex-1 overflow-hidden">
                                                 <div class="flex justify-between items-start">
                                                     <p class="text-sm font-bold text-white truncate">${esc(notif.nombre)} ${esc(notif.apellido)}</p>

@@ -2,36 +2,19 @@
 
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
+use App\Core\Env;
+use App\Services\Mailer;
 
-require_once __DIR__ . '/../PHPMailer/Exception.php';
-require_once __DIR__ . '/../PHPMailer/PHPMailer.php';
-require_once __DIR__ . '/../PHPMailer/SMTP.php';
+require_once __DIR__ . '/../../app/bootstrap.php';
 
-const RESERVA_SMTP_HOST = 'smtp.hostinger.com';
-const RESERVA_SMTP_PORT = 465;
-const RESERVA_SMTP_USER = 'mauroperlaza@santamartabeachfront.com';
-const RESERVA_SMTP_PASS = 'Mauroperlaza2026#';
-const RESERVA_FROM_EMAIL = 'mauroperlaza@santamartabeachfront.com';
-const RESERVA_FROM_NAME = 'Santamartabeachfront';
-const RESERVA_ADMIN_EMAIL = 'richardcastiblanco300@gmail.com';
-const RESERVA_CONTACT_EMAIL = 'richardcastiblanco4@gmail.com';
-const RESERVA_WHATSAPP = '+57 318 3813381';
+// Configuración de correo: viene del .env (SMTP_*, MAIL_*). Nunca escribir contraseñas aquí.
+define('RESERVA_ADMIN_EMAIL', (string) Env::get('MAIL_ADMIN_ADDRESS', Mailer::fromAddress()));
+define('RESERVA_CONTACT_EMAIL', (string) Env::get('MAIL_CONTACT_ADDRESS', Mailer::fromAddress()));
+define('RESERVA_WHATSAPP', (string) Env::get('CONTACT_WHATSAPP', ''));
 
 function crearMailerReserva(): PHPMailer
 {
-    $mail = new PHPMailer(true);
-    $mail->isSMTP();
-    $mail->Host = RESERVA_SMTP_HOST;
-    $mail->SMTPAuth = true;
-    $mail->Username = RESERVA_SMTP_USER;
-    $mail->Password = RESERVA_SMTP_PASS;
-    $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-    $mail->Port = RESERVA_SMTP_PORT;
-    $mail->CharSet = 'UTF-8';
-    $mail->setFrom(RESERVA_FROM_EMAIL, RESERVA_FROM_NAME);
-    $mail->isHTML(true);
-
-    return $mail;
+    return Mailer::create();
 }
 
 function escaparTextoCorreo(?string $valor): string

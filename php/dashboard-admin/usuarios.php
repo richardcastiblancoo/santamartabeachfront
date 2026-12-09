@@ -1,55 +1,30 @@
 <?php
-session_start();
+declare(strict_types=1);
+require_once __DIR__ . '/../../app/bootstrap.php';
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
-include '../../auth/conexion_be.php';
+use App\Core\Auth;
+use App\Models\Usuario;
 
-// Configuración de paginación y filtros
+Auth::requireAdmin();
+
+// Paginación y filtros
 $limit = 11;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$role_filter = (string) ($_GET['role'] ?? 'all');
+if (!in_array($role_filter, ['all', 'guest', 'admin'], true)) {
+    $role_filter = 'all';
+}
+$search_query = trim((string) ($_GET['search'] ?? ''));
+
+$total_rows = Usuario::countSearch($search_query, $role_filter);
+$total_pages = max(1, (int) ceil($total_rows / $limit));
+$page = min(max(1, (int) ($_GET['page'] ?? 1)), $total_pages);
 $offset = ($page - 1) * $limit;
+$usuarios = Usuario::search($search_query, $role_filter, $limit, $offset);
 
-$role_filter = isset($_GET['role']) ? $_GET['role'] : 'all';
-$search_query = isset($_GET['search']) ? mysqli_real_escape_string($conn, $_GET['search']) : '';
-
-// Construir la consulta base
-$where_clause = "WHERE 1=1";
-
-if ($role_filter === 'guest') {
-    $where_clause .= " AND (rol = 'Huésped' OR rol = 'guest')";
-} elseif ($role_filter === 'admin') {
-    $where_clause .= " AND (rol = 'Admin' OR rol = 'admin')";
-}
-
-if (!empty($search_query)) {
-    $where_clause .= " AND (nombre LIKE '%$search_query%' OR apellido LIKE '%$search_query%' OR usuario LIKE '%$search_query%' OR email LIKE '%$search_query%')";
-}
-
-// Obtener total de registros para paginación
-$count_sql = "SELECT COUNT(*) as total FROM usuarios $where_clause";
-$count_result = mysqli_query($conn, $count_sql);
-$total_rows = mysqli_fetch_assoc($count_result)['total'];
-$total_pages = ceil($total_rows / $limit);
-
-// Obtener usuarios con paginación
-$sql = "SELECT * FROM usuarios $where_clause ORDER BY reg_date DESC LIMIT $limit OFFSET $offset";
-$result = mysqli_query($conn, $sql);
-
-// Contadores globales (para las pestañas)
-$total_users_sql = "SELECT COUNT(*) as count FROM usuarios";
-$total_users_res = mysqli_query($conn, $total_users_sql);
-$total_users = mysqli_fetch_assoc($total_users_res)['count'];
-
-$total_guests_sql = "SELECT COUNT(*) as count FROM usuarios WHERE rol='Huésped' OR rol='guest'";
-$total_guests_res = mysqli_query($conn, $total_guests_sql);
-$total_guests = mysqli_fetch_assoc($total_guests_res)['count'];
-
-$total_admins_sql = "SELECT COUNT(*) as count FROM usuarios WHERE rol='Admin' OR rol='admin'";
-$total_admins_res = mysqli_query($conn, $total_admins_sql);
-$total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
+// Contadores para las pestañas
+$total_users = Usuario::countSearch('', 'all');
+$total_guests = Usuario::countSearch('', 'guest');
+$total_admins = Usuario::countSearch('', 'admin');
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
@@ -87,6 +62,7 @@ $total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
                 </div>
             </header>
             <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 scroll-smooth">
+                <?= flash_alert('admin_error', 'admin_ok') ?>
                 <section id="users-header">
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
@@ -136,58 +112,9 @@ $total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-[#2d2920] text-sm">
-                                    <?php
-                                    if (mysqli_num_rows($result) > 0) {
-                                        while ($row = mysqli_fetch_assoc($result)) {
-                                            // Manejo de la imagen
-                                            $imagen = !empty($row['imagen']) ? (strpos($row['imagen'], 'assets/') === 0 ? '../../' . $row['imagen'] : '../../assets/img/usuarios/' . $row['imagen']) : 'https://ui-avatars.com/api/?name=' . urlencode($row['nombre'] . ' ' . $row['apellido']) . '&background=random';
-
-                                            // Estilos según rol
-                                            $rol_class = ($row['rol'] == 'Admin' || $row['rol'] == 'admin') ? 'bg-gold-400/10 text-gold-300 dark:bg-gold-400/10 dark:text-gold-300' : 'bg-[#1b1a17] text-neutral-100 dark:bg-[#2d2920]/50 dark:text-neutral-300';
-
-                                            echo '
-                                            <tr class="group hover:bg-[#1b1a17] transition-colors">
-                                                <td class="px-6 py-4 text-neutral-400">#' . $row['id'] . '</td>
-                                                <td class="px-6 py-4">
-                                                    <div class="flex items-center gap-3">
-                                                        <div class="size-11 rounded-full bg-cover bg-center shrink-0 border border-[#2d2920] shadow-sm" style="background-image: url(\'' . $imagen . '\');"></div>
-                                                        <span class="font-bold text-white">' . htmlspecialchars($row['nombre'] . ' ' . $row['apellido']) . '</span>
-                                                    </div>
-                                                </td>
-                                                <td class="px-6 py-4 text-neutral-300">' . htmlspecialchars($row['email']) . '</td>
-                                                <td class="px-6 py-4 text-center">
-                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold ' . $rol_class . ' uppercase">' . htmlspecialchars($row['rol']) . '</span>
-                                                </td>
-                                                <td class="px-6 py-4 text-neutral-400">' . date('d M Y', strtotime($row['reg_date'])) . '</td>
-                                                <td class="px-6 py-4">
-                                                    <span class="inline-flex items-center gap-1.5 py-1 px-2 rounded-full text-xs font-medium bg-green-900/20 text-green-400">
-                                                        <span class="size-1.5 rounded-full bg-green-600"></span>
-                                                        Activo
-                                                    </span>
-                                                </td>
-                                                <td class="px-6 py-4 text-right">
-                                                    <div class="flex justify-end gap-1">
-                                                        <button class="p-2 hover:bg-primary/10 text-text-secondary hover:text-primary rounded-lg transition-colors" title="Ver perfil" 
-                                                            onclick="openPreviewModal(' . htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') . ')">
-                                                            <span class="material-symbols-outlined text-lg">visibility</span>
-                                                        </button>
-                                                        <button class="p-2 hover:bg-primary/10 text-text-secondary hover:text-primary rounded-lg transition-colors" title="Editar"
-                                                            onclick="openEditModal(' . htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') . ')">
-                                                            <span class="material-symbols-outlined text-lg">edit</span>
-                                                        </button>
-                                                        <button class="p-2 hover:bg-red-500/10 text-text-secondary hover:text-red-400 rounded-lg transition-colors" title="Dar de baja" 
-                                                            onclick="openDeleteModal(' . $row['id'] . ')">
-                                                            <span class="material-symbols-outlined text-lg">person_remove</span>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            ';
-                                        }
-                                    } else {
-                                        echo '<tr><td colspan="6" class="px-6 py-4 text-center text-text-secondary">No hay usuarios registrados.</td></tr>';
-                                    }
-                                    ?>
+                                    <?php if ($usuarios): foreach ($usuarios as $row): include APP_DIR . '/Views/admin/usuario_fila.php'; endforeach; else: ?>
+                                    <tr><td colspan="7" class="px-6 py-4 text-center text-text-secondary">No hay usuarios registrados.</td></tr>
+                                    <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
@@ -199,13 +126,13 @@ $total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
                             </p>
                             <div class="flex gap-2">
                                 <?php if ($page > 1): ?>
-                                    <a href="?page=<?php echo $page - 1; ?>&role=<?php echo $role_filter; ?>&search=<?php echo urlencode($search_query); ?>" class="px-4 py-1.5 text-xs font-semibold border border-[#2d2920] rounded-lg text-text-secondary hover:bg-[#1b1a17] transition-colors">Anterior</a>
+                                    <a href="?page=<?php echo $page - 1; ?>&role=<?= e($role_filter) ?>&search=<?php echo urlencode($search_query); ?>" class="px-4 py-1.5 text-xs font-semibold border border-[#2d2920] rounded-lg text-text-secondary hover:bg-[#1b1a17] transition-colors">Anterior</a>
                                 <?php else: ?>
                                     <button class="px-4 py-1.5 text-xs font-semibold border border-[#2d2920] rounded-lg text-text-secondary opacity-50 cursor-not-allowed" disabled>Anterior</button>
                                 <?php endif; ?>
 
                                 <?php if ($page < $total_pages): ?>
-                                    <a href="?page=<?php echo $page + 1; ?>&role=<?php echo $role_filter; ?>&search=<?php echo urlencode($search_query); ?>" class="px-4 py-1.5 text-xs font-semibold border border-[#2d2920] rounded-lg text-text-secondary hover:bg-[#1b1a17] transition-colors">Siguiente</a>
+                                    <a href="?page=<?php echo $page + 1; ?>&role=<?= e($role_filter) ?>&search=<?php echo urlencode($search_query); ?>" class="px-4 py-1.5 text-xs font-semibold border border-[#2d2920] rounded-lg text-text-secondary hover:bg-[#1b1a17] transition-colors">Siguiente</a>
                                 <?php else: ?>
                                     <button class="px-4 py-1.5 text-xs font-semibold border border-[#2d2920] rounded-lg text-text-secondary opacity-50 cursor-not-allowed" disabled>Siguiente</button>
                                 <?php endif; ?>
@@ -218,6 +145,7 @@ $total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
         <div class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4 backdrop-blur-sm" id="add-user-modal">
             <div class="bg-card-dark w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
                 <form action="guardar_usuario_be.php" method="POST" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
                     <div class="p-6 border-b border-[#2d2920] flex justify-between items-center sticky top-0 bg-card-dark z-10">
                         <h3 class="text-xl font-bold text-white flex items-center gap-2">
                             <span class="material-symbols-outlined text-primary">person_add</span>
@@ -293,6 +221,7 @@ $total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
         <div class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4 backdrop-blur-sm" id="edit-user-modal">
             <div class="bg-card-dark w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
                 <form action="editar_usuario_be.php" method="POST" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="id" id="edit-id">
                     <div class="p-6 border-b border-[#2d2920] flex justify-between items-center sticky top-0 bg-card-dark z-10">
                         <h3 class="text-xl font-bold text-white flex items-center gap-2">
@@ -435,7 +364,11 @@ $total_admins = mysqli_fetch_assoc($total_admins_res)['count'];
                 </div>
                 <div class="p-6 bg-[#1b1a17]/50 border-t border-[#2d2920] flex justify-center gap-3">
                     <button class="px-6 py-2.5 text-sm font-bold text-text-secondary hover:text-text-main transition-colors" onclick="closeDeleteModal()">Cancelar</button>
-                    <a id="confirm-delete-btn" href="#" class="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-bold rounded-lg shadow-lg shadow-red-500/30 transition-all">Eliminar</a>
+                    <form method="POST" action="eliminar_usuario_be.php" class="inline">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" id="confirm-delete-id" value="">
+                        <button type="submit" id="confirm-delete-btn" class="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-bold rounded-lg shadow-lg shadow-red-500/30 transition-all">Eliminar</button>
+                    </form>
                 </div>
             </div>
         </div>

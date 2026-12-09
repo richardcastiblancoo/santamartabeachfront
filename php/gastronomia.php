@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../app/bootstrap.php';
 
 /*
  * Lugares recomendados (gastronomía) – Santamarta Beachfront
@@ -9,10 +10,7 @@ declare(strict_types=1);
  * elegir otro idioma.
  */
 
-function e(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
+// e() (escapar HTML) viene de app/helpers.php
 
 /** Solo los dígitos del teléfono, para el enlace tel:. Vacío si no hay número. */
 function telDigits(?string $tel): string

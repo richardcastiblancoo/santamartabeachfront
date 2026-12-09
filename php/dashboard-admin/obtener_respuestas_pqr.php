@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 include '../../auth/conexion_be.php';
 
 if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] != 'Admin' && $_SESSION['rol'] != 'admin')) {
@@ -12,20 +13,12 @@ if (!isset($_GET['pqr_id'])) {
     exit();
 }
 
-$pqr_id = mysqli_real_escape_string($conn, $_GET['pqr_id']);
+$st = pdo()->prepare('SELECT r.id, r.pqr_id, r.admin_id, r.mensaje, r.archivo, r.fecha_respuesta, u.nombre, u.apellido, u.imagen
+        FROM respuestas_pqr r
+        LEFT JOIN usuarios u ON r.admin_id = u.id
+        WHERE r.pqr_id = ?
+        ORDER BY r.fecha_respuesta ASC');
+$st->execute([(int) $_GET['pqr_id']]);
 
-$sql = "SELECT r.*, u.nombre, u.apellido, u.imagen 
-        FROM respuestas_pqr r 
-        LEFT JOIN usuarios u ON r.admin_id = u.id 
-        WHERE r.pqr_id = '$pqr_id' 
-        ORDER BY r.fecha_respuesta ASC";
-
-$result = mysqli_query($conn, $sql);
-$respuestas = [];
-
-while($row = mysqli_fetch_assoc($result)) {
-    $respuestas[] = $row;
-}
-
-echo json_encode($respuestas);
-?>
+header('Content-Type: application/json; charset=utf-8');
+echo json_encode($st->fetchAll(), JSON_UNESCAPED_UNICODE);

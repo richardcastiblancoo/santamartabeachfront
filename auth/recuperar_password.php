@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/../app/bootstrap.php'; ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
 
@@ -64,7 +65,9 @@
                     <p class="text-[#617c89] dark:text-gray-400">Ingresa tu correo electrónico y te enviaremos instrucciones para restablecerla.</p>
                 </div>
 
+                <?= flash_alert('recuperar_error', 'recuperar_ok') ?>
                 <form action="enviar_link_recuperacion.php" method="POST" class="flex flex-col gap-5">
+                    <?= csrf_field() ?>
                     <label class="flex flex-col gap-2">
                         <p class="text-sm font-bold text-[#111618] dark:text-white">Correo Electrónico</p>
                         <div class="relative">

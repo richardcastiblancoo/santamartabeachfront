@@ -50,7 +50,7 @@ function checkNotifications() {
             const newPqr = data.notifications[0];
             if (newPqr) {
               let imagenUsuario =
-                "https://ui-avatars.com/api/?name=" +
+                "/php/avatar.php?name=" +
                 encodeURIComponent(newPqr.nombre + " " + newPqr.apellido) +
                 "&background=random";
               if (newPqr.imagen) {
@@ -79,7 +79,7 @@ function checkNotifications() {
           let html = "";
           data.notifications.forEach((notif, index) => {
             let imagenUsuario =
-              "https://ui-avatars.com/api/?name=" +
+              "/php/avatar.php?name=" +
               encodeURIComponent(notif.nombre + " " + notif.apellido) +
               "&background=random";
             if (notif.imagen) {
@@ -95,13 +95,13 @@ function checkNotifications() {
             html += `
                                     <div class="p-3 border-b border-[#2d2920] hover:bg-[#2d2920]/50 cursor-pointer transition-colors" onclick="abrirNotificacion(${index})">
                                         <div class="flex gap-3">
-                                            <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${imagenUsuario}');"></div>
+                                            <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${escHtml(imagenUsuario).replace(/[()']/g, "")}');"></div>
                                             <div class="flex-1 overflow-hidden">
                                                 <div class="flex justify-between items-start">
                                                     <p class="text-sm font-bold text-white truncate">${escHtml(notif.nombre)} ${escHtml(notif.apellido)}</p>
                                                     <span class="text-[10px] text-text-secondary">${time}</span>
                                                 </div>
-                                                <p class="text-xs text-primary font-medium mb-0.5">Nueva PQR #${notif.id}</p>
+                                                <p class="text-xs text-primary font-medium mb-0.5">Nueva PQR #${parseInt(notif.id, 10)}</p>
                                                 <p class="text-xs text-text-secondary truncate">${escHtml(notif.asunto)}</p>
                                             </div>
                                         </div>
@@ -219,7 +219,7 @@ function verDetallePQR(pqr) {
 
   // Imagen del usuario
   let imagenUsuario =
-    "https://ui-avatars.com/api/?name=" +
+    "/php/avatar.php?name=" +
     encodeURIComponent(pqr.nombre + " " + pqr.apellido) +
     "&background=random";
   if (pqr.imagen) {
@@ -253,20 +253,20 @@ function verDetallePQR(pqr) {
   // Renderizar mensaje inicial
   mensajeInicialContainer.innerHTML = `
                 <div class="bg-[#1b1a17] p-4 rounded-lg flex items-center gap-4 border border-[#2d2920] mb-6">
-                    <div class="w-12 h-12 rounded-full bg-cover bg-center shrink-0 border-2 border-[#2d2920] shadow-sm" style="background-image: url('${imagenUsuario}');"></div>
+                    <div class="w-12 h-12 rounded-full bg-cover bg-center shrink-0 border-2 border-[#2d2920] shadow-sm" style="background-image: url('${escHtml(imagenUsuario).replace(/[()']/g, "")}');"></div>
                     <div class="flex-1">
                         <h4 class="font-bold text-white">${escHtml(pqr.nombre)} ${escHtml(pqr.apellido)}</h4>
                         <p class="text-sm text-text-secondary">${escHtml(pqr.email)}</p>
                     </div>
                     <div class="flex flex-col items-end gap-1">
                         <div class="${estadoBg} ${estadoColor} text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">${escHtml(pqr.estado)}</div>
-                        <span class="text-xs text-text-secondary">ID: #${pqr.id}</span>
-                        <span class="text-[10px] font-medium bg-[#2d2920] text-neutral-300 px-1.5 py-0.5 rounded border border-[#2d2920] uppercase tracking-wider mt-1">${pqr.tipo || "Petición"}</span>
+                        <span class="text-xs text-text-secondary">ID: #${parseInt(pqr.id, 10)}</span>
+                        <span class="text-[10px] font-medium bg-[#2d2920] text-neutral-300 px-1.5 py-0.5 rounded border border-[#2d2920] uppercase tracking-wider mt-1">${escHtml(pqr.tipo || "Petición")}</span>
                     </div>
                 </div>
                 
                 <div class="flex gap-4">
-                    <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1" style="background-image: url('${imagenUsuario}');"></div>
+                    <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1" style="background-image: url('${escHtml(imagenUsuario).replace(/[()']/g, "")}');"></div>
                     <div class="flex-1 space-y-2">
                         <div class="flex items-baseline justify-between">
                             <span class="font-bold text-white">${escHtml(pqr.nombre)} ${escHtml(pqr.apellido)}</span>
@@ -322,19 +322,19 @@ function verDetallePQR(pqr) {
           if (esImagen) {
             archivoHtml = `
                                     <div class="mt-3">
-                                        <a href="../../${resp.archivo}" target="_blank" class="block max-w-xs rounded-lg overflow-hidden border border-[#2d2920] hover:opacity-90 transition-opacity">
-                                            <img src="../../${resp.archivo}" alt="Adjunto" class="w-full h-auto object-cover">
+                                        <a href="/${encodeURI(String(resp.archivo || "").replace(/^\/+/, "").replace(/\.\.\//g, ""))}" target="_blank" class="block max-w-xs rounded-lg overflow-hidden border border-[#2d2920] hover:opacity-90 transition-opacity">
+                                            <img src="/${encodeURI(String(resp.archivo || "").replace(/^\/+/, "").replace(/\.\.\//g, ""))}" alt="Adjunto" class="w-full h-auto object-cover">
                                         </a>
                                     </div>
                                 `;
           } else {
             archivoHtml = `
                                     <div class="mt-3">
-                                        <a href="../../${resp.archivo}" target="_blank" class="inline-flex items-center gap-2 px-3 py-2 bg-[#1b1a17] rounded-lg border border-[#2d2920] hover:bg-[#2d2920] transition-colors group">
+                                        <a href="/${encodeURI(String(resp.archivo || "").replace(/^\/+/, "").replace(/\.\.\//g, ""))}" target="_blank" class="inline-flex items-center gap-2 px-3 py-2 bg-[#1b1a17] rounded-lg border border-[#2d2920] hover:bg-[#2d2920] transition-colors group">
                                             <div class="p-1.5 bg-primary/10 rounded-md group-hover:bg-primary/20 transition-colors">
                                                 <span class="material-symbols-outlined text-primary text-sm">description</span>
                                             </div>
-                                            <span class="text-sm text-neutral-300 font-medium">${nombreArchivo}</span>
+                                            <span class="text-sm text-neutral-300 font-medium">${escHtml(nombreArchivo)}</span>
                                             <span class="material-symbols-outlined text-text-secondary text-sm">open_in_new</span>
                                         </a>
                                     </div>
@@ -345,7 +345,7 @@ function verDetallePQR(pqr) {
         // Admin avatar (usar el del admin que respondió o uno genérico si no se encuentra)
         // Asegurar que usamos la imagen del admin devuelta por el backend
         let adminImg =
-          "https://ui-avatars.com/api/?name=" +
+          "/php/avatar.php?name=" +
           encodeURIComponent(resp.nombre || "Admin") +
           "&background=13a4ec&color=fff";
         if (resp.imagen && resp.imagen.trim() !== "") {
@@ -356,7 +356,7 @@ function verDetallePQR(pqr) {
 
         const html = `
                              <div class="flex gap-4 flex-row-reverse">
-                                 <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1 ring-2 ring-primary/20" style="background-image: url('${adminImg}');" title="${escHtml(resp.nombre)} ${escHtml(resp.apellido)}"></div>
+                                 <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0 mt-1 ring-2 ring-primary/20" style="background-image: url('${escHtml(adminImg).replace(/[()']/g, "")}');" title="${escHtml(resp.nombre)} ${escHtml(resp.apellido)}"></div>
                                  <div class="flex-1 space-y-2 flex flex-col items-end">
                                      <div class="flex items-baseline justify-between w-full flex-row-reverse">
                                          <span class="font-bold text-white">${escHtml(resp.nombre)} ${escHtml(resp.apellido)} <span class="text-xs font-normal text-primary ml-1">(Admin)</span></span>

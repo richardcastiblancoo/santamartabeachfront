@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireLogin();
 include '../../auth/conexion_be.php';
 
 // Vuelve al panel con un código que muestra la alerta animada
@@ -19,7 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $usuario_id = (int) $_SESSION['id'];
-$mensaje = trim((string) ($_POST['mensaje'] ?? ''));
+$mensaje = mb_substr(trim((string) ($_POST['mensaje'] ?? '')), 0, 3000);
+App\Core\RateLimiter::throttle('sugerencia:' . $usuario_id, 10, 3600);
 
 if ($mensaje === '') {
     volver('falta');

@@ -1,57 +1,63 @@
 <?php
-session_start();
-include 'conexion_be.php';
+declare(strict_types=1);
+require_once __DIR__ . '/../app/bootstrap.php';
 
-$usuario = $_POST['usuario'];
-$password = $_POST['password'];
+use App\Core\Auth;
+use App\Core\Http;
+use App\Core\RateLimiter;
+use App\Core\Session;
+use App\Models\Usuario;
+use App\Services\Turnstile;
 
-// Buscar por usuario
-$validar_login = mysqli_query($conn, "SELECT * FROM usuarios WHERE usuario = '$usuario'");
+Http::requireMethod('POST');
 
-if (mysqli_num_rows($validar_login) > 0) {
-    $row = mysqli_fetch_assoc($validar_login);
-    $password_bd = $row['password'];
-    $rol = $row['rol'];
-    $nombre = $row['nombre'];
-    
-    if (password_verify($password, $password_bd)) {
-        // Verificar si el email está confirmado (si no es usuario de Google)
-        if (empty($row['google_id']) && isset($row['is_verified']) && $row['is_verified'] == 0) {
-             // Permitir acceso pero notificar (opcional: usar una variable de sesión para mostrar banner en dashboard)
-             $_SESSION['show_verify_alert'] = true;
-        }
+$usuario = trim((string) ($_POST['usuario'] ?? ''));
+$password = (string) ($_POST['password'] ?? '');
 
-        $_SESSION['id'] = $row['id'];
-                $_SESSION['usuario'] = $usuario;
-                $_SESSION['nombre'] = $nombre;
-                $_SESSION['apellido'] = $row['apellido'];
-                $_SESSION['email'] = $row['email'];
-                $_SESSION['imagen'] = $row['imagen'];
-                $_SESSION['rol'] = $rol;
-                $_SESSION['tema'] = isset($row['tema']) ? $row['tema'] : '#13a4ec';
-                
-                if ($rol == 'Admin') {
-            header("location: ../php/dashboard-admin/dashboard.php");
-        } else {
-            header("location: ../php/dashboard-huesped/huesped.php");
-        }
-        exit;
-    } else {
-        echo '
-            <script>
-                alert("Contraseña incorrecta, por favor verifique los datos introducidos");
-                window.location = "login.php";
-            </script>
-        ';
-        exit;
-    }
-} else {
-    echo '
-        <script>
-            alert("El usuario no existe, por favor verifique los datos introducidos");
-            window.location = "login.php";
-        </script>
-    ';
-    exit;
+$volver = static function (string $mensaje): never {
+    Session::flash('login_error', $mensaje);
+    Http::redirect('login.php');
+};
+
+if ($usuario === '' || $password === '' || mb_strlen($usuario) > 100 || strlen($password) > 1024) {
+    $volver('Usuario o contraseña incorrectos.');
 }
-?>
+
+// Máximo 5 intentos fallidos por usuario+IP y 20 por IP cada 15 minutos (frena la fuerza bruta)
+$claveUsuario = 'login:' . mb_strtolower($usuario) . '|' . Http::clientIp();
+$claveIp = 'login-ip:' . Http::clientIp();
+if (RateLimiter::tooManyAttempts($claveUsuario, 5, 900) || RateLimiter::tooManyAttempts($claveIp, 20, 900)) {
+    $min = (int) ceil(max(RateLimiter::availableIn($claveUsuario, 900), 60) / 60);
+    $volver("Demasiados intentos fallidos. Espera $min minuto(s) e inténtalo de nuevo.");
+}
+
+if (!Turnstile::verify($_POST['cf-turnstile-response'] ?? null)) {
+    $volver('Confirma que no eres un robot e inténtalo de nuevo.');
+}
+
+$row = Usuario::findByLogin($usuario);
+
+// password_verify se ejecuta siempre (con un hash ficticio si no existe el usuario)
+// para que el tiempo de respuesta no revele qué usuarios existen.
+$hash = $row['password'] ?? '$2y$12$JbedulqZoSZLwti/5eB1C.8R.zHuNwLhZK19QXDIITu5hjNrGm.We';
+$ok = password_verify($password, (string) $hash) && $row !== null;
+
+if (!$ok) {
+    RateLimiter::hit($claveUsuario, 900);
+    RateLimiter::hit($claveIp, 900);
+    $volver('Usuario o contraseña incorrectos.');
+}
+
+RateLimiter::clear($claveUsuario);
+
+// Actualizar el hash si PHP recomienda un algoritmo/coste más nuevo
+if (password_needs_rehash((string) $row['password'], PASSWORD_DEFAULT)) {
+    Usuario::updatePassword((int) $row['id'], $password);
+}
+
+if (empty($row['google_id']) && empty($row['clerk_id']) && (int) ($row['is_verified'] ?? 0) === 0) {
+    $_SESSION['show_verify_alert'] = true;
+}
+
+Auth::login($row);
+Http::redirect(Auth::homeFor($row['rol'] ?? null));

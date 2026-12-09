@@ -1,10 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado. Por favor, inicia sesión como administrador."); window.location = "../../auth/login.php";</script>';
     die();
@@ -104,7 +101,7 @@ $sugerencias_res = $conn->query($sugerencias_query);
                             <tbody class="divide-y divide-[#2d2920]">
                                 <?php if ($sugerencias_res && $sugerencias_res->num_rows > 0): ?>
                                     <?php while ($sug = $sugerencias_res->fetch_assoc()):
-                                        $img = !empty($sug['usuario_imagen']) ? '/assets/img/usuarios/' . rawurlencode(basename($sug['usuario_imagen'])) : 'https://ui-avatars.com/api/?background=d4af37&color=0b0b0b&name=' . urlencode($sug['nombre']);
+                                        $img = !empty($sug['usuario_imagen']) ? '/assets/img/usuarios/' . rawurlencode(basename($sug['usuario_imagen'])) : '/php/avatar.php?name=' . urlencode($sug['nombre']);
                                         $jsArgs = htmlspecialchars(implode(', ', array_map('json_encode', [$sug['nombre'] . ' ' . $sug['apellido'], (string) $sug['fecha_creacion'], (string) $sug['mensaje'], $img])), ENT_QUOTES, 'UTF-8');
                                     ?>
                                         <tr class="suggestion-row group hover:bg-primary/5 transition-all">

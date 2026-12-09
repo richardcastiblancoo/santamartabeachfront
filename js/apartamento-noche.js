@@ -1,3 +1,13 @@
+// Escapa texto antes de insertarlo como HTML (evita XSS con datos de la base de datos)
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" })[c]);
+}
+
+// URL segura de un archivo subido: solo el nombre del archivo, codificado
+function archivoUrl(carpeta, ruta) {
+  return "/assets/" + carpeta + "/" + encodeURIComponent(String(ruta || "").split("/").pop());
+}
+
 function verApartamento(apartamento) {
   // Llenar datos en el modal
   document.getElementById("preview-image").src =
@@ -74,7 +84,7 @@ function verApartamento(apartamento) {
           const icon = iconMap[servicio] || "check_circle";
           const div = document.createElement("div");
           div.className = "flex items-center gap-2 text-sm text-text-secondary";
-          div.innerHTML = `<span class="material-symbols-outlined text-primary text-base">${icon}</span> <span>${servicio}</span>`;
+          div.innerHTML = `<span class="material-symbols-outlined text-primary text-base">${esc(icon)}</span> <span>${esc(servicio)}</span>`;
           servicesGrid.appendChild(div);
         });
       }
@@ -102,19 +112,20 @@ function verApartamento(apartamento) {
 
           if (item.tipo === "imagen") {
             div.innerHTML = `
-                                    <img src="../../assets/img/apartamentos/${item.ruta}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" alt="Galería" onclick="cambiarImagenPreview('../../assets/img/apartamentos/${item.ruta}')">
+                                    <img src="${archivoUrl('img/apartamentos', item.ruta)}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" alt="Galería">
                                     <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none"></div>
                                 `;
+            div.querySelector("img").addEventListener("click", () => cambiarImagenPreview(archivoUrl("img/apartamentos", item.ruta)));
           } else if (item.tipo === "video") {
             div.innerHTML = `
-                                    <video src="../../assets/video/apartamentos/${item.ruta}" class="w-full h-full object-cover bg-black"></video>
+                                    <video src="${archivoUrl('video/apartamentos', item.ruta)}" class="w-full h-full object-cover bg-black"></video>
                                     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                                         <span class="material-symbols-outlined text-white text-3xl drop-shadow-lg">play_circle</span>
                                     </div>
                                 `;
             div.onclick = function () {
               cambiarVideoPreview(
-                "../../assets/video/apartamentos/" + item.ruta,
+                archivoUrl("video/apartamentos", item.ruta),
               );
             };
           }
@@ -136,20 +147,20 @@ function cambiarImagenPreview(src) {
   // Si hay un video reproduciéndose, reemplazarlo con la imagen
   if (container.querySelector("video")) {
     container.innerHTML = `
-                    <img id="preview-image" src="${src}" alt="Vista previa" class="w-full h-full object-cover">
+                    <img id="preview-image" src="${esc(src)}" alt="Vista previa" class="w-full h-full object-cover">
                     <button onclick="cerrarPreview()" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm z-10">
                         <span class="material-symbols-outlined">close</span>
                     </button>
                     <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
                         <div class="bg-black/50 backdrop-blur-sm p-4 rounded-xl text-white">
-                            <h3 class="text-2xl font-bold" id="preview-title">${document.getElementById("preview-title").innerText}</h3>
+                            <h3 class="text-2xl font-bold" id="preview-title">${esc(document.getElementById("preview-title").innerText)}</h3>
                             <div class="flex items-center gap-1 text-neutral-300 text-sm mt-1">
                                 <span class="material-symbols-outlined text-sm">location_on</span>
-                                <span id="preview-location">${document.getElementById("preview-location").innerText}</span>
+                                <span id="preview-location">${esc(document.getElementById("preview-location").innerText)}</span>
                             </div>
                         </div>
                         <div class="bg-primary text-black px-4 py-2 rounded-xl font-bold text-lg shadow-lg" id="preview-price">
-                            ${document.getElementById("preview-price").innerText}
+                            ${esc(document.getElementById("preview-price").innerText)}
                         </div>
                     </div>
                 `;
@@ -167,20 +178,20 @@ function cambiarVideoPreview(src) {
   const price = document.getElementById("preview-price").innerText;
 
   container.innerHTML = `
-                <video src="${src}" class="w-full h-full object-contain bg-black" controls autoplay></video>
+                <video src="${esc(src)}" class="w-full h-full object-contain bg-black" controls autoplay></video>
                 <button onclick="cerrarPreview()" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm z-10">
                     <span class="material-symbols-outlined">close</span>
                 </button>
                 <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none">
                     <div class="bg-black/50 backdrop-blur-sm p-4 rounded-xl text-white pointer-events-auto">
-                        <h3 class="text-2xl font-bold" id="preview-title">${title}</h3>
+                        <h3 class="text-2xl font-bold" id="preview-title">${esc(title)}</h3>
                         <div class="flex items-center gap-1 text-neutral-300 text-sm mt-1">
                             <span class="material-symbols-outlined text-sm">location_on</span>
-                            <span id="preview-location">${location}</span>
+                            <span id="preview-location">${esc(location)}</span>
                         </div>
                     </div>
                     <div class="bg-primary text-black px-4 py-2 rounded-xl font-bold text-lg shadow-lg pointer-events-auto" id="preview-price">
-                        ${price}
+                        ${esc(price)}
                     </div>
                 </div>
             `;
@@ -214,7 +225,7 @@ function editarApartamento(apartamento) {
   if (apartamento.pdf) {
     pdfContainer.innerHTML = `<div class="flex items-center gap-2 p-2 bg-[#1b1a17] rounded-lg border border-[#2d2920]">
         <span class="material-symbols-outlined text-red-400">picture_as_pdf</span>
-        <a href="../../assets/pdf/${apartamento.pdf}" target="_blank" class="text-sm text-primary hover:underline truncate flex-1">Ver documento actual</a>
+        <a href="${archivoUrl('pdf', apartamento.pdf)}" target="_blank" class="text-sm text-primary hover:underline truncate flex-1">Ver documento actual</a>
         <span class="text-xs text-text-secondary">(Subir otro archivo reemplazará este)</span>
     </div>`;
   } else {
@@ -289,9 +300,9 @@ function cargarGaleria(id) {
         if (item.tipo === "imagen") {
           hayImagenes = true;
           div.innerHTML = `
-                                <img src="../../assets/img/apartamentos/${item.ruta}" class="w-full h-24 object-cover pointer-events-none" alt="Galería">
+                                <img src="${archivoUrl('img/apartamentos', item.ruta)}" class="w-full h-24 object-cover pointer-events-none" alt="Galería">
                                 <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none"></div>
-                                <button type="button" onclick="eliminarMultimedia(${item.id}, this)" class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer">
+                                <button type="button" onclick="eliminarMultimedia(${parseInt(item.id, 10)}, this)" class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer">
                                     <span class="material-symbols-outlined text-xs">close</span>
                                 </button>
                                 <div class="absolute top-1 left-1 bg-black/50 text-white rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -302,9 +313,9 @@ function cargarGaleria(id) {
         } else if (item.tipo === "video") {
           hayVideos = true;
           div.innerHTML = `
-                                <video src="../../assets/video/apartamentos/${item.ruta}" class="w-full h-32 object-cover bg-black pointer-events-none"></video>
+                                <video src="${archivoUrl('video/apartamentos', item.ruta)}" class="w-full h-32 object-cover bg-black pointer-events-none"></video>
                                 <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none"></div>
-                                <button type="button" onclick="eliminarMultimedia(${item.id}, this)" class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                <button type="button" onclick="eliminarMultimedia(${parseInt(item.id, 10)}, this)" class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                                     <span class="material-symbols-outlined text-xs">close</span>
                                 </button>
                                 <div class="absolute top-1 left-1 bg-black/50 text-white rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -481,7 +492,17 @@ function eliminarApartamento(id) {
     },
   }).then((result) => {
     if (result.isConfirmed) {
-      window.location.href = "eliminar_apartamento_be.php?id=" + id;
+      // Borrar por POST (con token CSRF), nunca con un enlace GET
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = "eliminar_apartamento_be.php";
+      const campo = document.createElement("input");
+      campo.type = "hidden";
+      campo.name = "id";
+      campo.value = String(parseInt(id, 10));
+      form.appendChild(campo);
+      document.body.appendChild(form);
+      form.submit();
     }
   });
 }

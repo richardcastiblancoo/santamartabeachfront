@@ -1,8 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../app/bootstrap.php';
 $con_clerk = !empty($_SESSION['auth_clerk']);
-$_SESSION = [];
-session_destroy();
+App\Core\Auth::logout();
 
 require_once __DIR__ . '/clerk_config.php';
 if (!$con_clerk || !clerk_configurado()) {

@@ -1,39 +1,58 @@
 <?php
-session_start();
-include '../../auth/conexion_be.php';
+declare(strict_types=1);
+require_once __DIR__ . '/../../app/bootstrap.php';
 
-// Vuelve al panel con un código que muestra la alerta animada
-function volver($codigo) {
-    header('Location: huesped.php?aviso=' . $codigo);
-    exit();
-}
+use App\Core\Auth;
+use App\Core\Http;
 
-if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
-    header("Location: ../../auth/login.php");
-    exit();
-}
+/*
+ * Guarda una reseña. Solo puede reseñar quien tiene una estadía CONFIRMADA y ya TERMINADA
+ * en ese apartamento, y una reseña por cada estadía (evita reseñas falsas o repetidas).
+ * Responde JSON a fetch() (página del apartamento) y redirige en formularios normales (panel).
+ */
+Auth::requireLogin();
+Http::requireMethod('POST');
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: huesped.php");
-    exit();
-}
+$responder = static function (string $codigo, string $mensaje = ''): never {
+    if (Http::wantsJson()) {
+        Http::json(['success' => $codigo === 'res_ok', 'message' => $mensaje]);
+    }
+    Http::redirect('huesped.php?aviso=' . rawurlencode($codigo));
+};
 
-$usuario_id = (int) $_SESSION['id'];
-$apartamento_id = intval($_POST['id_apartamento'] ?? 0);
-$calificacion = intval($_POST['calificacion'] ?? 0);
-$comentario = trim((string) ($_POST['comentario'] ?? ''));
+$usuarioId = (int) Auth::id();
+$apartamentoId = (int) ($_POST['id_apartamento'] ?? 0);
+$calificacion = (int) ($_POST['calificacion'] ?? 0);
+$comentario = mb_substr(trim((string) ($_POST['comentario'] ?? '')), 0, 2000);
 
-if ($apartamento_id <= 0) {
-    volver('falta');
+if ($apartamentoId <= 0) {
+    $responder('falta', 'Falta el apartamento');
 }
 if ($calificacion < 1 || $calificacion > 5) {
-    volver('estrellas');
+    $responder('estrellas', 'Selecciona de 1 a 5 estrellas');
 }
 
-$stmt = $conn->prepare("INSERT INTO resenas (apartamento_id, usuario_id, calificacion, comentario) VALUES (?, ?, ?, ?)");
-$stmt->bind_param("iiis", $apartamento_id, $usuario_id, $calificacion, $comentario);
-$ok = $stmt->execute();
-$stmt->close();
-$conn->close();
+// Estadías terminadas del usuario en este apartamento (por cuenta o por su correo)
+$st = pdo()->prepare(
+    "SELECT COUNT(*) FROM reservas
+     WHERE apartamento_id = ? AND estado IN ('confirmada', 'finalizada') AND fecha_checkout <= CURDATE()
+       AND (usuario_id = ? OR LOWER(email_cliente) = LOWER(?))"
+);
+$st->execute([$apartamentoId, $usuarioId, (string) ($_SESSION['email'] ?? '')]);
+$estadias = (int) $st->fetchColumn();
 
-volver($ok ? 'res_ok' : 'error');
+$st = pdo()->prepare('SELECT COUNT(*) FROM resenas WHERE apartamento_id = ? AND usuario_id = ?');
+$st->execute([$apartamentoId, $usuarioId]);
+$resenas = (int) $st->fetchColumn();
+
+if ($estadias === 0) {
+    $responder('error', 'Solo puedes reseñar un apartamento después de tu estadía');
+}
+if ($resenas >= $estadias) {
+    $responder('error', 'Ya dejaste una reseña por tu estadía');
+}
+
+pdo()->prepare('INSERT INTO resenas (apartamento_id, usuario_id, calificacion, comentario) VALUES (?, ?, ?, ?)')
+    ->execute([$apartamentoId, $usuarioId, $calificacion, $comentario]);
+
+$responder('res_ok');

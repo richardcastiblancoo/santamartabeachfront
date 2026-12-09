@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
 include '../../auth/conexion_be.php';
 require_once __DIR__ . '/campos_reserva.php';
 
@@ -21,12 +21,15 @@ $children = isset($_GET['children']) ? intval($_GET['children']) : 0;
 $infants = isset($_GET['infants']) ? intval($_GET['infants']) : 0;
 $guideDog = isset($_GET['guideDog']) && $_GET['guideDog'] === 'true';
 
-// Validar datos mínimos (fechas con formato AAAA-MM-DD)
-$fechaOk = static fn(string $f): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) && strtotime($f) !== false;
-if ($id_apartamento === 0 || !$fechaOk($checkin) || !$fechaOk($checkout)) {
-    header('Location: /');
-    exit;
+// Validar datos mínimos: fechas reales, check-in desde hoy y check-out posterior
+$fechas = App\Models\Reserva::parseFechas($checkin, $checkout);
+if ($id_apartamento <= 0 || $fechas === null) {
+    // Fechas vencidas o inválidas: volver al apartamento para elegir otras
+    App\Core\Http::redirect($id_apartamento > 0 ? 'apartamento.php?id=' . $id_apartamento : '/');
 }
+$adults = max(1, min(30, $adults));
+$children = max(0, min(30, $children));
+$infants = max(0, min(10, $infants));
 
 // Consultar detalles del apartamento
 $sql = "SELECT a.*,
@@ -34,24 +37,23 @@ $sql = "SELECT a.*,
         COUNT(r.id) as total_resenas
         FROM apartamentos a
         LEFT JOIN resenas r ON a.id = r.apartamento_id
-        WHERE a.id = $id_apartamento
+        WHERE a.id = ?
         GROUP BY a.id";
-$result = $conn->query($sql);
-$apartamento = ($result && $result->num_rows > 0) ? $result->fetch_assoc() : null;
+$stApto = pdo()->prepare($sql);
+$stApto->execute([$id_apartamento]);
+$apartamento = $stApto->fetch() ?: null;
 
 if (!$apartamento) {
-    die("Apartamento no encontrado.");
+    App\Core\Http::abort(404, 'Apartamento no encontrado.');
 }
 
 // LÓGICA DE PRECIOS
-$fecha_inicio = new DateTime($checkin);
-$fecha_fin = new DateTime($checkout);
-$noches = $fecha_inicio->diff($fecha_fin)->days;
-
-$basePrice = $apartamento['precio'];
+// (el servidor vuelve a calcular el total al procesar la reserva; este es solo el resumen)
+$noches = $fechas[2];
+$basePrice = (float) $apartamento['precio'];
 $subtotal = $basePrice * $noches;
-$cleaningFee = 80000;
-$total = $subtotal + $cleaningFee;
+$cleaningFee = App\Models\Reserva::TARIFA_LIMPIEZA;
+$total = App\Models\Reserva::calcularTotal($basePrice, $noches);
 
 // Foto del resumen: versión WebP liviana si existe (la original pesa varios MB)
 $imgFile = basename((string) $apartamento['imagen_principal']);
@@ -67,10 +69,6 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
 $titulo = htmlspecialchars($apartamento['titulo']);
 $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
@@ -157,7 +155,11 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
                     </div>
                 </div>
 
+                <?php $erroresReserva = ['fechas' => 'Esas fechas ya no están disponibles o no son válidas. Elige otras fechas.', 'datos' => 'Revisa tu nombre, apellido y correo electrónico.', 'documentos' => 'Revisa los documentos: solo se aceptan fotos (JPG, PNG, WEBP) o PDF de hasta 8 MB, máximo 10 archivos.', 'apartamento' => 'El apartamento no existe.'];
+                $msgReserva = App\Core\Session::flash('reserva_error') ?? ($erroresReserva[$_GET['error'] ?? ''] ?? null);
+                if ($msgReserva): ?><p role="alert" class="mb-4 rounded-2xl border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-200"><?= e($msgReserva) ?></p><?php endif; ?>
                 <form action="procesar_reserva.php" method="POST" enctype="multipart/form-data" id="reservaForm">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="id_apartamento" value="<?= $id_apartamento ?>">
                     <input type="hidden" name="checkin" value="<?= $e($checkin) ?>">
                     <input type="hidden" name="checkout" value="<?= $e($checkout) ?>">
@@ -165,7 +167,6 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
                     <input type="hidden" name="children" value="<?= $children ?>">
                     <input type="hidden" name="infants" value="<?= $infants ?>">
                     <input type="hidden" name="guideDog" value="<?= $guideDog ? '1' : '0' ?>">
-                    <input type="hidden" name="total_price" value="<?= $e($total) ?>">
 
                     <div class="tab-content active" id="step1">
                         <div class="bg-[#131313] p-6 sm:p-8 rounded-[2rem] border border-[#2d2920] shadow-2xl shadow-black/40 space-y-6">
@@ -247,7 +248,7 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
                                 <div class="space-y-3">
                                     <label for="f-documento" class="<?= $rfc['label'] ?>" data-key="label_id_photo">Foto Cédula o Pasaporte (puedes subir varios archivos o PDF)</label>
                                     <div class="relative border-2 border-dashed border-[#2d2920] bg-[#1b1a17] rounded-2xl p-8 text-center hover:border-gold-400 focus-within:border-gold-400 transition-colors">
-                                        <input id="f-documento" type="file" name="documento_id[]" multiple accept="image/*,.pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        <input id="f-documento" type="file" name="documento_id[]" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                                         <span class="material-symbols-outlined text-4xl text-gold-400 mb-2" aria-hidden="true">cloud_upload</span>
                                         <p class="text-xs text-neutral-400 font-bold" id="file-label" data-key="file_upload_text">Sube tus documentos aquí</p>
                                         <div id="file-list" class="mt-2 text-[11px] text-gold-300 font-bold"></div>

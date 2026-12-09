@@ -1,7 +1,7 @@
 <?php
 // Recibe el token de sesión de Clerk (después de entrar con Google o Apple),
 // lo verifica, busca o crea el usuario en la tabla usuarios e inicia la sesión PHP.
-session_start();
+require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/clerk_config.php';
 include __DIR__ . '/conexion_be.php';
 
@@ -95,7 +95,7 @@ function jwk_a_pem(array $jwk): ?string
 // Claves públicas de Clerk (se guardan 1 hora en caché; se renuevan si llega un kid desconocido)
 function clerk_jwks(bool $forzar = false): array
 {
-    $cache = sys_get_temp_dir() . '/clerk_jwks_' . md5(clerk_secret_key()) . '.json';
+    $cache = STORAGE_DIR . '/cache/clerk_jwks_' . md5(clerk_secret_key()) . '.json';
     if (!$forzar && is_file($cache) && filemtime($cache) > time() - 3600) {
         $datos = json_decode((string) file_get_contents($cache), true);
         if (is_array($datos)) {
@@ -193,7 +193,7 @@ function guardar_foto(string $url, int $id): ?string
         return null;
     }
     $dir = __DIR__ . '/../assets/img/usuarios/';
-    $nombre = 'user_' . $id . '_' . time() . '.' . $ext;
+    $nombre = 'user_' . $id . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
     // Misma forma que usa el panel de huésped: assets/img/usuarios/archivo.jpg
     return file_put_contents($dir . $nombre, $bin) ? 'assets/img/usuarios/' . $nombre : null;
 }
@@ -214,6 +214,15 @@ if (!$row) {
     $stmt->close();
 
     if ($row) {
+        // Si la cuenta local nunca verificó su correo, pudo crearla otra persona con este correo:
+        // se cambia su contraseña por una aleatoria para que solo el dueño real (que entra con Google/Apple) tenga acceso.
+        if ((int) ($row['is_verified'] ?? 0) !== 1) {
+            $nuevaClave = password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT);
+            $stmt = $conn->prepare("UPDATE usuarios SET password = ?, reset_token_hash = NULL, token = NULL WHERE id = ?");
+            $stmt->bind_param('si', $nuevaClave, $row['id']);
+            $stmt->execute();
+            $stmt->close();
+        }
         $stmt = $conn->prepare("UPDATE usuarios SET clerk_id = ?, is_verified = 1 WHERE id = ?");
         $stmt->bind_param('si', $clerk_id, $row['id']);
         $stmt->execute();
@@ -262,16 +271,8 @@ if (empty($row['imagen']) && $foto_url !== '' && ($foto = guardar_foto($foto_url
 }
 
 // ---------- 4. Iniciar la sesión PHP (igual que el login normal) ----------
-session_regenerate_id(true);
-$_SESSION['id'] = $row['id'];
-$_SESSION['usuario'] = $row['usuario'];
-$_SESSION['nombre'] = $row['nombre'];
-$_SESSION['apellido'] = $row['apellido'];
-$_SESSION['email'] = $row['email'];
-$_SESSION['imagen'] = $row['imagen'];
-$_SESSION['rol'] = $row['rol'];
-$_SESSION['tema'] = $row['tema'] ?? '#13a4ec';
+App\Core\Auth::login($row);
 $_SESSION['auth_clerk'] = true;
 
-$destino = in_array($row['rol'], ['Admin', 'admin'], true) ? '/php/dashboard-admin/dashboard.php' : '/php/dashboard-huesped/huesped.php';
+$destino = App\Core\Auth::homeFor($row['rol'] ?? null);
 salir('ok', 200, ['redirect' => $destino]);

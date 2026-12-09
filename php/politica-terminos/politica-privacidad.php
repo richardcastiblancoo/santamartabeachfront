@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../../app/bootstrap.php';
 
 /*
  * Política de Privacidad y Términos – Santamartabeachfront (PHP 8.5).
@@ -114,10 +115,6 @@ header('Vary: Cookie');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
-// Comprime el HTML (~45 KB → ~10 KB) si el servidor no lo hace ya
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 
 $n = 0;
 ?>

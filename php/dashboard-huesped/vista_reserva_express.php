@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireLogin();
 include '../../auth/conexion_be.php';
 require_once __DIR__ . '/../reserva-apartamento/campos_reserva.php';
 
@@ -50,15 +51,14 @@ $email = $_SESSION['email'] ?? '';
 $telefono = '';
 
 // Obtener teléfono de la última reserva (si existe)
-$uid = $_SESSION['id'];
-$u_sql = "SELECT telefono FROM reservas WHERE usuario_id = '$uid' AND telefono IS NOT NULL AND telefono != '' ORDER BY id DESC LIMIT 1";
-$u_res = $conn->query($u_sql);
-if ($u_res && $row = $u_res->fetch_assoc()) {
+$stTel = pdo()->prepare("SELECT telefono FROM reservas WHERE usuario_id = ? AND telefono IS NOT NULL AND telefono <> '' ORDER BY id DESC LIMIT 1");
+$stTel->execute([App\Core\Auth::id()]);
+if ($row = $stTel->fetch()) {
     // Sin indicativo: el formulario lo pide aparte
     $telefono = preg_replace('/^\+\d{1,3}\s?/', '', (string) $row['telefono']);
 }
 
-$cleaningFee = 80000;
+$cleaningFee = App\Models\Reserva::TARIFA_LIMPIEZA;
 
 // Miniatura del apartamento: versión WebP liviana si existe
 $imgFile = basename((string) $apt['imagen_principal']);
@@ -71,10 +71,6 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
     }
 }
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 ?>
 <!DOCTYPE html>
 <html lang="es" class="dark">
@@ -163,7 +159,10 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
         </div>
     </div>
 
-    <?php if (isset($_GET['error']) && $_GET['error'] == 'fechas'): ?>
+    <?php if ($msgError = App\Core\Session::flash('reserva_error')): ?>
+        <p role="alert" class="mx-6 mt-4 p-4 bg-red-500/15 text-red-300 border border-red-500/30 text-sm font-bold rounded-xl"><?= e($msgError) ?></p>
+    <?php endif; ?>
+    <?php if (($_GET['error'] ?? '') === 'fechas'): ?>
         <div class="mx-6 mt-4 p-4 bg-red-500/15 text-red-400 border border-red-500/30 text-sm font-bold rounded-xl flex items-center gap-2 animate-pulse">
             <span class="material-symbols-outlined">error</span>
             <p data-key="err_dates_taken">Las fechas seleccionadas no están disponibles. Por favor selecciona otras.</p>
@@ -173,6 +172,7 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
     <form id="bookingForm" action="../reserva-apartamento/procesar_reserva.php" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col">
         <input type="hidden" name="id_apartamento" value="<?php echo $id_apartamento; ?>">
         <input type="hidden" name="embed" value="1">
+        <?= csrf_field() ?>
         <input type="hidden" name="total_price" id="input_total_price" value="0">
 
         <!-- Progress Bar -->
@@ -377,7 +377,7 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
                     <div>
                         <label for="x-documento" class="text-xs font-bold text-neutral-400 uppercase mb-2 block" data-key="label_id_photo">Foto Cédula o Pasaporte</label>
                         <div class="relative border-2 border-dashed border-[#2d2920] rounded-xl p-6 text-center hover:border-gold-400 focus-within:border-gold-400 transition-colors bg-[#1b1a17]">
-                            <input id="x-documento" type="file" name="documento_id[]" required multiple accept="image/*,.pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                            <input id="x-documento" type="file" name="documento_id[]" required multiple accept="image/jpeg,image/png,image/webp,application/pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                             <span class="material-symbols-outlined text-3xl text-gold-400 mb-2" aria-hidden="true">cloud_upload</span>
                             <p class="text-xs font-bold text-neutral-300" id="file-label" data-key="file_upload_text">Haz clic para subir archivos</p>
                             <div id="file-list" class="mt-2 text-[11px] text-gold-300 font-bold"></div>
@@ -421,7 +421,7 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
 
     <script>
         // CONFIGURACIÓN Y ESTADO
-        const basePrice = <?php echo $apt['precio']; ?>;
+        const basePrice = <?= (float) $apt['precio'] ?>;
         const cleaningFee = <?php echo $cleaningFee; ?>;
         const bookedRanges = <?php echo json_encode($rangos_ocupados, JSON_UNESCAPED_SLASHES); ?>;
         let currentStep = 1;

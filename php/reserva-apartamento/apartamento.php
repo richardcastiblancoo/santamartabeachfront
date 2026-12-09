@@ -1,9 +1,5 @@
 <?php
-$aptLocal = in_array($_SERVER['SERVER_NAME'] ?? '', ['localhost', '127.0.0.1'], true);
-ini_set('display_errors', $aptLocal ? '1' : '0');
-ini_set('display_startup_errors', $aptLocal ? '1' : '0');
-error_reporting(E_ALL);
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
 
 // Conexión / Connection (Asegúrate de que $conn sea un objeto mysqli / Ensure $conn is a mysqli object)
 include '../../auth/conexion_be.php';
@@ -17,7 +13,7 @@ if (isset($_GET['id'])) {
     $id_apartamento = intval($_GET['id']);
 } elseif (isset($_GET['slug'])) {
     // Si viene 'slug', buscamos el ID correspondiente
-    $slug = $_GET['slug'];
+    $slug = is_string($_GET['slug']) ? mb_substr($_GET['slug'], 0, 255) : '';
     $stmt_slug = $conn->prepare("SELECT id FROM apartamentos WHERE slug = ?");
     $stmt_slug->bind_param("s", $slug);
     $stmt_slug->execute();
@@ -134,9 +130,6 @@ require_once __DIR__ . '/../../include/i18n.php';
 
 $lang = i18n_detect();
 header('Content-Language: ' . $lang);
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 
 function apt_h($s): string
 {
@@ -581,7 +574,7 @@ $verTw  = @filemtime(__DIR__ . '/../../css/apartamento-tailwind.min.css') ?: 1;
                     <section class="mb-10">
                         <h2 class="text-xl font-bold mb-4" data-i18n="Sobre este apartamento">Sobre este apartamento</h2>
                         <p class="text-[#4b5563] dark:text-neutral-300 leading-relaxed break-words">
-                            <?= nl2br((string) $apartamento['descripcion']) ?>
+                            <?= nl2br(e((string) $apartamento['descripcion'])) ?>
                         </p>
                     </section>
 
@@ -710,7 +703,7 @@ $verTw  = @filemtime(__DIR__ . '/../../css/apartamento-tailwind.min.css') ?: 1;
                                             $img = '/assets/img/usuarios/' . ltrim($img, '/');
                                         }
                                     } else {
-                                        $img = 'https://ui-avatars.com/api/?name=' . urlencode($nombre) . '&background=d4af37&color=0b0b0b';
+                                        $img = '/php/avatar.php?name=' . urlencode($nombre) . '&background=d4af37&color=0b0b0b';
                                     }
 
                                     $fechaTexto = '';
@@ -1380,17 +1373,17 @@ $verTw  = @filemtime(__DIR__ . '/../../css/apartamento-tailwind.min.css') ?: 1;
         const galleryItems = [
             <?php if ($apartamento['imagen_principal']): ?> {
                     type: 'image',
-                    src: <?php echo json_encode(apt_img($apartamento['imagen_principal'])); ?>
+                    src: <?php echo json_encode(apt_img($apartamento['imagen_principal']), JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP); ?>
                 },
             <?php endif; ?>
             <?php foreach ($imagenes_galeria as $img): ?> {
                     type: 'image',
-                    src: <?php echo json_encode(apt_img($img)); ?>
+                    src: <?php echo json_encode(apt_img($img), JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP); ?>
                 },
             <?php endforeach; ?>
             <?php foreach ($videos_galeria as $vid): ?> {
                     type: 'video',
-                    src: <?php echo json_encode('/assets/video/apartamentos/' . $vid); ?>
+                    src: <?php echo json_encode('/assets/video/apartamentos/' . rawurlencode(basename((string) $vid)), JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP); ?>
                 },
             <?php endforeach; ?>
         ];
@@ -1495,7 +1488,7 @@ $verTw  = @filemtime(__DIR__ . '/../../css/apartamento-tailwind.min.css') ?: 1;
             checkout: null
         };
 
-        const bookedRanges = <?php echo json_encode($rangos_ocupados, JSON_UNESCAPED_SLASHES); ?>;
+        const bookedRanges = <?php echo json_encode($rangos_ocupados, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?>;
 
         // Variable para controlar si el datepicker está abierto
         let isDatePickerOpen = false;

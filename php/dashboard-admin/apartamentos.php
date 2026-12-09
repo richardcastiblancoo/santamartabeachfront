@@ -1,10 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado."); window.location = "../../auth/login.php";</script>';
     die();
@@ -64,6 +61,7 @@ $imgApt = static function (?string $file): string {
                 </div>
             </header>
             <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-8 scroll-smooth">
+                <?= flash_alert('admin_error', 'admin_ok') ?>
                 <section class="space-y-6" id="apartments-section">
                     <div id="inventory-header" class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
@@ -105,12 +103,12 @@ $imgApt = static function (?string $file): string {
                                                     </div>
                                                     <div class="flex items-center gap-1 text-text-secondary text-sm mb-2">
                                                         <span class="material-symbols-outlined text-sm">location_on</span>
-                                                        <?php echo $row['ubicacion']; ?>
+                                                        <?= e($row['ubicacion']) ?>
                                                     </div>
                                                     <div class="flex items-center gap-4 text-sm text-text-secondary">
-                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">bed</span> <?php echo $row['habitaciones']; ?> Hab</span>
-                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">shower</span> <?php echo $row['banos']; ?> Baños</span>
-                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">group</span> <?php echo $row['capacidad']; ?> Pax</span>
+                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">bed</span> <?= (int) $row['habitaciones'] ?> Hab</span>
+                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">shower</span> <?= (int) $row['banos'] ?> Baños</span>
+                                                        <span class="flex items-center gap-1 bg-[#1b1a17] px-2 py-1 rounded"><span class="material-symbols-outlined text-sm">group</span> <?= e($row['capacidad']) ?> Pax</span>
                                                     </div>
                                                 </div>
                                                 <div <?php echo $isFirst ? 'id="apartment-actions"' : ''; ?> class="flex items-center gap-2">
@@ -120,7 +118,7 @@ $imgApt = static function (?string $file): string {
                                                     <a class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer" onclick='editarApartamento(<?php echo $row_json; ?>)' href="#apartment-modal" title="Editar">
                                                         <span class="material-symbols-outlined">edit</span>
                                                     </a>
-                                                    <a class="p-2 text-text-secondary hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer" onclick="eliminarApartamento(<?php echo $row['id']; ?>)" title="Eliminar">
+                                                    <a class="p-2 text-text-secondary hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer" onclick="eliminarApartamento(<?= (int) $row['id'] ?>)" title="Eliminar">
                                                         <span class="material-symbols-outlined">delete</span>
                                                     </a>
                                                 </div>
@@ -147,6 +145,7 @@ $imgApt = static function (?string $file): string {
             <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm justify-end transition-opacity" id="apartment-modal">
                 <div class="w-full max-w-2xl h-full bg-card-dark shadow-2xl overflow-y-auto border-l border-[#2d2920] flex flex-col">
                     <form action="guardar_apartamento_be.php" method="POST" enctype="multipart/form-data" class="flex flex-col h-full" id="form-apartamento">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="id" id="apartamento_id">
                         <div class="px-6 py-4 border-b border-[#2d2920] flex justify-between items-center bg-card-dark sticky top-0 z-10">
                             <div>

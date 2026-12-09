@@ -1,8 +1,5 @@
 <?php
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
+require_once __DIR__ . '/../app/bootstrap.php';
 $flag = static fn(string $c): string => '/assets/img/flags/' . $c . '-40.png';
 $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'];
 ?>
@@ -153,7 +150,9 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
                     </a>
                 </nav>
 
+                <?= flash_alert('registro_error') ?>
                 <form action="registro_usuario_be.php" method="POST" class="flex flex-col gap-4">
+                    <?= csrf_field() ?>
                     <div class="flex flex-col sm:flex-row gap-4">
                         <label class="flex flex-col flex-1 gap-2">
                             <span data-key="label-name" class="text-sm font-bold text-white">Nombre</span>
@@ -182,7 +181,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
                         <span data-key="label-pass" class="text-sm font-bold text-white">Contraseña</span>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gold-400 material-symbols-outlined" aria-hidden="true">lock</span>
-                            <input name="password" autocomplete="new-password" class="form-input w-full rounded-xl border-[#2d2920] bg-[#1b1a17] text-white placeholder:text-neutral-500 h-12 pl-11 focus:border-gold-400 focus:ring-gold-400" placeholder="••••••••" type="password" required />
+                            <input name="password" minlength="8" maxlength="128" autocomplete="new-password" class="form-input w-full rounded-xl border-[#2d2920] bg-[#1b1a17] text-white placeholder:text-neutral-500 h-12 pl-11 focus:border-gold-400 focus:ring-gold-400" placeholder="••••••••" type="password" required />
                         </div>
                     </label>
 

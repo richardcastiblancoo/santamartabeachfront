@@ -1,10 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 include '../../auth/conexion_be.php';
 
 // 1. OBTENER ESTADÍSTICAS REALES
@@ -234,7 +231,7 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
                                         <td class="px-6 py-4">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase <?php echo $status_color; ?>">
                                                 <span class="size-1.5 <?php echo $dot_color; ?> rounded-full mr-1.5"></span>
-                                                <?php echo $row['estado']; ?>
+                                                <?= e($row['estado']) ?>
                                             </span>
                                         </td>
                                         <td class="px-6 py-4 text-center">
@@ -408,6 +405,10 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
         }
 
         // 3. FUNCIONES DE LÓGICA EXISTENTES
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+        }
+
         function verDetalle(reserva) {
             const modal = document.getElementById('modalReserva');
             const contenido = document.getElementById('m-contenido');
@@ -429,12 +430,13 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
 
             codigo.innerText = `Reserva #RS-${reserva.id.toString().padStart(4, '0')}`;
 
-            // Lógica para el documento
-            const linkDocumento = reserva.documento_ruta ?
-                `<a href="../../uploads/documentos/${reserva.documento_ruta}" target="_blank" class="flex items-center gap-2 p-3 bg-gold-400/10 text-gold-300 rounded-xl border border-gold-400/30 hover:scale-[1.02] transition-transform">
+            // Documentos de identidad: se ven solo a través de ver_documento.php (exige sesión de admin)
+            const docs = String(reserva.documento_ruta || '').split(',').map(d => d.trim()).filter(Boolean);
+            const linkDocumento = docs.length ?
+                docs.map((d, i) => `<a href="ver_documento.php?f=${encodeURIComponent(d)}" target="_blank" rel="noopener" class="flex items-center gap-2 p-3 bg-gold-400/10 text-gold-300 rounded-xl border border-gold-400/30 hover:scale-[1.02] transition-transform">
             <span class="material-symbols-outlined">visibility</span>
-            <span class="text-xs font-bold uppercase">Ver Documento ID</span>
-           </a>` :
+            <span class="text-xs font-bold uppercase">Ver documento ${docs.length > 1 ? (i + 1) : 'ID'}</span>
+           </a>`).join('') :
                 `<div class="p-3 bg-[#1b1a17] text-neutral-400 rounded-xl text-center text-xs font-bold italic">Sin documento cargado</div>`;
 
             contenido.innerHTML = `
@@ -445,20 +447,20 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
             </div>
             <div>
                 <p class="text-[10px] uppercase font-bold text-primary tracking-widest">Alojamiento</p>
-                <p class="font-bold text-white leading-tight">${reserva.apto_nombre || 'No asignado'}</p>
+                <p class="font-bold text-white leading-tight">${esc(reserva.apto_nombre || 'No asignado')}</p>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-4 bg-[#1b1a17]/40 rounded-xl">
                 <p class="text-[10px] uppercase font-bold text-text-secondary mb-1 tracking-tighter">Contacto Principal</p>
-                <p class="font-bold text-sm">${reserva.nombre_cliente} ${reserva.apellido_cliente}</p>
-                <p class="text-[11px] text-text-secondary font-medium">${reserva.email_cliente}</p>
-                <p class="text-[11px] text-primary font-bold mt-1">${reserva.telefono || 'Sin teléfono'}</p>
+                <p class="font-bold text-sm">${esc(reserva.nombre_cliente)} ${esc(reserva.apellido_cliente)}</p>
+                <p class="text-[11px] text-text-secondary font-medium">${esc(reserva.email_cliente)}</p>
+                <p class="text-[11px] text-primary font-bold mt-1">${esc(reserva.telefono || 'Sin teléfono')}</p>
             </div>
             <div class="p-4 bg-[#1b1a17]/40 rounded-xl">
                 <p class="text-[10px] uppercase font-bold text-text-secondary mb-1 tracking-tighter">Devolución de Depósito</p>
-                <p class="text-xs font-bold text-neutral-300">${reserva.cuenta_devolucion || 'No proporcionada'}</p>
+                <p class="text-xs font-bold text-neutral-300">${esc(reserva.cuenta_devolucion || 'No proporcionada')}</p>
             </div>
         </div>
 
@@ -472,7 +474,7 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
                     <span class="text-[10px] font-black uppercase">Lista de Acompañantes</span>
                 </div>
                 <p class="text-xs leading-relaxed text-neutral-400 italic">
-                    ${reserva.huespedes_nombres ? reserva.huespedes_nombres : 'Solo el titular registrado.'}
+                    ${esc(reserva.huespedes_nombres || 'Solo el titular registrado.')}
                 </p>
             </div>
         </div>
@@ -489,28 +491,28 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
         </div>
 
         <div class="flex flex-wrap gap-2">
-            <span class="px-3 py-1 bg-[#1b1a17] rounded-full text-[10px] font-bold">${reserva.adultos} Adultos</span>
-            <span class="px-3 py-1 bg-[#1b1a17] rounded-full text-[10px] font-bold">${reserva.ninos} Niños</span>
-            ${reserva.bebes > 0 ? `<span class="px-3 py-1 bg-gold-400/10 text-gold-300 rounded-full text-[10px] font-bold">${reserva.bebes} Bebés</span>` : ''}
+            <span class="px-3 py-1 bg-[#1b1a17] rounded-full text-[10px] font-bold">${parseInt(reserva.adultos, 10) || 0} Adultos</span>
+            <span class="px-3 py-1 bg-[#1b1a17] rounded-full text-[10px] font-bold">${parseInt(reserva.ninos, 10) || 0} Niños</span>
+            ${reserva.bebes > 0 ? `<span class="px-3 py-1 bg-gold-400/10 text-gold-300 rounded-full text-[10px] font-bold">${parseInt(reserva.bebes, 10) || 0} Bebés</span>` : ''}
             ${reserva.perro_guia == 1 ? `<span class="px-3 py-1 bg-gold-400/10 text-gold-300 rounded-full text-[10px] font-bold">🐶 Perro Guía</span>` : ''}
         </div>
 
         <div class="pt-4 border-t border-[#2d2920]">
             <p class="text-[10px] uppercase font-bold text-text-secondary mb-3 text-center tracking-widest">Cambiar estado de reserva</p>
             <div class="grid grid-cols-4 gap-2">
-                <button onclick="actualizarEstado(${reserva.id}, 'pendiente')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-gold-400 hover:text-black transition-all group">
+                <button onclick="actualizarEstado(${parseInt(reserva.id, 10)}, 'pendiente')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-gold-400 hover:text-black transition-all group">
                     <span class="material-symbols-outlined text-gold-300 group-hover:text-white text-sm">pending_actions</span>
                     <span class="text-[8px] font-bold uppercase">Espera</span>
                 </button>
-                <button onclick="actualizarEstado(${reserva.id}, 'confirmada')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-green-600 hover:text-white transition-all group">
+                <button onclick="actualizarEstado(${parseInt(reserva.id, 10)}, 'confirmada')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-green-600 hover:text-white transition-all group">
                     <span class="material-symbols-outlined text-green-400 group-hover:text-white text-sm">check_circle</span>
                     <span class="text-[8px] font-bold uppercase">Aceptar</span>
                 </button>
-                <button onclick="actualizarEstado(${reserva.id}, 'cancelada')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-red-600 hover:text-white transition-all group">
+                <button onclick="actualizarEstado(${parseInt(reserva.id, 10)}, 'cancelada')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-red-600 hover:text-white transition-all group">
                     <span class="material-symbols-outlined text-red-400 group-hover:text-white text-sm">cancel</span>
                     <span class="text-[8px] font-bold uppercase">Anular</span>
                 </button>
-                <button onclick="actualizarEstado(${reserva.id}, 'finalizada')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-gold-400 hover:text-black transition-all group">
+                <button onclick="actualizarEstado(${parseInt(reserva.id, 10)}, 'finalizada')" class="flex flex-col items-center gap-1 p-2 rounded-xl border border-[#2d2920] hover:bg-gold-400 hover:text-black transition-all group">
                     <span class="material-symbols-outlined text-gold-300 group-hover:text-white text-sm">task_alt</span>
                     <span class="text-[8px] font-bold uppercase">Cerrar</span>
                 </button>

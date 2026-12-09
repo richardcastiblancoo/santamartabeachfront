@@ -1,10 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 include '../../auth/conexion_be.php';
 
 // Obtener todas las PQR con información del usuario y la última respuesta
@@ -112,7 +109,7 @@ $resueltas_pqr = mysqli_fetch_assoc($resueltas_res)['count'];
                                 while ($row = mysqli_fetch_assoc($result)) {
                                     $imagen_usuario = !empty($row['imagen'])
                                         ? (strpos($row['imagen'], 'assets/') === 0 ? '../../' . $row['imagen'] : '../../assets/img/usuarios/' . $row['imagen'])
-                                        : 'https://ui-avatars.com/api/?name=' . urlencode($row['nombre'] . ' ' . $row['apellido']) . '&background=random';
+                                        : '/php/avatar.php?name=' . urlencode($row['nombre'] . ' ' . $row['apellido']) . '&background=random';
                                     $estado_color = '';
                                     $estado_dot = '';
 
@@ -147,11 +144,11 @@ $resueltas_pqr = mysqli_fetch_assoc($resueltas_res)['count'];
                                     }
 
                                     echo '
-                                    <div class="pqr-item p-4 cursor-pointer border-l-4 transition-colors ' . $bg_class . '" data-status="' . $row['estado'] . '" data-id="' . (int) $row['id'] . '" onclick="verDetallePQR(' . htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') . ')">
+                                    <div class="pqr-item p-4 cursor-pointer border-l-4 transition-colors ' . $bg_class . '" data-status="' . e($row['estado']) . '" data-id="' . (int) $row['id'] . '" onclick="verDetallePQR(' . htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') . ')">
                                         <div class="flex justify-between items-start mb-1">
                                             <div class="flex items-center gap-2">
                                                 <span class="w-2 h-2 rounded-full ' . $estado_dot . '"></span>
-                                                <span class="text-xs font-bold ' . $estado_color . ' uppercase">PQR #' . $row['id'] . '</span>
+                                                <span class="text-xs font-bold ' . $estado_color . ' uppercase">PQR #' . (int) $row['id'] . '</span>
                                                 <span class="text-[10px] font-medium bg-[#2d2920] text-neutral-300 px-1.5 py-0.5 rounded border border-[#2d2920] ml-1">' . htmlspecialchars($row['tipo'] ?? 'Petición') . '</span>
                                             </div>
                                             <span class="text-xs text-text-secondary">' . $tiempo . '</span>
@@ -159,7 +156,7 @@ $resueltas_pqr = mysqli_fetch_assoc($resueltas_res)['count'];
                                         <h3 class="text-sm font-bold text-white mb-1 line-clamp-1">' . htmlspecialchars($row['asunto']) . '</h3>
                                         <p class="text-xs text-text-secondary mb-2 line-clamp-2">' . htmlspecialchars($row['mensaje']) . '</p>
                                         <div class="flex items-center gap-2">
-                                            <div class="w-5 h-5 rounded-full bg-cover bg-center" style="background-image: url(\'' . $imagen_usuario . '\');"></div>
+                                            <div class="w-5 h-5 rounded-full bg-cover bg-center" style="background-image: url(\'' . e(str_replace(["'", '(', ')'], '', $imagen_usuario)) . '\');"></div>
                                             <span class="text-xs text-neutral-300">' . htmlspecialchars($row['nombre'] . ' ' . $row['apellido']) . '</span>
                                         </div>
                                     </div>

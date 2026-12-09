@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../app/bootstrap.php';
 require_once 'conexion_be.php';
 
 $token = $_GET['token'] ?? '';
@@ -94,7 +95,9 @@ $conn->close();
                         <p class="text-[#617c89] dark:text-gray-400">Introduce tu nueva contraseña a continuación.</p>
                     </div>
 
+                    <?= flash_alert('restablecer_error') ?>
                     <form action="update_password.php" method="POST" class="flex flex-col gap-5">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="token" value="<?php echo htmlspecialchars($token); ?>">
                         <input type="hidden" name="email" value="<?php echo htmlspecialchars($email); ?>">
 
@@ -102,7 +105,7 @@ $conn->close();
                             <p class="text-sm font-bold text-[#111618] dark:text-white">Nueva Contraseña</p>
                             <div class="relative">
                                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#617c89] material-symbols-outlined">lock</span>
-                                <input name="password" class="form-input w-full rounded-xl border-[#dbe2e6] dark:border-gray-600 dark:bg-[#1a2c34] h-12 pl-11 focus:ring-primary" placeholder="••••••••" type="password" required minlength="6" />
+                                <input name="password" minlength="8" maxlength="128" class="form-input w-full rounded-xl border-[#dbe2e6] dark:border-gray-600 dark:bg-[#1a2c34] h-12 pl-11 focus:ring-primary" placeholder="••••••••" type="password" required minlength="6" />
                             </div>
                         </label>
 
@@ -110,7 +113,7 @@ $conn->close();
                             <p class="text-sm font-bold text-[#111618] dark:text-white">Confirmar Contraseña</p>
                             <div class="relative">
                                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#617c89] material-symbols-outlined">lock_reset</span>
-                                <input name="confirm_password" class="form-input w-full rounded-xl border-[#dbe2e6] dark:border-gray-600 dark:bg-[#1a2c34] h-12 pl-11 focus:ring-primary" placeholder="••••••••" type="password" required minlength="6" />
+                                <input name="confirm_password" minlength="8" maxlength="128" class="form-input w-full rounded-xl border-[#dbe2e6] dark:border-gray-600 dark:bg-[#1a2c34] h-12 pl-11 focus:ring-primary" placeholder="••••••••" type="password" required minlength="6" />
                             </div>
                         </label>
 

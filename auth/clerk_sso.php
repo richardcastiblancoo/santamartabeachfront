@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../app/bootstrap.php';
 // Página a la que vuelve Clerk después de Google / Apple: termina el inicio de sesión
 require_once __DIR__ . '/clerk_config.php';
 if (!clerk_configurado()) {

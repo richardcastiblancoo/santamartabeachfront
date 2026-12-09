@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 include '../../auth/conexion_be.php';
 
 if (isset($_GET['id'])) {

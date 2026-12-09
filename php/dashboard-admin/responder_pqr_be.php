@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 include '../../auth/conexion_be.php';
 
 // Si la petición viene del formulario con fetch, se responde en JSON; si no, se vuelve a pqr.php con ?aviso=
@@ -61,15 +62,18 @@ if (isset($_FILES['adjunto']) && $_FILES['adjunto']['error'] !== UPLOAD_ERR_NO_F
     if ($f['error'] !== UPLOAD_ERR_OK) {
         responder('adjunto_error');
     }
-    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
-    if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+    // Tipo REAL del archivo (no la extensión que manda el navegador)
+    $tipos = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: '';
+    if (!isset($tipos[$mime]) || !is_uploaded_file($f['tmp_name'])) {
         responder('adjunto_tipo');
     }
+    $ext = $tipos[$mime];
     $destino = __DIR__ . '/../../assets/archivos/pqr/';
     if (!is_dir($destino)) {
         mkdir($destino, 0755, true);
     }
-    $nuevo_nombre = 'pqr_' . $pqr_id . '_' . time() . '.' . $ext;
+    $nuevo_nombre = 'pqr_' . $pqr_id . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], $destino . $nuevo_nombre)) {
         responder('adjunto_error');
     }

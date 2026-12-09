@@ -1,3 +1,30 @@
+# Dependencias y compilados
 node_modules/
 public/dist/
+
+# Configuración con secretos (usar .env.example como plantilla)
 .env
+.env.*
+!.env.example
+
+# Datos privados generados por la web (NUNCA al repositorio)
+storage/*
+!storage/.htaccess
+!storage/*/
+storage/*/*
+!storage/*/.gitkeep
+assets/img/usuarios/*
+!assets/img/usuarios/.gitkeep
+assets/archivos/
+uploads/
+
+# Volcados de base de datos con datos reales
+*.sql
+!database/schema.sql
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

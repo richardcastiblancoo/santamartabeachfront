@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/app/bootstrap.php';
 
 /*
  * Index principal – un solo archivo para los 5 idiomas (PHP 8.5).
@@ -8,10 +9,6 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/include/i18n.php';
 
-// HTML comprimido (gzip) si el servidor no lo hace ya: ~170 KB → ~30 KB
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 
 $lang = i18n_lang(i18n_detect());
 header('Vary: Cookie');

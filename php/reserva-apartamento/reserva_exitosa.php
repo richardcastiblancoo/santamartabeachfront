@@ -1,26 +1,23 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
 include '../../auth/conexion_be.php';
 
 $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
 $id_reserva = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
+// Solo se muestra una reserva creada en esta misma sesión o que pertenece al usuario conectado
+// (antes cualquiera podía ver los datos de otra reserva cambiando el número de la URL).
 $reserva = null;
 if ($id_reserva > 0) {
-    $sql = "SELECT r.*, a.titulo
-            FROM reservas r
-            JOIN apartamentos a ON r.apartamento_id = a.id
-            WHERE r.id = $id_reserva LIMIT 1";
-    $result = $conn->query($sql);
-    if ($result && $result->num_rows > 0) {
-        $reserva = $result->fetch_assoc();
-    }
+    $st = pdo()->prepare('SELECT r.*, a.titulo FROM reservas r JOIN apartamentos a ON r.apartamento_id = a.id WHERE r.id = ? LIMIT 1');
+    $st->execute([$id_reserva]);
+    $fila = $st->fetch() ?: null;
+    $propia = in_array($id_reserva, $_SESSION['reservas_creadas'] ?? [], true)
+        || ($fila && App\Core\Auth::id() !== null && (int) $fila['usuario_id'] === App\Core\Auth::id())
+        || App\Core\Auth::isAdmin();
+    $reserva = $propia ? $fila : null;
 }
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
@@ -156,8 +153,8 @@ if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
             if (window.parent) {
                 window.parent.postMessage({
                     type: 'reservation_completed',
-                    id: '<?php echo $id_reserva; ?>'
-                }, "*");
+                    id: '<?= (int) $id_reserva ?>'
+                }, window.location.origin);
             }
         }
 

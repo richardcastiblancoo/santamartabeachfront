@@ -579,8 +579,12 @@ function applyTranslations(lang) {
   currentLang = lang;
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const value = t(el.getAttribute("data-i18n"), lang);
-    if (value.indexOf("<") !== -1) {
+    const key = el.getAttribute("data-i18n");
+    const value = t(key, lang);
+    // Solo se inserta HTML si viene del diccionario de traducciones (nunca la clave cruda,
+    // que puede ser un dato de la base de datos, p. ej. el nombre de un servicio)
+    const esDelDiccionario = (translations[lang] && translations[lang][key] !== undefined) || translations.es[key] !== undefined;
+    if (esDelDiccionario && value.indexOf("<") !== -1) {
       if (el.innerHTML !== value) el.innerHTML = value;
     } else if (el.textContent !== value) {
       el.textContent = value;

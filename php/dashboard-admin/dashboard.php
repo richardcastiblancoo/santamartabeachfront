@@ -1,6 +1,7 @@
 <?php
 date_default_timezone_set('America/Bogota'); // el php.ini local está en Europe/Berlin
-session_start();
+require_once __DIR__ . '/../../app/bootstrap.php';
+App\Core\Auth::requireAdmin();
 
 // Verificación de seguridad
 if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] ?? '') !== 'Admin') {
@@ -94,10 +95,6 @@ $ESTADO_PQR = [
     'Resuelto'    => 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/30',
 ];
 
-// Comprimir la respuesta (el servidor local no tiene mod_deflate)
-if (!ini_get('zlib.output_compression') && extension_loaded('zlib')) {
-    ob_start('ob_gzhandler');
-}
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">

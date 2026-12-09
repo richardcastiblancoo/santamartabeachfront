@@ -1,12 +1,28 @@
-# Nunca servir archivos de configuración privados (.env con claves de Clerk, base de datos, etc.)
-<FilesMatch "^\.env">
+# ===================== Seguridad =====================
+
+# No listar el contenido de las carpetas
+Options -Indexes
+
+# Nunca servir archivos ocultos ni de configuración/respaldo (.env, .git, .sql, .log, .bak, .md…)
+<FilesMatch "(^\.|\.(sql|log|bak|old|orig|swp|ini|lock|md|dist|sh|ps1|bat)$|^(composer|package)(-lock)?\.json$)">
     Require all denied
 </FilesMatch>
 
-# Activar reescritura de URL
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    
+
+    # Carpetas internas: código, datos privados, migraciones y herramientas de build
+    RewriteRule ^(app|storage|database|build|node_modules|include|php/PHPMailer|\.git)(/|$) - [F,L]
+    RewriteRule ^php/politica-terminos/lang/ - [F,L]
+    RewriteRule (^|/)_[a-z_]+\.php$ - [F,L]
+
+    # En carpetas de archivos subidos nunca se ejecuta código
+    RewriteRule ^(uploads|assets|public)/.*\.(php\d?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)$ - [F,L,NC]
+</IfModule>
+
+# ===================== Reescritura =====================
+<IfModule mod_rewrite.c>
+
     # Redirigir URL amigable a apartamento.php
     # Ejemplo: /apartamento/apartamento-beachfront-santa-marta -> /php/reserva-apartamento/apartamento.php?slug=apartamento-beachfront-santa-marta
     RewriteRule ^apartamento/([a-zA-Z0-9-]+)$ php/reserva-apartamento/apartamento.php?slug=$1 [L,QSA]

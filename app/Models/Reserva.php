@@ -1,0 +1,60 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Models;
+
+use DateTimeImmutable;
+
+/**
+ * Reglas de negocio de las reservas: fechas válidas, precio calculado en el servidor
+ * y comprobación de disponibilidad sin solapamientos.
+ */
+final class Reserva
+{
+    /** Tarifa de limpieza (COP), igual en todas las páginas. */
+    public const TARIFA_LIMPIEZA = 80000;
+    public const MAX_NOCHES = 90;
+    public const MAX_DOCUMENTOS = 10;
+
+    /** Carpeta PRIVADA de documentos de identidad (fuera del alcance web). */
+    public static function documentosDir(): string
+    {
+        return STORAGE_DIR . '/documentos';
+    }
+
+    /**
+     * Valida check-in/check-out (AAAA-MM-DD, hoy ≤ check-in < check-out, máximo 90 noches).
+     * @return array{0:DateTimeImmutable,1:DateTimeImmutable,2:int}|null [inicio, fin, noches]
+     */
+    public static function parseFechas(string $checkin, string $checkout): ?array
+    {
+        $in = DateTimeImmutable::createFromFormat('!Y-m-d', $checkin);
+        $out = DateTimeImmutable::createFromFormat('!Y-m-d', $checkout);
+        if (!$in || !$out || $in->format('Y-m-d') !== $checkin || $out->format('Y-m-d') !== $checkout) {
+            return null;
+        }
+        $hoy = new DateTimeImmutable('today');
+        if ($in < $hoy || $out <= $in) {
+            return null;
+        }
+        $noches = (int) $in->diff($out)->days;
+        return $noches > self::MAX_NOCHES ? null : [$in, $out, $noches];
+    }
+
+    public static function calcularTotal(float $precioNoche, int $noches): float
+    {
+        return round($precioNoche * $noches + self::TARIFA_LIMPIEZA, 2);
+    }
+
+    /** ¿Hay otra reserva no cancelada que se cruce con estas fechas? */
+    public static function haySolapamiento(int $apartamentoId, string $checkin, string $checkout, bool $bloquear = false): bool
+    {
+        $st = pdo()->prepare(
+            "SELECT COUNT(*) FROM reservas
+             WHERE apartamento_id = ? AND LOWER(estado) NOT IN ('cancelada', 'rechazada')
+               AND fecha_checkin < ? AND fecha_checkout > ?" . ($bloquear ? ' FOR UPDATE' : '')
+        );
+        $st->execute([$apartamentoId, $checkout, $checkin]);
+        return (int) $st->fetchColumn() > 0;
+    }
+}
