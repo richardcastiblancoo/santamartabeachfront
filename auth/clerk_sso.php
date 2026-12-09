@@ -97,7 +97,7 @@ header('Cache-Control: no-store');
                 const inicio = Number(sessionStorage.getItem('clerkFlujo') || 0);
                 sessionStorage.removeItem('clerkFlujo');
                 if (!clerk.session || !inicio || Date.now() - inicio > 15 * 60 * 1000) {
-                    if (clerk.session) await clerk.signOut();
+                    if (clerk.session) await clerk.signOut(() => {});
                     return location.replace(LOGIN + '?clerk=error');
                 }
 
@@ -115,7 +115,7 @@ header('Cache-Control: no-store');
                     document.getElementById('texto').textContent = 'Te llevamos a tu panel…';
                     return location.replace(data.redirect);
                 }
-                await clerk.signOut().catch(() => {});
+                await clerk.signOut(() => {}).catch(() => {});
                 fallo(data.codigo);
             } catch (e) {
                 console.error('Clerk:', e);

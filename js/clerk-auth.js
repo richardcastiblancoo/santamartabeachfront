@@ -45,7 +45,7 @@
           const clerk = await esperarClerk(10000);
           await clerk.load();
           // Si quedó una sesión de Clerk vieja, cerrarla antes de entrar de nuevo
-          if (clerk.session) await clerk.signOut();
+          if (clerk.session) await clerk.signOut(() => {}); // la función evita que Clerk lleve a la portada
           sessionStorage.setItem("clerkFlujo", String(Date.now()));
           const vuelta = location.origin + "/auth/clerk_sso.php";
           await clerk.client.signIn.authenticateWithRedirect({

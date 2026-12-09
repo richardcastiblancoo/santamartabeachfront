@@ -38,7 +38,7 @@ header('Cache-Control: no-store');
             setTimeout(ir, 6000); // por si Clerk no responde
             (function mirar(n) {
                 if (window.Clerk) {
-                    return window.Clerk.load().then(() => window.Clerk.signOut()).catch(() => {}).finally(ir);
+                    return window.Clerk.load().then(() => window.Clerk.signOut(() => {})).catch(() => {}).finally(ir);
                 }
                 if (n > 50) return ir();
                 setTimeout(() => mirar(n + 1), 100);
