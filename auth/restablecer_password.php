@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
-$conn = db();
 
 $token = $_GET['token'] ?? '';
 $email = $_GET['email'] ?? '';
@@ -11,21 +10,18 @@ if ($token && $email) {
     $tokenHash = hash("sha256", $token);
     
     // Verificar token y expiración
-    $stmt = $conn->prepare("SELECT id FROM usuarios WHERE email = ? AND reset_token_hash = ? AND reset_token_expires_at > NOW()");
-    $stmt->bind_param("ss", $email, $tokenHash);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    $stmt = pdo()->prepare("SELECT id FROM usuarios WHERE email = ? AND reset_token_hash = ? AND reset_token_expires_at > NOW()");
+    $stmt->execute([$email, $tokenHash]);
+    $filas = $stmt->fetchAll();
 
-    if ($result->num_rows > 0) {
+    if (count($filas) > 0) {
         $valid = true;
     } else {
         $error = "El enlace es inválido o ha expirado.";
     }
-    $stmt->close();
 } else {
     $error = "Faltan parámetros de recuperación.";
 }
-$conn->close();
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">

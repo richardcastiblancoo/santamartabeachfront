@@ -53,7 +53,6 @@ $appDebug = App\Core\Env::bool('APP_DEBUG', false);
 error_reporting(E_ALL);
 ini_set('display_errors', $appDebug ? '1' : '0');
 ini_set('log_errors', '1');
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT); // los errores SQL lanzan excepción
 
 set_exception_handler(static function (Throwable $e) use ($appDebug): void {
     error_log('[app] ' . get_class($e) . ': ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());

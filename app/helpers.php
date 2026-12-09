@@ -47,14 +47,6 @@ if (!function_exists('flash_alert')) {
     }
 }
 
-if (!function_exists('db')) {
-    /** Conexión mysqli compartida (una por petición). */
-    function db(): mysqli
-    {
-        return App\Core\Database::mysqli();
-    }
-}
-
 if (!function_exists('pdo')) {
     /** Conexión PDO compartida (una por petición). */
     function pdo(): PDO

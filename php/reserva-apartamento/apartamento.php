@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 
-// Conexión / Connection (Asegúrate de que $conn sea un objeto mysqli / Ensure $conn is a mysqli object)
-$conn = db();
-
 $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
 
 // Obtener y asegurar el ID del apartamento por ID o Slug
@@ -14,11 +11,9 @@ if (isset($_GET['id'])) {
 } elseif (isset($_GET['slug'])) {
     // Si viene 'slug', buscamos el ID correspondiente
     $slug = is_string($_GET['slug']) ? mb_substr($_GET['slug'], 0, 255) : '';
-    $stmt_slug = $conn->prepare("SELECT id FROM apartamentos WHERE slug = ?");
-    $stmt_slug->bind_param("s", $slug);
-    $stmt_slug->execute();
-    $res_slug = $stmt_slug->get_result();
-    if ($row_slug = $res_slug->fetch_assoc()) {
+    $stmt_slug = pdo()->prepare("SELECT id FROM apartamentos WHERE slug = ?");
+    $stmt_slug->execute([$slug]);
+    if ($row_slug = $stmt_slug->fetch()) {
         $id_apartamento = $row_slug['id'];
     }
 }
@@ -36,59 +31,49 @@ $videos_galeria = [];
 if ($id_apartamento > 0) {
 
     // 1. Consultar datos del apartamento y promedio de calificaciones / Query apartment data and average ratings (Sentencia Preparada / Prepared Statement)
-    $stmt_apt = $conn->prepare("SELECT a.*, 
+    $stmt_apt = pdo()->prepare("SELECT a.*, 
             COALESCE(AVG(r.calificacion), 0) as promedio_calificacion, 
             COUNT(r.id) as total_resenas 
             FROM apartamentos a 
             LEFT JOIN resenas r ON a.id = r.apartamento_id 
             WHERE a.id = ? 
             GROUP BY a.id");
-    $stmt_apt->bind_param("i", $id_apartamento);
-    $stmt_apt->execute();
-    $result_apt = $stmt_apt->get_result();
-    $apartamento = $result_apt->fetch_assoc();
+    $stmt_apt->execute([$id_apartamento]);
+    $apartamento = $stmt_apt->fetch() ?: null;
 
     if ($apartamento) {
         // 2. Consultar Reseñas / Query Reviews
-        $stmt_res = $conn->prepare("SELECT r.*, u.nombre, u.apellido, u.imagen
+        $stmt_res = pdo()->prepare("SELECT r.*, u.nombre, u.apellido, u.imagen
                             FROM resenas r
                             LEFT JOIN usuarios u ON r.usuario_id = u.id
                             WHERE r.apartamento_id = ?
                             ORDER BY r.id DESC"); // Ordena por el ID de la reseña
-        $stmt_res->bind_param("i", $id_apartamento);
-        $stmt_res->execute();
-        $result_resenas = $stmt_res->get_result();
-        while ($row = $result_resenas->fetch_assoc()) {
-            $resenas[] = $row;
-        }
+        $stmt_res->execute([$id_apartamento]);
+        $resenas = $stmt_res->fetchAll();
         $resenas_total = count($resenas);
 
         // 3. Verificar si el usuario puede reseñar / Check if user can review (Seguro contra manipulación de sesión / Secure against session manipulation)
         if (isset($_SESSION['email'])) {
             $email_usuario = $_SESSION['email'];
             $fecha_actual = date('Y-m-d');
-            $stmt_p = $conn->prepare("SELECT COUNT(*) as c FROM reservas
+            $stmt_p = pdo()->prepare("SELECT COUNT(*) as c FROM reservas
                                       WHERE email_cliente = ?
                                       AND apartamento_id = ?
                                       AND fecha_checkout < ?
                                       AND estado = 'confirmada'");
-            $stmt_p->bind_param("sis", $email_usuario, $id_apartamento, $fecha_actual);
-            $stmt_p->execute();
-            $res_puede = $stmt_p->get_result()->fetch_assoc();
-            $puede_resenar = ($res_puede['c'] > 0);
+            $stmt_p->execute([$email_usuario, $id_apartamento, $fecha_actual]);
+            $puede_resenar = ((int) $stmt_p->fetchColumn() > 0);
         }
 
         // 4. Rangos Ocupados para el Calendario / Occupied ranges for the calendar
-        $stmt_r = $conn->prepare("SELECT fecha_checkin, fecha_checkout 
+        $stmt_r = pdo()->prepare("SELECT fecha_checkin, fecha_checkout 
                                   FROM reservas 
                                   WHERE apartamento_id = ? 
                                   AND estado <> 'cancelada' 
                                   AND fecha_checkout > CURDATE()");
-        $stmt_r->bind_param("i", $id_apartamento);
-        $stmt_r->execute();
-        $res_rangos = $stmt_r->get_result();
+        $stmt_r->execute([$id_apartamento]);
 
-        while ($row = $res_rangos->fetch_assoc()) {
+        while ($row = $stmt_r->fetch()) {
             $from = $row['fecha_checkin'];
             $to = $row['fecha_checkout'];
             if (!$from || !$to) continue;
@@ -105,12 +90,10 @@ if ($id_apartamento > 0) {
         }
 
         // 5 y 6. Consultar Galería / Query Gallery (Imagen y Video en una sola consulta / Image and Video in a single query)
-        $stmt_g = $conn->prepare("SELECT ruta, tipo FROM galeria_apartamentos WHERE apartamento_id = ? ORDER BY orden ASC");
-        $stmt_g->bind_param("i", $id_apartamento);
-        $stmt_g->execute();
-        $res_galeria = $stmt_g->get_result();
+        $stmt_g = pdo()->prepare("SELECT ruta, tipo FROM galeria_apartamentos WHERE apartamento_id = ? ORDER BY orden ASC");
+        $stmt_g->execute([$id_apartamento]);
 
-        while ($row = $res_galeria->fetch_assoc()) {
+        while ($row = $stmt_g->fetch()) {
             if ($row['tipo'] === 'video') {
                 $videos_galeria[] = $row['ruta'];
             } else {

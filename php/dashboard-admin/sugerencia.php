@@ -7,7 +7,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     die();
 }
 
-$conn = db();
+$pdo = pdo();
 
 // --- LÓGICA DE PAGINACIÓN ---
 $sugerencias_por_pagina = 20;
@@ -16,23 +16,25 @@ if ($pagina_actual < 1) $pagina_actual = 1;
 $offset = ($pagina_actual - 1) * $sugerencias_por_pagina;
 
 // Contar total de sugerencias para calcular páginas
-$total_sugerencias_query = $conn->query("SELECT COUNT(*) as total FROM sugerencias");
-$total_sugerencias = $total_sugerencias_query->fetch_assoc()['total'];
+$total_sugerencias = (int) $pdo->query("SELECT COUNT(*) FROM sugerencias")->fetchColumn();
 $total_paginas = ceil($total_sugerencias / $sugerencias_por_pagina);
 
 // Consultas de contadores (Información valiosa conservada)
-$total_reservas = $conn->query("SELECT COUNT(*) as count FROM reservas")->fetch_assoc()['count'];
-$total_pqr = $conn->query("SELECT COUNT(*) as count FROM pqr")->fetch_assoc()['count'];
-$pqr_pendientes = $conn->query("SELECT COUNT(*) as count FROM pqr WHERE estado = 'Pendiente'")->fetch_assoc()['count'];
-$total_usuarios = $conn->query("SELECT COUNT(*) as count FROM usuarios WHERE rol != 'Admin'")->fetch_assoc()['count'];
+$total_reservas = $pdo->query("SELECT COUNT(*) FROM reservas")->fetchColumn();
+$total_pqr = $pdo->query("SELECT COUNT(*) FROM pqr")->fetchColumn();
+$pqr_pendientes = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Pendiente'")->fetchColumn();
+$total_usuarios = $pdo->query("SELECT COUNT(*) FROM usuarios WHERE rol != 'Admin'")->fetchColumn();
 
-// Obtener sugerencias con LIMIT para paginación
-$sugerencias_query = "SELECT s.*, u.nombre, u.apellido, u.imagen as usuario_imagen 
-                      FROM sugerencias s 
-                      JOIN usuarios u ON s.usuario_id = u.id 
-                      ORDER BY s.fecha_creacion DESC 
-                      LIMIT $offset, $sugerencias_por_pagina";
-$sugerencias_res = $conn->query($sugerencias_query);
+// Obtener sugerencias con LIMIT para paginación (LIMIT necesita enteros: bindValue con PARAM_INT)
+$st = $pdo->prepare("SELECT s.*, u.nombre, u.apellido, u.imagen as usuario_imagen
+                      FROM sugerencias s
+                      JOIN usuarios u ON s.usuario_id = u.id
+                      ORDER BY s.fecha_creacion DESC
+                      LIMIT ?, ?");
+$st->bindValue(1, $offset, PDO::PARAM_INT);
+$st->bindValue(2, $sugerencias_por_pagina, PDO::PARAM_INT);
+$st->execute();
+$sugerencias = $st->fetchAll();
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es-CO">
@@ -99,8 +101,8 @@ $sugerencias_res = $conn->query($sugerencias_query);
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-[#2d2920]">
-                                <?php if ($sugerencias_res && $sugerencias_res->num_rows > 0): ?>
-                                    <?php while ($sug = $sugerencias_res->fetch_assoc()):
+                                <?php if (count($sugerencias) > 0): ?>
+                                    <?php foreach ($sugerencias as $sug):
                                         $img = !empty($sug['usuario_imagen']) ? '/assets/img/usuarios/' . rawurlencode(basename($sug['usuario_imagen'])) : '/php/avatar.php?name=' . urlencode($sug['nombre']);
                                         $jsArgs = htmlspecialchars(implode(', ', array_map('json_encode', [$sug['nombre'] . ' ' . $sug['apellido'], (string) $sug['fecha_creacion'], (string) $sug['mensaje'], $img])), ENT_QUOTES, 'UTF-8');
                                     ?>
@@ -121,7 +123,7 @@ $sugerencias_res = $conn->query($sugerencias_query);
                                                 </button>
                                             </td>
                                         </tr>
-                                    <?php endwhile; ?>
+                                    <?php endforeach; ?>
                                 <?php else: ?>
                                     <tr>
                                         <td colspan="4" class="px-6 py-10 text-center text-neutral-400">No se encontraron sugerencias.</td>

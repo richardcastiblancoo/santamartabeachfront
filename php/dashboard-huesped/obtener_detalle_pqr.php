@@ -1,39 +1,42 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-$conn = db();
 
 if (!isset($_SESSION['usuario'])) {
     echo json_encode(['error' => 'No autorizado']);
     exit();
 }
 
+/** Valores como texto (igual que devolvía mysqli_query), para que el JSON no cambie. */
+$comoTexto = static fn(array $fila): array => array_map(
+    static fn($v) => $v === null ? null : (string) $v,
+    $fila
+);
+
 if (isset($_GET['id'])) {
     $pqr_id = intval($_GET['id']);
-    $usuario_id = $_SESSION['id'];
+    $usuario_id = (int) $_SESSION['id'];
 
     // Verificar que la PQR pertenece al usuario
-    $sql_pqr = "SELECT * FROM pqr WHERE id = $pqr_id AND usuario_id = $usuario_id";
-    $result_pqr = mysqli_query($conn, $sql_pqr);
+    $stPqr = pdo()->prepare('SELECT * FROM pqr WHERE id = ? AND usuario_id = ?');
+    $stPqr->execute([$pqr_id, $usuario_id]);
+    $pqr = $stPqr->fetch();
 
-    if (mysqli_num_rows($result_pqr) > 0) {
-        $pqr = mysqli_fetch_assoc($result_pqr);
-        
+    if ($pqr) {
         // Obtener respuestas
-        $sql_respuestas = "SELECT r.*, u.nombre, u.apellido, u.imagen 
-                           FROM respuestas_pqr r 
-                           JOIN usuarios u ON r.admin_id = u.id 
-                           WHERE r.pqr_id = $pqr_id 
-                           ORDER BY r.fecha_respuesta ASC";
-        $result_respuestas = mysqli_query($conn, $sql_respuestas);
-        
-        $respuestas = [];
-        while ($row = mysqli_fetch_assoc($result_respuestas)) {
-            $respuestas[] = $row;
-        }
+        $stResp = pdo()->prepare(
+            'SELECT r.*, u.nombre, u.apellido, u.imagen
+             FROM respuestas_pqr r
+             JOIN usuarios u ON r.admin_id = u.id
+             WHERE r.pqr_id = ?
+             ORDER BY r.fecha_respuesta ASC'
+        );
+        $stResp->execute([$pqr_id]);
+        $respuestas = array_map($comoTexto, $stResp->fetchAll());
 
         echo json_encode([
-            'pqr' => $pqr,
+            'pqr' => $comoTexto($pqr),
             'respuestas' => $respuestas
         ]);
     } else {

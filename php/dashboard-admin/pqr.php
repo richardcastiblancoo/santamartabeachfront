@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
 
-$conn = db();
+$pdo = pdo();
 
 // Obtener todas las PQR con información del usuario y la última respuesta
 $sql = "SELECT pqr.*, usuarios.nombre, usuarios.apellido, usuarios.imagen, usuarios.email,
@@ -12,24 +12,17 @@ $sql = "SELECT pqr.*, usuarios.nombre, usuarios.apellido, usuarios.imagen, usuar
         FROM pqr 
         JOIN usuarios ON pqr.usuario_id = usuarios.id 
         ORDER BY pqr.fecha_creacion DESC";
-$result = mysqli_query($conn, $sql);
+// Los valores se pasan a texto (como los devolvía mysqli) para que el JSON de verDetallePQR() no cambie
+$pqrs = array_map(
+    static fn(array $r): array => array_map(static fn($v) => $v === null ? null : (string) $v, $r),
+    $pdo->query($sql)->fetchAll()
+);
 
 // Contadores
-$total_sql = "SELECT COUNT(*) as count FROM pqr";
-$total_res = mysqli_query($conn, $total_sql);
-$total_pqr = mysqli_fetch_assoc($total_res)['count'];
-
-$nuevas_sql = "SELECT COUNT(*) as count FROM pqr WHERE estado = 'Pendiente'";
-$nuevas_res = mysqli_query($conn, $nuevas_sql);
-$nuevas_pqr = mysqli_fetch_assoc($nuevas_res)['count'];
-
-$progreso_sql = "SELECT COUNT(*) as count FROM pqr WHERE estado = 'En Progreso'";
-$progreso_res = mysqli_query($conn, $progreso_sql);
-$progreso_pqr = mysqli_fetch_assoc($progreso_res)['count'];
-
-$resueltas_sql = "SELECT COUNT(*) as count FROM pqr WHERE estado = 'Resuelto'";
-$resueltas_res = mysqli_query($conn, $resueltas_sql);
-$resueltas_pqr = mysqli_fetch_assoc($resueltas_res)['count'];
+$total_pqr = $pdo->query("SELECT COUNT(*) FROM pqr")->fetchColumn();
+$nuevas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Pendiente'")->fetchColumn();
+$progreso_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'En Progreso'")->fetchColumn();
+$resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'")->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
@@ -105,8 +98,8 @@ $resueltas_pqr = mysqli_fetch_assoc($resueltas_res)['count'];
                         </div>
                         <div class="flex-1 overflow-y-auto divide-y divide-[#2d2920]">
                             <?php
-                            if (mysqli_num_rows($result) > 0) {
-                                while ($row = mysqli_fetch_assoc($result)) {
+                            if (count($pqrs) > 0) {
+                                foreach ($pqrs as $row) {
                                     $imagen_usuario = !empty($row['imagen'])
                                         ? (strpos($row['imagen'], 'assets/') === 0 ? '../../' . $row['imagen'] : '../../assets/img/usuarios/' . $row['imagen'])
                                         : '/php/avatar.php?name=' . urlencode($row['nombre'] . ' ' . $row['apellido']) . '&background=random';

@@ -9,42 +9,37 @@ if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] ?? '') !== 'Admin') {
     exit;
 }
 
-$conn = db();
-
-if ($conn->connect_error) {
-    die('Error de conexión a la base de datos.');
-}
+$pdo = pdo();
 
 // --- Indicadores ---
-$contar = static function (mysqli $conn, string $sql): int {
-    $res = $conn->query($sql);
-    return $res ? (int) ($res->fetch_row()[0] ?? 0) : 0;
+$contar = static function (PDO $pdo, string $sql): int {
+    return (int) $pdo->query($sql)->fetchColumn();
 };
-$total_reservas     = $contar($conn, "SELECT COUNT(*) FROM reservas");
-$reservas_pend      = $contar($conn, "SELECT COUNT(*) FROM reservas WHERE estado = 'pendiente'");
-$total_pqr          = $contar($conn, "SELECT COUNT(*) FROM pqr");
-$pqr_pendientes     = $contar($conn, "SELECT COUNT(*) FROM pqr WHERE estado = 'Pendiente'");
-$total_usuarios     = $contar($conn, "SELECT COUNT(*) FROM usuarios WHERE rol != 'Admin'");
-$total_sugerencias  = $contar($conn, "SELECT COUNT(*) FROM sugerencias");
+$total_reservas     = $contar($pdo, "SELECT COUNT(*) FROM reservas");
+$reservas_pend      = $contar($pdo, "SELECT COUNT(*) FROM reservas WHERE estado = 'pendiente'");
+$total_pqr          = $contar($pdo, "SELECT COUNT(*) FROM pqr");
+$pqr_pendientes     = $contar($pdo, "SELECT COUNT(*) FROM pqr WHERE estado = 'Pendiente'");
+$total_usuarios     = $contar($pdo, "SELECT COUNT(*) FROM usuarios WHERE rol != 'Admin'");
+$total_sugerencias  = $contar($pdo, "SELECT COUNT(*) FROM sugerencias");
 
 // Apartamentos
-$apartamentos_res = $conn->query("SELECT id, titulo, ubicacion, habitaciones, capacidad, precio, imagen_principal FROM apartamentos ORDER BY id LIMIT 6");
+$apartamentos = $pdo->query("SELECT id, titulo, ubicacion, habitaciones, capacidad, precio, imagen_principal FROM apartamentos ORDER BY id LIMIT 6")->fetchAll();
 
 // Próximas llegadas (hoy en adelante, sin canceladas)
-$llegadas_res = $conn->query("SELECT r.id, r.nombre_cliente, r.apellido_cliente, r.fecha_checkin, r.fecha_checkout, r.estado,
+$llegadas = $pdo->query("SELECT r.id, r.nombre_cliente, r.apellido_cliente, r.fecha_checkin, r.fecha_checkout, r.estado,
                                      r.adultos, r.ninos, r.bebes, a.titulo
                               FROM reservas r
                               JOIN apartamentos a ON a.id = r.apartamento_id
                               WHERE r.fecha_checkin >= CURDATE() AND r.estado IN ('pendiente', 'confirmada')
                               ORDER BY r.fecha_checkin ASC
-                              LIMIT 5");
+                              LIMIT 5")->fetchAll();
 
 // PQR recientes
-$pqr_res = $conn->query("SELECT p.id, p.tipo, p.asunto, p.mensaje, p.estado, p.fecha_creacion,
+$pqrs = $pdo->query("SELECT p.id, p.tipo, p.asunto, p.mensaje, p.estado, p.fecha_creacion,
                                 u.nombre, u.apellido, u.imagen AS usuario_imagen
                          FROM pqr p
                          JOIN usuarios u ON p.usuario_id = u.id
-                         ORDER BY p.fecha_creacion DESC LIMIT 5");
+                         ORDER BY p.fecha_creacion DESC LIMIT 5")->fetchAll();
 
 // --- Utilidades de presentación ---
 $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -193,8 +188,8 @@ $ESTADO_PQR = [
                             <a href="reservas.php" class="text-xs font-bold text-gold-300 hover:text-gold-200 flex items-center gap-1 group">Ver reservas <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span></a>
                         </div>
                         <div class="bg-[#131313] rounded-2xl border border-[#2d2920] divide-y divide-[#2d2920] overflow-hidden reveal">
-                            <?php if ($llegadas_res && $llegadas_res->num_rows > 0): ?>
-                                <?php while ($l = $llegadas_res->fetch_assoc()):
+                            <?php if (count($llegadas) > 0): ?>
+                                <?php foreach ($llegadas as $l):
                                     $dias = (int) floor((strtotime($l['fecha_checkin']) - strtotime(date('Y-m-d'))) / 86400);
                                     $cuando = $dias === 0 ? 'Hoy' : ($dias === 1 ? 'Mañana' : 'En ' . $dias . ' días');
                                     $st = $ESTADO_RESERVA[$l['estado']] ?? ['—', 'bg-neutral-700/30 text-neutral-300 ring-neutral-600'];
@@ -215,7 +210,7 @@ $ESTADO_PQR = [
                                             <span class="text-[11px] font-semibold <?= $dias <= 1 ? 'text-gold-300' : 'text-neutral-400' ?>"><?= $cuando ?></span>
                                         </span>
                                     </a>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             <?php else: ?>
                                 <div class="p-10 text-center">
                                     <span class="material-symbols-outlined text-4xl text-gold-400/60" aria-hidden="true">calendar_month</span>
@@ -243,8 +238,8 @@ $ESTADO_PQR = [
                             <?php endif; ?>
                         </div>
                         <div class="bg-[#131313] rounded-2xl border border-[#2d2920] divide-y divide-[#2d2920] overflow-hidden reveal">
-                            <?php if ($pqr_res && $pqr_res->num_rows > 0): ?>
-                                <?php while ($pqr = $pqr_res->fetch_assoc()):
+                            <?php if (count($pqrs) > 0): ?>
+                                <?php foreach ($pqrs as $pqr):
                                     $foto = $imgUsuario($pqr['usuario_imagen']);
                                     $nombre = trim($pqr['nombre'] . ' ' . $pqr['apellido']);
                                     $stPqr = $ESTADO_PQR[$pqr['estado']] ?? 'bg-neutral-700/30 text-neutral-300 ring-neutral-600';
@@ -271,7 +266,7 @@ $ESTADO_PQR = [
                                             </div>
                                         </div>
                                     </div>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             <?php else: ?>
                                 <div class="p-10 text-center">
                                     <span class="material-symbols-outlined text-4xl text-gold-400/60" aria-hidden="true">inbox</span>
@@ -296,8 +291,8 @@ $ESTADO_PQR = [
                         <a href="apartamentos.php" class="text-xs font-bold text-gold-300 hover:text-gold-200 flex items-center gap-1 group">Gestionar <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span></a>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                        <?php if ($apartamentos_res && $apartamentos_res->num_rows > 0): $n = 0; ?>
-                            <?php while ($apt = $apartamentos_res->fetch_assoc()): $img = $imgApt($apt['imagen_principal']); ?>
+                        <?php if (count($apartamentos) > 0): $n = 0; ?>
+                            <?php foreach ($apartamentos as $apt): $img = $imgApt($apt['imagen_principal']); ?>
                                 <article class="apt-card reveal bg-[#131313] rounded-2xl border border-[#2d2920] overflow-hidden flex" style="--d:<?= 0.06 * $n++ ?>s">
                                     <div class="relative w-32 shrink-0 overflow-hidden bg-[#1b1a17]">
                                         <img src="<?= $e($img) ?>" alt="" width="128" height="128" loading="lazy" decoding="async" class="w-full h-full object-cover">
@@ -321,7 +316,7 @@ $ESTADO_PQR = [
                                         </div>
                                     </div>
                                 </article>
-                            <?php endwhile; ?>
+                            <?php endforeach; ?>
                         <?php else: ?>
                             <div class="col-span-full text-center py-10 text-neutral-400 bg-[#131313] rounded-2xl border border-[#2d2920]">
                                 No hay apartamentos registrados.

@@ -2,50 +2,43 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
 
-$conn = db();
+$pdo = pdo();
 
 // 1. OBTENER ESTADÍSTICAS REALES
-$total_res = $conn->query("SELECT COUNT(*) as total FROM reservas")->fetch_assoc()['total'];
-$pendientes = $conn->query("SELECT COUNT(*) as total FROM reservas WHERE estado = 'pendiente'")->fetch_assoc()['total'];
-$confirmadas = $conn->query("SELECT COUNT(*) as total FROM reservas WHERE estado = 'confirmada'")->fetch_assoc()['total'];
-$canceladas = $conn->query("SELECT COUNT(*) as total FROM reservas WHERE estado = 'cancelada'")->fetch_assoc()['total'];
-$finalizadas = $conn->query("SELECT COUNT(*) as total FROM reservas WHERE estado = 'finalizada'")->fetch_assoc()['total'];
+$total_res = (int) $pdo->query("SELECT COUNT(*) FROM reservas")->fetchColumn();
+$pendientes = (int) $pdo->query("SELECT COUNT(*) FROM reservas WHERE estado = 'pendiente'")->fetchColumn();
+$confirmadas = (int) $pdo->query("SELECT COUNT(*) FROM reservas WHERE estado = 'confirmada'")->fetchColumn();
+$canceladas = (int) $pdo->query("SELECT COUNT(*) FROM reservas WHERE estado = 'cancelada'")->fetchColumn();
+$finalizadas = (int) $pdo->query("SELECT COUNT(*) FROM reservas WHERE estado = 'finalizada'")->fetchColumn();
 
 // 2. CONSULTA DE RESERVAS (20 por página, con búsqueda en todas)
 $por_pagina = 20;
 $q = trim((string) ($_GET['q'] ?? ''));
 $where = '';
-$tipos = '';
 $params = [];
 if ($q !== '') {
     $like = '%' . $q . '%';
     $where = "WHERE (r.nombre_cliente LIKE ? OR r.apellido_cliente LIKE ? OR CONCAT(r.nombre_cliente, ' ', r.apellido_cliente) LIKE ?
                      OR r.email_cliente LIKE ? OR a.titulo LIKE ? OR r.estado LIKE ? OR r.id = ?)";
-    $tipos = 'ssssssi';
     $params = [$like, $like, $like, $like, $like, $like, (int) preg_replace('/\D/', '', $q)];
 }
 
-$stmt = $conn->prepare("SELECT COUNT(*) FROM reservas r LEFT JOIN apartamentos a ON r.apartamento_id = a.id $where");
-if ($params) $stmt->bind_param($tipos, ...$params);
-$stmt->execute();
-$total_filtrado = (int) $stmt->get_result()->fetch_row()[0];
-$stmt->close();
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM reservas r LEFT JOIN apartamentos a ON r.apartamento_id = a.id $where");
+$stmt->execute($params);
+$total_filtrado = (int) $stmt->fetchColumn();
 
 $total_paginas = max(1, (int) ceil($total_filtrado / $por_pagina));
 $pagina = min($total_paginas, max(1, (int) ($_GET['p'] ?? 1)));
 $offset = ($pagina - 1) * $por_pagina;
 
-$stmt = $conn->prepare("SELECT r.*, a.titulo as apto_nombre, a.imagen_principal
+$stmt = $pdo->prepare("SELECT r.*, a.titulo as apto_nombre, a.imagen_principal
         FROM reservas r
         LEFT JOIN apartamentos a ON r.apartamento_id = a.id
         $where
         ORDER BY r.creado_en DESC, r.id DESC
         LIMIT ? OFFSET ?");
-$tiposPag = $tipos . 'ii';
-$paramsPag = array_merge($params, [$por_pagina, $offset]);
-$stmt->bind_param($tiposPag, ...$paramsPag);
-$stmt->execute();
-$resultado = $stmt->get_result();
+$stmt->execute(array_merge($params, [$por_pagina, $offset]));
+$reservas = $stmt->fetchAll();
 
 // Enlace a otra página conservando la búsqueda
 $url_pagina = static function (int $n) use ($q): string {
@@ -200,7 +193,7 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-[#2d2920] text-sm">
-                                <?php while ($row = $resultado->fetch_assoc()):
+                                <?php foreach ($reservas as $row):
                                     $row_json = json_encode($row);
                                     $status_color = match ($row['estado']) {
                                         'confirmada' => "bg-green-500/10 text-green-400 dark:bg-green-900/30 dark:text-green-400",
@@ -240,7 +233,7 @@ $hasta = min($offset + $por_pagina, $total_filtrado);
                                             </button>
                                         </td>
                                     </tr>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                                 <?php if ($total_filtrado === 0): ?>
                                     <tr>
                                         <td colspan="7" class="px-6 py-12 text-center text-neutral-400">

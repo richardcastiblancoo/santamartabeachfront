@@ -14,11 +14,9 @@ if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
     exit;
 }
 
-$conn = db();
-
 $usuario_id = (int) $_SESSION['id'];
 
-$stmt = $conn->prepare(
+$stmt = pdo()->prepare(
     "SELECT r.id, a.titulo,
             COALESCE(r.fecha_checkin, NULLIF(r.fecha_inicio, '0000-00-00')) AS llegada,
             COALESCE(r.fecha_checkout, NULLIF(r.fecha_fin, '0000-00-00')) AS salida,
@@ -30,10 +28,8 @@ $stmt = $conn->prepare(
      WHERE r.usuario_id = ?
      ORDER BY r.creado_en DESC, r.id DESC"
 );
-$stmt->bind_param('i', $usuario_id);
-$stmt->execute();
-$filas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$stmt->execute([$usuario_id]);
+$filas = $stmt->fetchAll();
 
 $hoy = date('Y-m-d');
 

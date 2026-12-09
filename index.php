@@ -401,27 +401,21 @@ $jsonLd = [
         <div class="relative max-w-[1600px] mx-auto px-4">
             <div class="flex flex-wrap justify-center gap-8 relative z-10">
                 <?php
-                $conn = db();
-
                 $sql = "SELECT a.*, COALESCE(AVG(r.calificacion), 0) as promedio_calificacion
                     FROM apartamentos a
                     LEFT JOIN resenas r ON a.id = r.apartamento_id
                     GROUP BY a.id
                     ORDER BY a.fecha_creacion DESC LIMIT 6";
-                $result = $conn->query($sql);
+                $apartamentos = pdo()->query($sql)->fetchAll();
 
-                if ($result && $result->num_rows > 0) {
-                    $stmtGaleria = $conn->prepare("SELECT ruta FROM galeria_apartamentos WHERE apartamento_id = ? AND tipo = 'imagen' ORDER BY orden ASC LIMIT 3");
-                    while ($row = $result->fetch_assoc()) {
+                if (count($apartamentos) > 0) {
+                    $stmtGaleria = pdo()->prepare("SELECT ruta FROM galeria_apartamentos WHERE apartamento_id = ? AND tipo = 'imagen' ORDER BY orden ASC LIMIT 3");
+                    foreach ($apartamentos as $row) {
                         $aptId = (int) $row['id'];
                         $galeria_imgs = [];
-                        if ($stmtGaleria) {
-                            $stmtGaleria->bind_param('i', $aptId);
-                            $stmtGaleria->execute();
-                            $result_galeria = $stmtGaleria->get_result();
-                            while ($img = $result_galeria->fetch_assoc()) {
-                                $galeria_imgs[] = aptImage($img['ruta']);
-                            }
+                        $stmtGaleria->execute([$aptId]);
+                        while ($img = $stmtGaleria->fetch()) {
+                            $galeria_imgs[] = aptImage((string) $img['ruta']);
                         }
                         $aptTitle = (string) $row['titulo'];
                         $aptLink  = $row['slug'] ? '/apartamento/' . rawurlencode((string) $row['slug']) : '/php/reserva-apartamento/apartamento.php?id=' . $aptId;
@@ -512,9 +506,6 @@ $jsonLd = [
                             </div>
                         </article>
                 <?php
-                    }
-                    if ($stmtGaleria) {
-                        $stmtGaleria->close();
                     }
                 } else {
                     echo '<div class="w-full text-center py-20"><p class="text-neutral-500 text-lg italic" data-i18n="apt_none">' . t('apt_none') . '</p></div>';

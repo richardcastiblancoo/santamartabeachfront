@@ -1,7 +1,7 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-$conn = db();
 
 if (!isset($_SESSION['usuario'])) {
     echo json_encode(['success' => false]);
@@ -27,17 +27,12 @@ $sql = "SELECT r.id, r.pqr_id, r.mensaje, r.archivo, r.fecha_respuesta, u.nombre
         ORDER BY r.fecha_respuesta DESC
         LIMIT 5";
 
-$stNotif = $conn->prepare($sql);
+$stNotif = pdo()->prepare($sql);
 $uidNotif = (int) $usuario_id;
-$stNotif->bind_param('ii', $uidNotif, $uidNotif);
-$stNotif->execute();
-$result = $stNotif->get_result();
+$stNotif->execute([$uidNotif, $uidNotif]);
 header('Content-Type: application/json; charset=utf-8');
 
-$notifications = [];
-while ($row = mysqli_fetch_assoc($result)) {
-    $notifications[] = $row;
-}
+$notifications = $stNotif->fetchAll();
 
 echo json_encode([
     'success' => true,

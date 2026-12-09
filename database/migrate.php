@@ -33,6 +33,20 @@ foreach (array_filter(array_map('trim', explode(";\n", str_replace("\r\n", "\n",
 }
 echo "Tablas revisadas: $creadas\n";
 
+// 1b. Columnas añadidas después (para bases de datos ya existentes)
+$columnas = [
+    ['usuarios', 'reset_token_hash', 'CHAR(64) NULL DEFAULT NULL'],
+    ['usuarios', 'reset_token_expires_at', 'DATETIME NULL DEFAULT NULL'],
+];
+$existe = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+foreach ($columnas as [$tabla, $col, $def]) {
+    $existe->execute([$tabla, $col]);
+    if (!(int) $existe->fetchColumn()) {
+        $pdo->exec("ALTER TABLE `$tabla` ADD COLUMN `$col` $def");
+        echo "Columna añadida: $tabla.$col\n";
+    }
+}
+
 // 2. Administrador opcional
 $i = array_search('--admin', $argv, true);
 if ($i !== false) {

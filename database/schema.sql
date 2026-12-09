@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `tema` varchar(20) DEFAULT '#13a4ec',
   `rol` varchar(20) NOT NULL,
   `token` varchar(100) DEFAULT NULL,
+  `reset_token_hash` char(64) DEFAULT NULL,
+  `reset_token_expires_at` datetime DEFAULT NULL,
   `google_id` varchar(255) DEFAULT NULL,
   `clerk_id` varchar(64) DEFAULT NULL,
   `is_verified` tinyint(1) DEFAULT 0,

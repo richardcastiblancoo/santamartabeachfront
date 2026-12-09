@@ -1,7 +1,13 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
+
+use App\Core\Session;
+use App\Core\Upload;
+use App\Models\Usuario;
+
 App\Core\Auth::requireAdmin();
-$conn = db();
+$pdo = pdo();
 
 if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
     header("location: ../../auth/login.php");
@@ -9,7 +15,7 @@ if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
 }
 
 // Vuelve a configuración con un código que muestra la alerta animada
-function volver(string $codigo): void
+function volver(string $codigo): never
 {
     header('Location: configuracion.php?aviso=' . $codigo);
     exit;
@@ -21,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $id_usuario = (int) $_SESSION['id'];
-$dir_fotos = __DIR__ . '/../../assets/img/usuarios/';
+$dir_fotos = APP_ROOT . '/assets/img/usuarios/';
 
 // Borra la foto anterior del usuario (la BD guarda "x.jpg" o "assets/img/usuarios/x.jpg")
 $borrarFotoVieja = static function () use ($dir_fotos): void {
@@ -29,6 +35,13 @@ $borrarFotoVieja = static function () use ($dir_fotos): void {
     if ($vieja !== '' && is_file($dir_fotos . $vieja)) {
         @unlink($dir_fotos . $vieja);
     }
+};
+
+// Correo y hash actuales del usuario (para exigir la contraseña actual en cambios sensibles)
+$datosActuales = static function () use ($pdo, $id_usuario): ?array {
+    $stmt = $pdo->prepare("SELECT email, password, google_id, clerk_id FROM usuarios WHERE id = ?");
+    $stmt->execute([$id_usuario]);
+    return $stmt->fetch() ?: null;
 };
 
 // ---------- Perfil (datos y foto) ----------
@@ -41,56 +54,59 @@ if (isset($_POST['update_profile'])) {
         volver('perfil_datos');
     }
 
-    $stmt = $conn->prepare("SELECT 1 FROM usuarios WHERE email = ? AND id != ?");
-    $stmt->bind_param('si', $email, $id_usuario);
-    $stmt->execute();
-    if ($stmt->get_result()->num_rows > 0) {
+    $actual = $datosActuales();
+    if (!$actual) {
+        volver('error');
+    }
+    // Cuentas de Google/Apple: el correo lo administra el proveedor y no se cambia aquí
+    if (!empty($actual['google_id']) || !empty($actual['clerk_id'])) {
+        $email = (string) $actual['email'];
+    }
+    // Cambiar el correo exige la contraseña actual (igual que cambiar la contraseña)
+    if (strcasecmp($email, (string) $actual['email']) !== 0
+        && !password_verify((string) ($_POST['current_password'] ?? ''), (string) $actual['password'])) {
+        volver('pass_actual');
+    }
+
+    $stmt = $pdo->prepare("SELECT 1 FROM usuarios WHERE email = ? AND id != ?");
+    $stmt->execute([$email, $id_usuario]);
+    if ($stmt->fetchColumn() !== false) {
         volver('email_dup');
     }
-    $stmt->close();
 
     $codigo = 'perfil_ok';
 
-    if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
-        $f = $_FILES['imagen'];
-        if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > 5 * 1024 * 1024) {
+    $fotos = Upload::files('imagen');
+    if ($fotos !== []) {
+        $f = $fotos[0];
+        $err = (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE || (int) ($f['size'] ?? 0) > 5 * 1024 * 1024) {
             volver('foto_grande');
         }
-        if ($f['error'] !== UPLOAD_ERR_OK) {
-            volver('error');
-        }
-        $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
-        $info = @getimagesize($f['tmp_name']);
-        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) || !$info) {
-            volver('foto_tipo');
-        }
-        if (!is_dir($dir_fotos)) {
-            mkdir($dir_fotos, 0755, true);
-        }
-        $nueva = 'user_' . $id_usuario . '_' . time() . '.' . $ext;
-        if (!move_uploaded_file($f['tmp_name'], $dir_fotos . $nueva)) {
-            volver('error');
+        try {
+            $nueva = Upload::store($f, APP_ROOT . '/assets/img/usuarios', Upload::IMAGES, 5 * 1024 * 1024, 'user');
+        } catch (RuntimeException $e) {
+            $msg = $e->getMessage();
+            if (str_starts_with($msg, 'Tipo de archivo') || str_starts_with($msg, 'La imagen')) {
+                volver('foto_tipo');
+            }
+            volver(str_contains($msg, 'tamaño') || str_contains($msg, 'demasiado grande') ? 'foto_grande' : 'error');
         }
         $borrarFotoVieja();
-        $stmt = $conn->prepare("UPDATE usuarios SET imagen = ? WHERE id = ?");
-        $stmt->bind_param('si', $nueva, $id_usuario);
-        $stmt->execute();
-        $stmt->close();
+        $stmt = $pdo->prepare("UPDATE usuarios SET imagen = ? WHERE id = ?");
+        $stmt->execute([$nueva, $id_usuario]);
         $_SESSION['imagen'] = $nueva;
         $codigo = 'foto_ok';
     } elseif (($_POST['borrar_imagen'] ?? '') === '1') {
         $borrarFotoVieja();
-        $stmt = $conn->prepare("UPDATE usuarios SET imagen = NULL WHERE id = ?");
-        $stmt->bind_param('i', $id_usuario);
-        $stmt->execute();
-        $stmt->close();
+        $stmt = $pdo->prepare("UPDATE usuarios SET imagen = NULL WHERE id = ?");
+        $stmt->execute([$id_usuario]);
         $_SESSION['imagen'] = null;
         $codigo = 'foto_borrada';
     }
 
-    $stmt = $conn->prepare("UPDATE usuarios SET nombre = ?, apellido = ?, email = ? WHERE id = ?");
-    $stmt->bind_param('sssi', $nombre, $apellido, $email, $id_usuario);
-    if (!$stmt->execute()) {
+    $stmt = $pdo->prepare("UPDATE usuarios SET nombre = ?, apellido = ?, email = ? WHERE id = ?");
+    if (!$stmt->execute([$nombre, $apellido, $email, $id_usuario])) {
         volver('error');
     }
     $_SESSION['nombre'] = $nombre;
@@ -106,17 +122,14 @@ if (isset($_POST['update_username'])) {
         volver('user_vacio');
     }
 
-    $stmt = $conn->prepare("SELECT 1 FROM usuarios WHERE usuario = ? AND id != ?");
-    $stmt->bind_param('si', $new_username, $id_usuario);
-    $stmt->execute();
-    if ($stmt->get_result()->num_rows > 0) {
+    $stmt = $pdo->prepare("SELECT 1 FROM usuarios WHERE usuario = ? AND id != ?");
+    $stmt->execute([$new_username, $id_usuario]);
+    if ($stmt->fetchColumn() !== false) {
         volver('user_dup');
     }
-    $stmt->close();
 
-    $stmt = $conn->prepare("UPDATE usuarios SET usuario = ? WHERE id = ?");
-    $stmt->bind_param('si', $new_username, $id_usuario);
-    if (!$stmt->execute()) {
+    $stmt = $pdo->prepare("UPDATE usuarios SET usuario = ? WHERE id = ?");
+    if (!$stmt->execute([$new_username, $id_usuario])) {
         volver('error');
     }
     $_SESSION['usuario'] = $new_username;
@@ -127,9 +140,8 @@ if (isset($_POST['update_username'])) {
 if (isset($_POST['update_theme'])) {
     $theme_color = (string) ($_POST['theme_color'] ?? '');
     if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $theme_color)) {
-        $stmt = $conn->prepare("UPDATE usuarios SET tema = ? WHERE id = ?");
-        $stmt->bind_param('si', $theme_color, $id_usuario);
-        $stmt->execute();
+        $stmt = $pdo->prepare("UPDATE usuarios SET tema = ? WHERE id = ?");
+        $stmt->execute([$theme_color, $id_usuario]);
         $_SESSION['tema'] = $theme_color;
     }
     volver('perfil_ok');
@@ -147,21 +159,18 @@ if (isset($_POST['update_password'])) {
     if (strlen($new_pass) < 8) {
         volver('pass_corta');
     }
+    if (Usuario::passwordError($new_pass) !== null) {
+        volver('pass_debil');
+    }
 
-    $stmt = $conn->prepare("SELECT password FROM usuarios WHERE id = ?");
-    $stmt->bind_param('i', $id_usuario);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-
-    if (!$row || !password_verify($current_pass, $row['password'])) {
+    $row = $datosActuales();
+    if (!$row || !password_verify($current_pass, (string) $row['password'])) {
         volver('pass_actual');
     }
 
-    $hash = password_hash($new_pass, PASSWORD_DEFAULT);
-    $stmt = $conn->prepare("UPDATE usuarios SET password = ? WHERE id = ?");
-    $stmt->bind_param('si', $hash, $id_usuario);
-    volver($stmt->execute() ? 'pass_ok' : 'error');
+    Usuario::updatePassword($id_usuario, $new_pass); // también invalida enlaces de recuperación pendientes
+    Session::regenerate(); // nuevo ID de sesión tras cambiar la contraseña
+    volver('pass_ok');
 }
 
 header('Location: configuracion.php');

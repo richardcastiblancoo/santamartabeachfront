@@ -2,16 +2,13 @@
 // Menú lateral compartido del panel de administrador (negro y dorado).
 // Antes de incluirlo, cada página define $adminActivo con el nombre de su sección.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
-if (!isset($conn)) {
-    $conn = db();
-}
 $adminActivo = $adminActivo ?? '';
-$__cuenta = static function ($conn, string $sql): int {
-    $r = $conn->query($sql);
-    return $r ? (int) ($r->fetch_row()[0] ?? 0) : 0;
+// Contadores de pendientes con PDO propio: no depende de que la página defina $conn
+$__cuenta = static function (string $sql): int {
+    return (int) pdo()->query($sql)->fetchColumn();
 };
-$__resPend = $__cuenta($conn, "SELECT COUNT(*) FROM reservas WHERE estado = 'pendiente'");
-$__pqrPend = $__cuenta($conn, "SELECT COUNT(*) FROM pqr WHERE estado = 'Pendiente'");
+$__resPend = $__cuenta("SELECT COUNT(*) FROM reservas WHERE estado = 'pendiente'");
+$__pqrPend = $__cuenta("SELECT COUNT(*) FROM pqr WHERE estado = 'Pendiente'");
 
 $__foto = trim((string) ($_SESSION['imagen'] ?? ''));
 if ($__foto !== '' && !preg_match('#^https?://#i', $__foto)) {

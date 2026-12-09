@@ -1,7 +1,7 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
-$conn = db();
 
 if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] != 'Admin' && $_SESSION['rol'] != 'admin')) {
     echo json_encode([]);

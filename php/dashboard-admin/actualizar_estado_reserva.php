@@ -1,7 +1,7 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
-$conn = db();
 require_once APP_DIR . '/Services/reserva_mailer.php';
 
 // 1. Verificar si es administrador
@@ -13,7 +13,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $id = isset($_POST['id']) ? intval($_POST['id']) : 0;
     // Forzamos el estado a minúsculas para que coincida con el ENUM de la base de datos
-    $estado = isset($_POST['estado']) ? strtolower($conn->real_escape_string($_POST['estado'])) : '';
+    $estado = isset($_POST['estado']) ? strtolower($_POST['estado']) : '';
 
     if ($id > 0 && !empty($estado)) {
         // 2. Ajustar los estados válidos EXACTAMENTE como están en tu tabla SQL
@@ -21,11 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $estados_validos = ['pendiente', 'confirmada', 'cancelada', 'finalizada'];
         
         if (!in_array($estado, $estados_validos)) {
-            echo json_encode(['success' => false, 'message' => 'Estado inválido: ' . $estado]);
+            echo json_encode(['success' => false, 'message' => 'Estado inválido']);
             exit;
         }
 
-        $stmtReserva = $conn->prepare("
+        $pdo = pdo();
+        $stmtReserva = $pdo->prepare("
             SELECT r.id, r.estado, r.nombre_cliente, r.apellido_cliente, r.email_cliente, r.telefono,
                    r.fecha_checkin, r.fecha_checkout, r.precio_total, a.titulo AS nombre_apartamento
             FROM reservas r
@@ -39,11 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             exit;
         }
 
-        $stmtReserva->bind_param('i', $id);
-        $stmtReserva->execute();
-        $resultadoReserva = $stmtReserva->get_result();
-        $reserva = $resultadoReserva ? $resultadoReserva->fetch_assoc() : null;
-        $stmtReserva->close();
+        $stmtReserva->execute([$id]);
+        $reserva = $stmtReserva->fetch() ?: null;
+        $stmtReserva->closeCursor();
 
         if (!$reserva) {
             echo json_encode(['success' => false, 'message' => 'Reserva no encontrada']);
@@ -55,15 +54,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             exit;
         }
 
-        $stmtUpdate = $conn->prepare("UPDATE reservas SET estado = ? WHERE id = ?");
+        $stmtUpdate = $pdo->prepare("UPDATE reservas SET estado = ? WHERE id = ?");
         if (!$stmtUpdate) {
             echo json_encode(['success' => false, 'message' => 'No se pudo preparar la actualización']);
             exit;
         }
 
-        $stmtUpdate->bind_param('si', $estado, $id);
-        $actualizado = $stmtUpdate->execute();
-        $stmtUpdate->close();
+        $actualizado = $stmtUpdate->execute([$estado, $id]);
 
         if ($actualizado) {
             $correoEnviado = true;
@@ -80,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             echo json_encode(['success' => true, 'message' => $mensaje]);
         } else {
-            echo json_encode(['success' => false, 'message' => 'Error SQL: ' . mysqli_error($conn)]);
+            echo json_encode(['success' => false, 'message' => 'Error SQL: ' . ($stmtUpdate->errorInfo()[2] ?? '')]);
         }
     } else {
         echo json_encode(['success' => false, 'message' => 'Datos incompletos']);

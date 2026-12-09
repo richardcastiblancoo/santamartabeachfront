@@ -1,7 +1,7 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-$conn = db();
 
 // Vuelve al panel con un código que muestra la alerta animada
 function volver($codigo) {
@@ -31,10 +31,7 @@ if ($asunto === '' || $mensaje === '' || !in_array($tipo, ['Petición', 'Queja',
     volver('falta');
 }
 
-$stmt = $conn->prepare("INSERT INTO pqr (usuario_id, tipo, asunto, mensaje) VALUES (?, ?, ?, ?)");
-$stmt->bind_param("isss", $usuario_id, $tipo, $asunto, $mensaje);
-$ok = $stmt->execute();
-$stmt->close();
-$conn->close();
+$ok = pdo()->prepare('INSERT INTO pqr (usuario_id, tipo, asunto, mensaje) VALUES (?, ?, ?, ?)')
+    ->execute([$usuario_id, $tipo, $asunto, $mensaje]);
 
 volver($ok ? 'pqr_ok' : 'error');

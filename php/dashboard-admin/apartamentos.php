@@ -6,7 +6,6 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado."); window.location = "../../auth/login.php";</script>';
     die();
 }
-$conn = db();
 
 // Foto de un apartamento: versión WebP liviana si existe (las originales pesan varios MB)
 $imgApt = static function (?string $file): string {
@@ -80,12 +79,13 @@ $imgApt = static function (?string $file): string {
                     <div class="grid grid-cols-1 gap-4">
                         <?php
                         $sql = "SELECT * FROM apartamentos ORDER BY fecha_creacion DESC";
-                        $result = $conn->query($sql);
+                        $rows = pdo()->query($sql)->fetchAll();
                         $isFirst = true;
 
-                        if ($result->num_rows > 0) {
-                            while ($row = $result->fetch_assoc()) {
-                                $row_json = htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8');
+                        if (count($rows) > 0) {
+                            foreach ($rows as $row) {
+                                // Como antes con mysqli->query(): todos los valores como texto en el JSON que recibe el JS
+                                $row_json = htmlspecialchars(json_encode(array_map(static fn($v) => $v === null ? null : (string) $v, $row)), ENT_QUOTES, 'UTF-8');
                         ?>
                                 <div class="apartment-card bg-card-dark rounded-xl border border-[#2d2920] shadow-sm p-4 hover:shadow-md transition-shadow">
                                     <div class="flex flex-col md:flex-row gap-4">

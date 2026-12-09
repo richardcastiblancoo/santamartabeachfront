@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-$conn = db();
 require_once APP_DIR . '/Views/reserva/campos.php';
 
 // Clases de los campos compartidos (estilo de esta vista)
@@ -19,19 +18,16 @@ $id_apartamento = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if ($id_apartamento <= 0) die("ID de apartamento no válido.");
 
 // 1. Obtener datos del apartamento
-$stmt = $conn->prepare("SELECT * FROM apartamentos WHERE id = ?");
-$stmt->bind_param("i", $id_apartamento);
-$stmt->execute();
-$apt = $stmt->get_result()->fetch_assoc();
+$stmt = pdo()->prepare('SELECT * FROM apartamentos WHERE id = ?');
+$stmt->execute([$id_apartamento]);
+$apt = $stmt->fetch();
 if (!$apt) die("Apartamento no encontrado.");
 
 // 2. Obtener rangos ocupados
 $rangos_ocupados = [];
-$stmt_r = $conn->prepare("SELECT fecha_checkin, fecha_checkout FROM reservas WHERE apartamento_id = ? AND estado <> 'cancelada' AND fecha_checkout > CURDATE()");
-$stmt_r->bind_param("i", $id_apartamento);
-$stmt_r->execute();
-$res_rangos = $stmt_r->get_result();
-while ($row = $res_rangos->fetch_assoc()) {
+$stmt_r = pdo()->prepare("SELECT fecha_checkin, fecha_checkout FROM reservas WHERE apartamento_id = ? AND estado <> 'cancelada' AND fecha_checkout > CURDATE()");
+$stmt_r->execute([$id_apartamento]);
+while ($row = $stmt_r->fetch()) {
     $from = $row['fecha_checkin'];
     $to = $row['fecha_checkout'];
     try {

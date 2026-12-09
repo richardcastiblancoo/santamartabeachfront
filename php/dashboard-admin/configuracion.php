@@ -71,7 +71,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                     <div class="flex flex-col items-center gap-4">
                                         <div class="relative group">
                                             <div class="size-32 rounded-full overflow-hidden bg-[#1b1a17] border-2 border-[#2d2920]">
-                                                <img id="cfg-foto" alt="Foto de perfil" width="128" height="128" class="w-full h-full object-cover transition-transform duration-500" src="<?php echo !empty($_SESSION['imagen']) ? '/assets/img/usuarios/' . rawurlencode(basename($_SESSION['imagen'])) : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCzvH7sb1-qStnSjyW_73yFZuyDV7-Ez2-2LB3V9LiRgrVaP0tp_Kk2bt9RvnuHLpnRQe7JiDm7bwq_2wnzXuXZ-R-5XcOiQI8b3n76MYdNVwUFnHzbUBz8DnJ3mOJqVBJB3XZLkdjkLWIA3bK2AZVnmo-mlgAWRk_hf_1QVYuCIa9mk0_SN_rZwpFYSMXx9CGSEZ-Q5GtTTRX-vx3RJZ8qzgct2lexQnXKpF0xitcnMVaPElXaFz5LeT0rtCIzJ-EXlYRcbDbwcMM'; ?>" />
+                                                <img id="cfg-foto" alt="Foto de perfil" width="128" height="128" class="w-full h-full object-cover transition-transform duration-500" src="<?php echo !empty($_SESSION['imagen']) ? '/assets/img/usuarios/' . rawurlencode(basename($_SESSION['imagen'])) : '/php/avatar.php?name=' . rawurlencode(trim(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido'] ?? ''))); ?>" />
                                             </div>
                                             <label for="file-upload" title="Cambiar foto" class="absolute bottom-0 right-0 bg-primary hover:bg-primary-hover text-black p-2 rounded-full shadow-lg border-2 border-[#2d2920] transition-all scale-90 group-hover:scale-100 cursor-pointer">
                                                 <span class="material-symbols-outlined text-sm" aria-hidden="true">photo_camera</span><span class="sr-only">Cambiar foto</span>
@@ -96,6 +96,10 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                             <div class="space-y-2 md:col-span-2">
                                                 <label for="cfg-email" class="block text-sm font-medium text-white">Correo Electrónico</label>
                                                 <input id="cfg-email" name="email" class="w-full bg-[#1b1a17] border-none rounded-lg h-10 px-4 text-sm focus:ring-2 focus:ring-primary/50 text-white" type="email" value="<?php echo htmlspecialchars((string) ($_SESSION['email'] ?? '')); ?>" />
+                                            </div>
+                                            <div class="space-y-2 md:col-span-2">
+                                                <label for="cfg-pass-actual" class="block text-sm font-medium text-white">Contraseña actual <span class="font-normal text-text-secondary">(solo si cambias el correo)</span></label>
+                                                <input id="cfg-pass-actual" name="current_password" autocomplete="current-password" class="w-full bg-[#1b1a17] border-none rounded-lg h-10 px-4 text-sm focus:ring-2 focus:ring-primary/50 text-white" type="password" placeholder="••••••••" />
                                             </div>
                                         </div>
                                         <div class="flex items-center justify-end pt-4">
@@ -235,6 +239,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
             user_vacio:       ['err', 'x', 'Falta el usuario', 'Escribe un nombre de usuario antes de guardar.'],
             pass_no_coincide: ['err', 'x', 'No coinciden', 'La nueva contraseña y su confirmación deben ser iguales.'],
             pass_corta:       ['err', 'x', 'Contraseña muy corta', 'Usa al menos 8 caracteres.'],
+            pass_debil:       ['err', 'x', 'Contraseña débil', 'Combina letras y números (máximo 128 caracteres).'],
             pass_actual:      ['err', 'x', 'Contraseña actual incorrecta', 'La contraseña actual que escribiste no es correcta.'],
             error:            ['err', 'x', 'Algo salió mal', 'No pudimos guardar los cambios. Inténtalo de nuevo.']
         };

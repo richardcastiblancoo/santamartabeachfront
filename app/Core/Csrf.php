@@ -36,12 +36,25 @@ final class Csrf
         $sent = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
         if (!is_string($sent) || $sent === '' || !hash_equals(self::token(), $sent)) {
             // Formulario enviado sin datos: probablemente superó post_max_size
-            if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 && !isset($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+            if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > self::postMaxBytes()) {
                 Http::abort(413, 'El archivo enviado es demasiado grande');
             }
             Http::abort(403, 'La sesión expiró o el formulario no es válido. Recarga la página e inténtalo de nuevo.');
         }
         unset($_POST['csrf_token']);
+    }
+
+    /** post_max_size en bytes ("8M" → 8388608). */
+    private static function postMaxBytes(): int
+    {
+        $v = trim((string) ini_get('post_max_size'));
+        $n = (int) $v;
+        return match (strtoupper(substr($v, -1))) {
+            'G' => $n * 1024 ** 3,
+            'M' => $n * 1024 ** 2,
+            'K' => $n * 1024,
+            default => $n,
+        } ?: PHP_INT_MAX;
     }
 
     private static function sameOrigin(): bool

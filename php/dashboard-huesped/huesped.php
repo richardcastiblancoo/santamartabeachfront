@@ -6,11 +6,8 @@ if (!isset($_SESSION['usuario'])) {
     die();
 }
 
-$conn = db();
-
 // Obtener apartamentos publicados
-$sql_apartamentos = "SELECT * FROM apartamentos ORDER BY fecha_creacion DESC";
-$result_apartamentos = $conn->query($sql_apartamentos);
+$apartamentos = pdo()->query('SELECT * FROM apartamentos ORDER BY fecha_creacion DESC')->fetchAll();
 
 // Obtener PQR del usuario
 $usuario_id = $_SESSION['id'];
@@ -27,19 +24,15 @@ if ($is_google_user) {
     $is_verified = true;
 }
 
-$stPqr = $conn->prepare('SELECT * FROM pqr WHERE usuario_id = ? ORDER BY fecha_creacion DESC');
-$stPqr->bind_param('i', $usuario_id);
-$stPqr->execute();
-$result_pqr = $stPqr->get_result();
+$stPqr = pdo()->prepare('SELECT * FROM pqr WHERE usuario_id = ? ORDER BY fecha_creacion DESC');
+$stPqr->execute([(int) $usuario_id]);
 
 $pqr_list = [];
 $num_pqr_activas = 0;
-if ($result_pqr && $result_pqr->num_rows > 0) {
-    while ($row = $result_pqr->fetch_assoc()) {
-        $pqr_list[] = $row;
-        if ($row['estado'] != 'Resuelto') {
-            $num_pqr_activas++;
-        }
+foreach ($stPqr->fetchAll() as $row) {
+    $pqr_list[] = $row;
+    if ($row['estado'] != 'Resuelto') {
+        $num_pqr_activas++;
     }
 }
 
@@ -48,19 +41,14 @@ if ($result_pqr && $result_pqr->num_rows > 0) {
 $email_usuario = trim((string) ($_SESSION['email'] ?? ''));
 //    Solo con correo verificado (o Google), para que nadie reclame reservas de un correo ajeno.
 if ($is_verified && $email_usuario !== '') {
-    $stmt_link = $conn->prepare("UPDATE reservas SET usuario_id = ? WHERE usuario_id IS NULL AND LOWER(email_cliente) = LOWER(?)");
-    if ($stmt_link) {
-        $stmt_link->bind_param('is', $usuario_id, $email_usuario);
-        $stmt_link->execute();
-        $stmt_link->close();
-    }
+    pdo()->prepare('UPDATE reservas SET usuario_id = ? WHERE usuario_id IS NULL AND LOWER(email_cliente) = LOWER(?)')
+        ->execute([(int) $usuario_id, $email_usuario]);
 }
 
 // 2. Todas sus reservas, de la más reciente a la más antigua
 //    (las fechas reales están en fecha_checkin/checkout; fecha_inicio/fin solo en datos antiguos)
 $fecha_actual = date('Y-m-d');
-$reservas_todas = [];
-$stmt_res = $conn->prepare(
+$stmt_res = pdo()->prepare(
     "SELECT r.*, a.titulo, a.ubicacion, a.imagen_principal,
             COALESCE(r.fecha_checkin, NULLIF(r.fecha_inicio, '0000-00-00')) AS f_in,
             COALESCE(r.fecha_checkout, NULLIF(r.fecha_fin, '0000-00-00')) AS f_out,
@@ -70,12 +58,8 @@ $stmt_res = $conn->prepare(
      WHERE r.usuario_id = ?
      ORDER BY r.creado_en DESC, r.id DESC"
 );
-if ($stmt_res) {
-    $stmt_res->bind_param('i', $usuario_id);
-    $stmt_res->execute();
-    $reservas_todas = $stmt_res->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt_res->close();
-}
+$stmt_res->execute([(int) $usuario_id]);
+$reservas_todas = $stmt_res->fetchAll();
 
 /** Estado para mostrar: una reserva confirmada cuya salida ya pasó se ve como finalizada. */
 function estadoReserva(array $r, string $hoy): string
@@ -662,9 +646,9 @@ if (!empty($_SESSION['imagen'])) {
                         <button onclick="switchTab('upcoming')" class="text-primary hover:text-gold-300 text-sm font-bold">Volver</button>
                     </div>
 
-                    <?php if ($result_apartamentos && $result_apartamentos->num_rows > 0): ?>
+                    <?php if (count($apartamentos) > 0): ?>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="apartamentos-list">
-                            <?php while ($apt = $result_apartamentos->fetch_assoc()):
+                            <?php foreach ($apartamentos as $apt):
                                 $apt_id = (int)($apt['id'] ?? 0);
                                 $apt_titulo = htmlspecialchars($apt['titulo'] ?? 'Apartamento');
                                 $apt_titulo_js = htmlspecialchars($apt['titulo'] ?? 'Apartamento', ENT_QUOTES);
@@ -696,7 +680,7 @@ if (!empty($_SESSION['imagen'])) {
                                         </div>
                                     </div>
                                 </div>
-                            <?php endwhile; ?>
+                            <?php endforeach; ?>
                         </div>
                     <?php else: ?>
                         <div class="flex flex-col items-center justify-center p-8 bg-[#131313] rounded-xl border border-[#2d2920] text-center">

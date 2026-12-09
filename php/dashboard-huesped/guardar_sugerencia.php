@@ -1,7 +1,7 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-$conn = db();
 
 // Vuelve al panel con un código que muestra la alerta animada
 function volver($codigo) {
@@ -27,10 +27,7 @@ if ($mensaje === '') {
     volver('falta');
 }
 
-$stmt = $conn->prepare("INSERT INTO sugerencias (usuario_id, mensaje) VALUES (?, ?)");
-$stmt->bind_param("is", $usuario_id, $mensaje);
-$ok = $stmt->execute();
-$stmt->close();
-$conn->close();
+$ok = pdo()->prepare('INSERT INTO sugerencias (usuario_id, mensaje) VALUES (?, ?)')
+    ->execute([$usuario_id, $mensaje]);
 
 volver($ok ? 'sug_ok' : 'error');

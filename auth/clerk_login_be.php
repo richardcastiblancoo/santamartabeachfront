@@ -3,7 +3,6 @@
 // lo verifica, busca o crea el usuario en la tabla usuarios e inicia la sesión PHP.
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once APP_DIR . '/Config/clerk.php';
-$conn = db();
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -199,74 +198,58 @@ function guardar_foto(string $url, int $id): ?string
 }
 
 // ---------- 3. Buscar o crear el usuario local ----------
-$stmt = $conn->prepare("SELECT * FROM usuarios WHERE clerk_id = ? LIMIT 1");
-$stmt->bind_param('s', $clerk_id);
-$stmt->execute();
-$row = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$stmt = pdo()->prepare("SELECT * FROM usuarios WHERE clerk_id = ? LIMIT 1");
+$stmt->execute([$clerk_id]);
+$row = $stmt->fetch() ?: null;
 
 if (!$row) {
     // Cuenta que ya existía con el mismo correo (verificado por Google o Apple): se vincula
-    $stmt = $conn->prepare("SELECT * FROM usuarios WHERE email = ? LIMIT 1");
-    $stmt->bind_param('s', $email);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $stmt = pdo()->prepare("SELECT * FROM usuarios WHERE email = ? LIMIT 1");
+    $stmt->execute([$email]);
+    $row = $stmt->fetch() ?: null;
 
     if ($row) {
         // Si la cuenta local nunca verificó su correo, pudo crearla otra persona con este correo:
         // se cambia su contraseña por una aleatoria para que solo el dueño real (que entra con Google/Apple) tenga acceso.
         if ((int) ($row['is_verified'] ?? 0) !== 1) {
             $nuevaClave = password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT);
-            $stmt = $conn->prepare("UPDATE usuarios SET password = ?, reset_token_hash = NULL, token = NULL WHERE id = ?");
-            $stmt->bind_param('si', $nuevaClave, $row['id']);
-            $stmt->execute();
-            $stmt->close();
+            $stmt = pdo()->prepare("UPDATE usuarios SET password = ?, reset_token_hash = NULL, token = NULL WHERE id = ?");
+            $stmt->execute([$nuevaClave, (int) $row['id']]);
         }
-        $stmt = $conn->prepare("UPDATE usuarios SET clerk_id = ?, is_verified = 1 WHERE id = ?");
-        $stmt->bind_param('si', $clerk_id, $row['id']);
-        $stmt->execute();
-        $stmt->close();
+        $stmt = pdo()->prepare("UPDATE usuarios SET clerk_id = ?, is_verified = 1 WHERE id = ?");
+        $stmt->execute([$clerk_id, (int) $row['id']]);
     } else {
         // Usuario nuevo: huésped, ya verificado, con un nombre de usuario único
         $base = preg_replace('/[^a-z0-9._-]/', '', strtolower(strtok($email, '@'))) ?: 'huesped';
         $base = substr($base, 0, 40);
         $usuario = $base;
-        $stmt = $conn->prepare("SELECT 1 FROM usuarios WHERE usuario = ?");
+        $stmt = pdo()->prepare("SELECT 1 FROM usuarios WHERE usuario = ?");
         for ($i = 1; ; $i++) {
-            $stmt->bind_param('s', $usuario);
-            $stmt->execute();
-            if ($stmt->get_result()->num_rows === 0) {
+            $stmt->execute([$usuario]);
+            if (count($stmt->fetchAll()) === 0) {
                 break;
             }
             $usuario = $base . $i;
         }
-        $stmt->close();
 
         $password = password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT); // no se usa: entra con Google o Apple
         $rol = 'Huésped';
-        $stmt = $conn->prepare("INSERT INTO usuarios (nombre, apellido, usuario, email, password, rol, clerk_id, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, 1)");
-        $stmt->bind_param('sssssss', $nombre, $apellido, $usuario, $email, $password, $rol, $clerk_id);
-        if (!$stmt->execute()) {
+        $stmt = pdo()->prepare("INSERT INTO usuarios (nombre, apellido, usuario, email, password, rol, clerk_id, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, 1)");
+        if (!$stmt->execute([$nombre, $apellido, $usuario, $email, $password, $rol, $clerk_id])) {
             salir('error', 500);
         }
-        $nuevo_id = $stmt->insert_id;
-        $stmt->close();
+        $nuevo_id = (int) pdo()->lastInsertId();
 
-        $stmt = $conn->prepare("SELECT * FROM usuarios WHERE id = ?");
-        $stmt->bind_param('i', $nuevo_id);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
+        $stmt = pdo()->prepare("SELECT * FROM usuarios WHERE id = ?");
+        $stmt->execute([$nuevo_id]);
+        $row = $stmt->fetch() ?: null;
     }
 }
 
 // Si no tiene foto, usar la de Google o Apple
 if (empty($row['imagen']) && $foto_url !== '' && ($foto = guardar_foto($foto_url, (int) $row['id']))) {
-    $stmt = $conn->prepare("UPDATE usuarios SET imagen = ? WHERE id = ?");
-    $stmt->bind_param('si', $foto, $row['id']);
-    $stmt->execute();
-    $stmt->close();
+    $stmt = pdo()->prepare("UPDATE usuarios SET imagen = ? WHERE id = ?");
+    $stmt->execute([$foto, (int) $row['id']]);
     $row['imagen'] = $foto;
 }
 

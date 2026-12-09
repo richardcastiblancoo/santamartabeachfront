@@ -1,7 +1,7 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
-$conn = db();
 
 // Si la petición viene del formulario con fetch, se responde en JSON; si no, se vuelve a pqr.php con ?aviso=
 $es_fetch = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
@@ -44,13 +44,11 @@ if (!in_array($estado, ['Pendiente', 'En Progreso', 'Resuelto'], true)) {
     $estado = 'En Progreso';
 }
 
-$stmt = $conn->prepare("SELECT id FROM pqr WHERE id = ?");
-$stmt->bind_param('i', $pqr_id);
-$stmt->execute();
-if ($stmt->get_result()->num_rows === 0) {
+$stmt = pdo()->prepare("SELECT id FROM pqr WHERE id = ?");
+$stmt->execute([$pqr_id]);
+if ($stmt->fetchColumn() === false) {
     responder('pqr_no_existe');
 }
-$stmt->close();
 
 // Archivo adjunto opcional (PDF, JPG o PNG, máximo 5 MB)
 $archivo_path = null;
@@ -80,16 +78,12 @@ if (isset($_FILES['adjunto']) && $_FILES['adjunto']['error'] !== UPLOAD_ERR_NO_F
     $archivo_path = 'assets/archivos/pqr/' . $nuevo_nombre;
 }
 
-$stmt = $conn->prepare("INSERT INTO respuestas_pqr (pqr_id, admin_id, mensaje, archivo) VALUES (?, ?, ?, ?)");
-$stmt->bind_param('iiss', $pqr_id, $admin_id, $mensaje, $archivo_path);
-if (!$stmt->execute()) {
+$stmt = pdo()->prepare("INSERT INTO respuestas_pqr (pqr_id, admin_id, mensaje, archivo) VALUES (?, ?, ?, ?)");
+if (!$stmt->execute([$pqr_id, $admin_id, $mensaje, $archivo_path])) {
     responder('error');
 }
-$stmt->close();
 
-$stmt = $conn->prepare("UPDATE pqr SET estado = ? WHERE id = ?");
-$stmt->bind_param('si', $estado, $pqr_id);
-$stmt->execute();
-$stmt->close();
+$stmt = pdo()->prepare("UPDATE pqr SET estado = ? WHERE id = ?");
+$stmt->execute([$estado, $pqr_id]);
 
 responder('resp_ok', ['pqr_id' => $pqr_id, 'estado' => $estado]);
