@@ -102,7 +102,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
                 <source media="(max-width: 1023px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
                 <img src="/public/img/portada-reserva.webp" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover">
             </picture>
-            <?php include __DIR__ . '/_video_lateral.php'; ?>
+            <?php include APP_DIR . '/Views/auth/video_lateral.php'; ?>
             <div class="av-capa absolute inset-0 bg-black/55"></div>
 
             <a href="/" class="absolute top-10 left-10 z-20 flex items-center gap-3">
@@ -190,7 +190,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
                     </button>
                 </form>
 
-                <?php include __DIR__ . '/_clerk_social.php'; ?>
+                <?php include APP_DIR . '/Views/auth/clerk_social.php'; ?>
 
                 <p class="text-center text-sm text-neutral-400">
                     <span data-key="have-account">¿Ya tienes una cuenta?</span> <a data-key="link-login" class="text-gold-400 font-bold hover:text-gold-300 hover:underline" href="login.php">Inicia sesión aquí</a>

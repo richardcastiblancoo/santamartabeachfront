@@ -9,6 +9,6 @@ module.exports = {
   content: [
     "../php/reserva-apartamento/reservar.php",
     "../php/reserva-apartamento/reserva_exitosa.php",
-    "../php/reserva-apartamento/campos_reserva.php",
+    "../app/Views/reserva/*.php",
   ],
 };

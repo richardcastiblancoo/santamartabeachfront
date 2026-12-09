@@ -7,7 +7,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     die();
 }
 
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // --- LÓGICA DE PAGINACIÓN ---
 $sugerencias_por_pagina = 20;
@@ -43,7 +43,7 @@ $sugerencias_res = $conn->query($sugerencias_query);
     <title>Santamartabeachfront - Sugerencias</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0b0b0b">
-    <?php include __DIR__ . '/_admin_head.php'; ?>
+    <?php include APP_DIR . '/Views/admin/head.php'; ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
     <style>
@@ -54,7 +54,7 @@ $sugerencias_res = $conn->query($sugerencias_query);
 <body class="bg-[#0b0b0b] text-neutral-100 antialiased overflow-hidden">
     <div class="flex h-screen overflow-hidden">
 
-        <?php $adminActivo = 'sugerencia'; include __DIR__ . '/_admin_sidebar.php'; ?>
+        <?php $adminActivo = 'sugerencia'; include APP_DIR . '/Views/admin/sidebar.php'; ?>
 
         <main class="flex-1 flex flex-col bg-background-dark overflow-hidden">
 

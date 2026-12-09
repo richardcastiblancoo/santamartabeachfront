@@ -12,8 +12,7 @@ Options -Indexes
     RewriteEngine On
 
     # Carpetas internas: código, datos privados, migraciones y herramientas de build
-    RewriteRule ^(app|storage|database|build|node_modules|include|php/PHPMailer|\.git)(/|$) - [F,L]
-    RewriteRule ^php/politica-terminos/lang/ - [F,L]
+    RewriteRule ^(app|storage|database|build|node_modules|vendor|\.git)(/|$) - [F,L]
     RewriteRule (^|/)_[a-z_]+\.php$ - [F,L]
 
     # En carpetas de archivos subidos nunca se ejecuta código

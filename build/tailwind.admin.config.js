@@ -11,6 +11,7 @@ module.exports = {
   darkMode: "class",
   content: [
     "../php/dashboard-admin/*.php",
+    "../app/Views/admin/*.php",
     "../js/usuario.js",
     "../js/pqr.js",
     "../js/configuracion.js",

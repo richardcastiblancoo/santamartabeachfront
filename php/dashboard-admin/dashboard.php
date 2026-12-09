@@ -9,7 +9,7 @@ if (!isset($_SESSION['usuario']) || ($_SESSION['rol'] ?? '') !== 'Admin') {
     exit;
 }
 
-include '../../auth/conexion_be.php';
+$conn = db();
 
 if ($conn->connect_error) {
     die('Error de conexión a la base de datos.');
@@ -107,12 +107,12 @@ $ESTADO_PQR = [
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0b0b0b">
     <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
-    <?php include __DIR__ . '/_admin_head.php'; ?>
+    <?php include APP_DIR . '/Views/admin/head.php'; ?>
 </head>
 
 <body class="bg-[#0b0b0b] text-neutral-100 antialiased overflow-hidden">
     <div class="flex h-screen w-full">
-        <?php $adminActivo = 'dashboard'; include __DIR__ . '/_admin_sidebar.php'; ?>
+        <?php $adminActivo = 'dashboard'; include APP_DIR . '/Views/admin/sidebar.php'; ?>
 
         <div class="flex flex-col flex-1 min-w-0">
             <header class="h-16 bg-[#0b0b0b]/85 backdrop-blur border-b border-[#2d2920] flex items-center justify-between px-4 md:px-8 sticky top-0 z-10">

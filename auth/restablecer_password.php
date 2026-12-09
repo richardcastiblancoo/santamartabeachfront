@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../app/bootstrap.php';
-require_once 'conexion_be.php';
+$conn = db();
 
 $token = $_GET['token'] ?? '';
 $email = $_GET['email'] ?? '';

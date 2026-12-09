@@ -6,7 +6,7 @@ if (!isset($_SESSION['usuario'])) {
     die();
 }
 
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // Obtener apartamentos publicados
 $sql_apartamentos = "SELECT * FROM apartamentos ORDER BY fecha_creacion DESC";

@@ -8,7 +8,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
     <style>
         @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: optional; src: url(/assets/fonts/plus-jakarta-sans-latin.woff2) format("woff2"); }
         @font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 400 900; font-display: optional; src: url(/assets/fonts/playfair-display-latin.woff2) format("woff2"); }
-        <?php readfile(__DIR__ . '/../../css/admin-tailwind.min.css'); ?>
+        <?php readfile(APP_ROOT . '/css/admin-tailwind.min.css'); ?>
     </style>
     <style>
         html { color-scheme: dark; scrollbar-color: #8a6d24 #0b0b0b; }

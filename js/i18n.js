@@ -1,7 +1,7 @@
 /**
  * Cambio de idioma del index SIN recargar la página.
  *
- * - La página llega ya traducida desde PHP (include/i18n.php).
+ * - La página llega ya traducida desde PHP (app/Lang/i18n.php).
  * - Al elegir otro idioma se piden sus frases a /lang/i18n.php?l=xx (una sola
  *   vez, quedan en caché) y se reemplazan los textos en el sitio.
  * - La URL cambia a /?lang=xx con history.replaceState (sin recargar), así el

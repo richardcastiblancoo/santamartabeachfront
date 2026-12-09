@@ -7,7 +7,7 @@ require_once __DIR__ . '/app/bootstrap.php';
  * Idioma: ?lang=xx → cookie "lang" → español. El cambio de idioma en la
  * página se hace con js/i18n.js sin recargar.
  */
-require_once __DIR__ . '/include/i18n.php';
+require_once APP_DIR . '/Lang/i18n.php';
 
 
 $lang = i18n_lang(i18n_detect());
@@ -310,11 +310,11 @@ $jsonLd = [
 
 
     <!-- header -->
-    <?php include 'include/header.php'; ?>
+    <?php include APP_DIR . '/Views/partials/header.php'; ?>
 
 
     <!-- amenidades -->
-    <?php include 'include/serviciosofresidos.php'; ?>
+    <?php include APP_DIR . '/Views/partials/servicios_ofrecidos.php'; ?>
 
 
 
@@ -401,15 +401,7 @@ $jsonLd = [
         <div class="relative max-w-[1600px] mx-auto px-4">
             <div class="flex flex-wrap justify-center gap-8 relative z-10">
                 <?php
-                $ruta_conexion = 'auth/conexion_be.php';
-                if (!file_exists($ruta_conexion)) {
-                    $ruta_conexion = '../auth/conexion_be.php';
-                    if (!file_exists($ruta_conexion)) {
-                        $ruta_conexion = '../../auth/conexion_be.php';
-                    }
-                }
-
-                include_once $ruta_conexion;
+                $conn = db();
 
                 $sql = "SELECT a.*, COALESCE(AVG(r.calificacion), 0) as promedio_calificacion
                     FROM apartamentos a
@@ -534,7 +526,7 @@ $jsonLd = [
 
 
     <!-- Testimonios -->
-    <?php include 'include/testimonios.php'; ?>
+    <?php include APP_DIR . '/Views/partials/testimonios.php'; ?>
 
     <!-- mapa mundi -->
     <section class="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] min-h-[500px] bg-[#0a0a0a] overflow-hidden" id="ubicacion">

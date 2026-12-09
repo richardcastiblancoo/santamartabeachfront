@@ -12,7 +12,7 @@ require_once __DIR__ . '/../../app/bootstrap.php';
  *   así la página pesa poco y se pinta al instante.
  */
 
-require __DIR__ . '/../../include/i18n.php';
+require APP_DIR . '/Lang/i18n.php';
 
 const LEGAL_EMAIL = '17clouds@gmail.com';
 const LEGAL_PATH  = '/php/politica-terminos/politica-privacidad.php';
@@ -39,7 +39,7 @@ if (isset($_GET['lang']) && ($_COOKIE['lang'] ?? '') !== $lang) {
 }
 
 /** @var array<string, mixed> $L */
-$L = require __DIR__ . "/lang/{$lang}.php";
+$L = require APP_DIR . "/Lang/politica/{$lang}.php";
 
 $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 

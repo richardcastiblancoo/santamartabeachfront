@@ -13,8 +13,8 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../app/bootstrap.php';
-require_once __DIR__ . '/reserva_mailer.php';
-require_once __DIR__ . '/campos_reserva.php';
+require_once APP_DIR . '/Services/reserva_mailer.php';
+require_once APP_DIR . '/Views/reserva/campos.php';
 
 use App\Core\Auth;
 use App\Core\Http;

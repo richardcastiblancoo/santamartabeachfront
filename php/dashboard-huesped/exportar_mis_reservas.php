@@ -14,7 +14,7 @@ if (!isset($_SESSION['usuario'], $_SESSION['id'])) {
     exit;
 }
 
-include '../../auth/conexion_be.php';
+$conn = db();
 
 $usuario_id = (int) $_SESSION['id'];
 

@@ -5,7 +5,7 @@ module.exports = {
   darkMode: "class",
   content: [
     "../index.php",
-    "../include/**/*.php",
+    "../app/Views/partials/**/*.php",
     "../js/main.js",
     "../js/i18n.js",
   ],

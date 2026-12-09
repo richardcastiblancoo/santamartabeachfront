@@ -3,7 +3,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 $con_clerk = !empty($_SESSION['auth_clerk']);
 App\Core\Auth::logout();
 
-require_once __DIR__ . '/clerk_config.php';
+require_once APP_DIR . '/Config/clerk.php';
 if (!$con_clerk || !clerk_configurado()) {
     header("location: login.php");
     exit;

@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // Leer el JSON recibido
 $input = file_get_contents('php://input');

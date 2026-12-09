@@ -9,6 +9,6 @@ module.exports = {
   content: [
     "../php/dashboard-huesped/huesped.php",
     "../php/dashboard-huesped/vista_reserva_express.php",
-    "../php/reserva-apartamento/campos_reserva.php",
+    "../app/Views/reserva/*.php",
   ],
 };

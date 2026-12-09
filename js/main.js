@@ -96,7 +96,7 @@ function initMapAnimation() {
   sequence();
 }
 
-// Testimonios: las 2 copias ya vienen en el HTML (include/testimonios.php); antes se
+// Testimonios: las 2 copias ya vienen en el HTML (app/Views/partials/testimonios.php); antes se
 // duplicaban aquí con JS, lo que costaba ~100 ms en móviles.
 
 /**

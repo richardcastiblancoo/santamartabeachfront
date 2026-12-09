@@ -3,7 +3,7 @@
 // Antes de incluirlo, cada página define $adminActivo con el nombre de su sección.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
 if (!isset($conn)) {
-    include __DIR__ . '/../../auth/conexion_be.php';
+    $conn = db();
 }
 $adminActivo = $adminActivo ?? '';
 $__cuenta = static function ($conn, string $sql): int {

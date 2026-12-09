@@ -5,7 +5,7 @@ use PHPMailer\PHPMailer\PHPMailer;
 use App\Core\Env;
 use App\Services\Mailer;
 
-require_once __DIR__ . '/../../app/bootstrap.php';
+require_once __DIR__ . '/../bootstrap.php';
 
 // Configuración de correo: viene del .env (SMTP_*, MAIL_*). Nunca escribir contraseñas aquí.
 define('RESERVA_ADMIN_EMAIL', (string) Env::get('MAIL_ADMIN_ADDRESS', Mailer::fromAddress()));

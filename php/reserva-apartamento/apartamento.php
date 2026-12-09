@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 
 // Conexión / Connection (Asegúrate de que $conn sea un objeto mysqli / Ensure $conn is a mysqli object)
-include '../../auth/conexion_be.php';
+$conn = db();
 
 $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
 
@@ -126,7 +126,7 @@ if ($id_apartamento > 0) {
 // Aquí solo se elige el idioma inicial (?lang=xx o cookie "lang" del sitio) para
 // <html lang>, el título y la descripción, y se generan las URLs por idioma.
 // ---------------------------------------------------------------------------
-require_once __DIR__ . '/../../include/i18n.php';
+require_once APP_DIR . '/Lang/i18n.php';
 
 $lang = i18n_detect();
 header('Content-Language: ' . $lang);

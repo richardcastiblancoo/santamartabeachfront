@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-include '../../auth/conexion_be.php';
+$conn = db();
 
 if (!isset($_SESSION['usuario'])) {
     echo json_encode(['success' => false]);

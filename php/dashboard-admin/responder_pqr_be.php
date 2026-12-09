@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // Si la petición viene del formulario con fetch, se responde en JSON; si no, se vuelve a pqr.php con ?aviso=
 $es_fetch = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';

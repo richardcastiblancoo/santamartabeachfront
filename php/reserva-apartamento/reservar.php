@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
-include '../../auth/conexion_be.php';
-require_once __DIR__ . '/campos_reserva.php';
+$conn = db();
+require_once APP_DIR . '/Views/reserva/campos.php';
 
 // Clases de los campos compartidos (estilo negro y dorado de esta página)
 $rfc = [

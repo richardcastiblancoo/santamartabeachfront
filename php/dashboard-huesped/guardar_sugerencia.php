@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireLogin();
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // Vuelve al panel con un código que muestra la alerta animada
 function volver($codigo) {

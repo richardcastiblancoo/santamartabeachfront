@@ -24,6 +24,36 @@ JavaScript sin dependencias de compilación, PHPMailer (incluido en `vendor/`), 
    ```
 5. Da permisos de escritura a `storage/` y a `assets/` (subidas de imágenes, videos y PDF).
 
+## Estructura
+
+```
+app/                  Código interno (no accesible desde el navegador)
+  bootstrap.php       Punto de arranque: lo carga cada página como primera línea
+  helpers.php         e(), js(), csrf_field(), flash_alert(), db(), pdo()
+  Core/               Env, Http, Session, Csrf, Auth, Database, Upload, RateLimiter
+  Models/             Usuario, Reserva, Apartamento (consultas a la base de datos)
+  Services/           Mailer, Turnstile, correos de reservas
+  Config/             Configuración de Clerk
+  Lang/               Traducciones (i18n.php) y textos legales por idioma
+  Views/              Partes de página compartidas (partials, admin, auth, reserva)
+auth/                 Login, registro, verificación y recuperación de contraseña
+php/
+  dashboard-admin/    Panel de administración (solo rol Admin)
+  dashboard-huesped/  Panel del huésped (requiere sesión)
+  reserva-apartamento/ Ficha del apartamento, reserva y confirmación
+  politica-terminos/  Política de privacidad y términos
+js/, css/             Scripts y estilos públicos (css/*.min.css se genera desde build/)
+assets/, public/      Imágenes, videos y PDF (en estas carpetas nunca se ejecuta PHP)
+storage/              Datos privados: documentos de reservas, caché, límites de intentos
+database/             schema.sql y migrate.php
+build/                Configuración de Tailwind (solo para compilar el CSS)
+vendor/               PHPMailer
+```
+
+Las direcciones públicas de las páginas no cambiaron, así que los enlaces de correos, Google y favoritos siguen funcionando.
+Una página nueva empieza con `require_once __DIR__ . '/../../app/bootstrap.php';` (ajustando la ruta) y, si es privada,
+`App\Core\Auth::requireLogin();` o `App\Core\Auth::requireAdmin();`.
+
 ## Variables de `.env`
 
 | Variable | Para qué |

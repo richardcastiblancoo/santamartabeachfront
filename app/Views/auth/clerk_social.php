@@ -4,7 +4,7 @@ if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     http_response_code(404);
     exit;
 }
-require_once __DIR__ . '/clerk_config.php';
+require_once APP_DIR . '/Config/clerk.php';
 if (!clerk_configurado()) {
     return; // Sin claves de Clerk en .env no se muestran los botones
 }

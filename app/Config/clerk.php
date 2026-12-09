@@ -3,7 +3,7 @@
 // Las claves van en el archivo .env de la raíz del proyecto:
 //   CLERK_PUBLISHABLE_KEY=pk_test_...
 //   CLERK_SECRET_KEY=sk_test_...
-require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../bootstrap.php';
 
 // Lee una variable del .env. Se usa $_ENV (propio de cada petición) antes que getenv():
 // en Apache para Windows varias peticiones comparten el proceso y, al terminar otra petición,

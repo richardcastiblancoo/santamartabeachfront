@@ -6,7 +6,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
     echo '<script>alert("Acceso denegado."); window.location = "../../auth/login.php";</script>';
     die();
 }
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // Foto de un apartamento: versión WebP liviana si existe (las originales pesan varios MB)
 $imgApt = static function (?string $file): string {
@@ -32,7 +32,7 @@ $imgApt = static function (?string $file): string {
     <title>Santamartabeachfront - Panel de Administrador</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0b0b0b">
-    <?php include __DIR__ . '/_admin_head.php'; ?>
+    <?php include APP_DIR . '/Views/admin/head.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" />
@@ -44,7 +44,7 @@ $imgApt = static function (?string $file): string {
 
 <body class="bg-[#0b0b0b] text-neutral-100 antialiased overflow-hidden">
     <div class="flex h-screen w-full">
-        <?php $adminActivo = 'apartamentos'; include __DIR__ . '/_admin_sidebar.php'; ?>
+        <?php $adminActivo = 'apartamentos'; include APP_DIR . '/Views/admin/sidebar.php'; ?>
         <div class="flex flex-col flex-1 min-w-0 relative">
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">

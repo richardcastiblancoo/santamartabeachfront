@@ -1,8 +1,8 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
-include '../../auth/conexion_be.php';
-require_once __DIR__ . '/../reserva-apartamento/reserva_mailer.php';
+$conn = db();
+require_once APP_DIR . '/Services/reserva_mailer.php';
 
 // 1. Verificar si es administrador
 if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {

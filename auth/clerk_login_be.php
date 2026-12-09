@@ -2,8 +2,8 @@
 // Recibe el token de sesión de Clerk (después de entrar con Google o Apple),
 // lo verifica, busca o crea el usuario en la tabla usuarios e inicia la sesión PHP.
 require_once __DIR__ . '/../app/bootstrap.php';
-require_once __DIR__ . '/clerk_config.php';
-include __DIR__ . '/conexion_be.php';
+require_once APP_DIR . '/Config/clerk.php';
+$conn = db();
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

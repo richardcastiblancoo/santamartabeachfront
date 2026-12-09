@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../app/bootstrap.php';
-include '../../auth/conexion_be.php';
+$conn = db();
 
 $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
 $id_reserva = isset($_GET['id']) ? intval($_GET['id']) : 0;

@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
 
-include '../../auth/conexion_be.php';
+$conn = db();
 
 // Obtener todas las PQR con información del usuario y la última respuesta
 $sql = "SELECT pqr.*, usuarios.nombre, usuarios.apellido, usuarios.imagen, usuarios.email,
@@ -40,14 +40,14 @@ $resueltas_pqr = mysqli_fetch_assoc($resueltas_res)['count'];
     <title>Santamartabeachfront - Panel Admin. (Gestión de PQR)</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0b0b0b">
-    <?php include __DIR__ . '/_admin_head.php'; ?>
+    <?php include APP_DIR . '/Views/admin/head.php'; ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
 </head>
 
 <body class="bg-[#0b0b0b] text-neutral-100 antialiased overflow-hidden">
     <div class="flex h-screen w-full">
-        <?php $adminActivo = 'pqr'; include __DIR__ . '/_admin_sidebar.php'; ?>
+        <?php $adminActivo = 'pqr'; include APP_DIR . '/Views/admin/sidebar.php'; ?>
         <div class="flex flex-col flex-1 min-w-0">
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">

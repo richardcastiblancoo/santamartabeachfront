@@ -5,10 +5,10 @@ require_once __DIR__ . '/../app/bootstrap.php';
 /*
  * Devuelve las traducciones de un idioma en JSON: /lang/i18n.php?l=en
  * Lo usa js/i18n.js para cambiar de idioma sin recargar la página.
- * El navegador lo guarda en caché; si cambia include/i18n.php, cambia el ETag.
+ * El navegador lo guarda en caché; si cambia app/Lang/i18n.php, cambia el ETag.
  */
 
-require __DIR__ . '/../include/i18n.php';
+require APP_DIR . '/Lang/i18n.php';
 
 $lang = strtolower((string) ($_GET['l'] ?? I18N_DEFAULT));
 if (!in_array($lang, I18N_LANGS, true)) {
@@ -18,7 +18,7 @@ if (!in_array($lang, I18N_LANGS, true)) {
     exit;
 }
 
-$source = __DIR__ . '/../include/i18n.php';
+$source = APP_DIR . '/Lang/i18n.php';
 $etag   = '"' . $lang . '-' . filemtime($source) . '"';
 
 header('Content-Type: application/json; charset=utf-8');
