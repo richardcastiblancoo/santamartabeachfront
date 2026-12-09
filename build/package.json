@@ -1,14 +1,20 @@
 {
   "name": "santamartabeachfront-css",
   "private": true,
-  "description": "Compila el CSS de Tailwind del index (antes se generaba en el navegador con cdn.tailwindcss.com).",
+  "description": "Compila el CSS de Tailwind de cada página (sin cdn.tailwindcss.com en el navegador). Ejecutar: npm run build:css:all",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o ../css/tailwind.min.css --minify",
     "build:css:apartamento": "tailwindcss -c tailwind.apartamento.config.js -i tailwind.input.css -o ../css/apartamento-tailwind.min.css --minify",
     "build:css:reserva": "tailwindcss -c tailwind.reserva.config.js -i tailwind.input.css -o ../css/reserva-tailwind.min.css --minify",
     "build:css:auth": "tailwindcss -c tailwind.auth.config.js -i tailwind.input.css -o ../css/auth-tailwind.min.css --minify",
     "build:css:huesped": "tailwindcss -c tailwind.huesped.config.js -i tailwind.input.css -o ../css/huesped-tailwind.min.css --minify",
-    "build:css:admin": "tailwindcss -c tailwind.admin.config.js -i tailwind.input.css -o ../css/admin-tailwind.min.css --minify"
+    "build:css:admin": "tailwindcss -c tailwind.admin.config.js -i tailwind.input.css -o ../css/admin-tailwind.min.css --minify",
+    "build:css:recuperar": "tailwindcss -c tailwind.recuperar.config.js -i tailwind.basic.input.css -o ../css/recuperar-tailwind.min.css --minify",
+    "build:css:restablecer": "tailwindcss -c tailwind.restablecer.config.js -i tailwind.basic.input.css -o ../css/restablecer-tailwind.min.css --minify",
+    "build:css:galeria": "tailwindcss -c tailwind.galeria.config.js -i tailwind.galeria.input.css -o ../css/galeria-tailwind.min.css --minify",
+    "build:css:gastronomia": "tailwindcss -c tailwind.gastronomia.config.js -i tailwind.gastronomia.input.css -o ../css/gastronomia-tailwind.min.css --minify",
+    "build:css:gracias": "tailwindcss -c tailwind.gracias.config.js -i tailwind.basic.input.css -o ../css/gracias-tailwind.min.css --minify",
+    "build:css:all": "npm run build:css && npm run build:css:apartamento && npm run build:css:reserva && npm run build:css:auth && npm run build:css:huesped && npm run build:css:admin && npm run build:css:recuperar && npm run build:css:restablecer && npm run build:css:galeria && npm run build:css:gastronomia && npm run build:css:gracias"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17",

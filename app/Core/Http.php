@@ -47,7 +47,7 @@ final class Http
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' $cdn $clerk https://cdn.tailwindcss.com https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com",
+            "script-src 'self' 'unsafe-inline' $cdn $clerk https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com",
             "style-src 'self' 'unsafe-inline' $cdn https://fonts.googleapis.com",
             "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
             "img-src 'self' data: blob: https:",

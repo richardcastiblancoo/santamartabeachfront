@@ -1,0 +1,32 @@
+/* Estilos propios de php/gastronomia.php (antes los procesaba cdn.tailwindcss.com en el navegador). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Las tarjetas aparecen al entrar en pantalla (solo si JS está activo) */
+.js .restaurant-card { opacity: 0; transform: translateY(20px); }
+.js .restaurant-card.visible { opacity: 1; transform: none; }
+.restaurant-card {
+    transition: opacity .6s ease, transform .6s ease, border-color .3s ease, box-shadow .3s ease;
+}
+@media (hover: hover) {
+    .restaurant-card.visible:hover {
+        border-color: #d4af37;
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px -10px rgba(212, 175, 55, 0.15);
+    }
+}
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #0a0a0a; }
+::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 999px; border: 2px solid #0a0a0a; }
+::-webkit-scrollbar-thumb:hover { background: #e6c766; }
+html { scrollbar-color: #d4af37 #0a0a0a; }
+
+@media (prefers-reduced-motion: reduce) {
+    .js .restaurant-card, .restaurant-card { transition: none; opacity: 1; transform: none; }
+    .animate-fadeInUp { animation: none; }
+}
+    

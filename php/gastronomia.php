@@ -191,88 +191,25 @@ $year = (int) date('Y');
     <meta property="og:url" content="https://santamartabeachfront.com/php/gastronomia.php">
     <meta property="og:title" content="Lugares Recomendados | Santamartabeachfront">
     <meta property="og:description" content="Selección exclusiva de experiencias gastronómicas en Santa Marta, cerca de Reserva del Mar 1.">
-    <meta property="og:image" content="https://santamartabeachfront.com/public/img/logo-definitivo.png">
+    <meta property="og:image" content="https://santamartabeachfront.com/public/img/logo-def-Photoroom.png">
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://santamartabeachfront.com/php/gastronomia.php">
     <meta property="twitter:title" content="Lugares Recomendados | Santamartabeachfront">
     <meta property="twitter:description" content="Selección exclusiva de experiencias gastronómicas en Santa Marta, cerca de Reserva del Mar 1.">
-    <meta property="twitter:image" content="https://santamartabeachfront.com/public/img/logo-definitivo.png">
+    <meta property="twitter:image" content="https://santamartabeachfront.com/public/img/logo-def-Photoroom.png">
 
     <link rel="shortcut icon" href="/public/img/logo-def-Photoroom.png" type="image/x-icon">
 
     <!-- Conexiones anticipadas a los CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://flagcdn.com">
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
     <!-- Solo se descargan los íconos que usa esta página (antes: Font Awesome completo + todos los Material Symbols) -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=call,close,expand_more,home,location_on,mail,map,menu&display=block" rel="stylesheet" />
 
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#000000",
-                        "accent": "#d4af37",
-                        "accent-600": "#e6c766",
-                        "surface": "#131313",
-                        "surface-2": "#1b1a17",
-                        "line": "#2d2920",
-                        "muted": "#a9a191",
-                        "background-light": "#f8f6f1",
-                        "background-dark": "#0a0a0a",
-                    },
-                    fontFamily: {
-                        "sans": ["Plus Jakarta Sans", "sans-serif"],
-                        "display": ["Cormorant Garamond", "serif"]
-                    },
-                    keyframes: {
-                        fadeInUp: {
-                            '0%': { opacity: '0', transform: 'translateY(20px)' },
-                            '100%': { opacity: '1', transform: 'translateY(0)' },
-                        }
-                    },
-                    animation: {
-                        fadeInUp: 'fadeInUp 0.6s ease-out forwards',
-                    }
-                },
-            },
-        }
-    </script>
-
-    <style type="text/tailwindcss">
-        /* Las tarjetas aparecen al entrar en pantalla (solo si JS está activo) */
-        .js .restaurant-card { opacity: 0; transform: translateY(20px); }
-        .js .restaurant-card.visible { opacity: 1; transform: none; }
-        .restaurant-card {
-            transition: opacity .6s ease, transform .6s ease, border-color .3s ease, box-shadow .3s ease;
-        }
-        @media (hover: hover) {
-            .restaurant-card.visible:hover {
-                border-color: #d4af37;
-                transform: translateY(-5px);
-                box-shadow: 0 15px 30px -10px rgba(212, 175, 55, 0.15);
-            }
-        }
-
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-        ::-webkit-scrollbar { width: 10px; }
-        ::-webkit-scrollbar-track { background: #0a0a0a; }
-        ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 999px; border: 2px solid #0a0a0a; }
-        ::-webkit-scrollbar-thumb:hover { background: #e6c766; }
-        html { scrollbar-color: #d4af37 #0a0a0a; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .js .restaurant-card, .restaurant-card { transition: none; opacity: 1; transform: none; }
-            .animate-fadeInUp { animation: none; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/gastronomia-tailwind.min.css?v=<?= @filemtime(__DIR__ . '/../css/gastronomia-tailwind.min.css') ?: 1 ?>">
     <!-- Marca que JS está activo antes de pintar (evita parpadeo de las tarjetas) -->
     <script>document.documentElement.classList.add('js');</script>
 </head>

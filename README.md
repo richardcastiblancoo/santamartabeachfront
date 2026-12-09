@@ -1,422 +1,61 @@
-## System Architecture
+# Santamartabeachfront
 
-The Santamartabeachfront platform implements a three-tier server-side rendered architecture using PHP, MySQL, and vanilla JavaScript with session-based authentication and role-based routing [1](#0-0) .
+Web de reservas de apartamentos frente al mar en Santa Marta: página pública, reserva en línea,
+panel del huésped y panel de administración.
 
-### Application Entry Points and Routing
+**Tecnología:** PHP 8.2+ (sin framework), MySQL/MariaDB, Apache con `.htaccess`, Tailwind CSS compilado,
+JavaScript sin dependencias de compilación, PHPMailer (incluido en `vendor/`), Clerk (Google/Apple) y Cloudflare Turnstile.
 
-```mermaid
-graph TB
-    subgraph "Public Pages"
-        INDEX["index.php<br/>Main Landing Page"]
-        APT_DETAIL["apartamento.php<br/>Property Detail View"]
-        LANG_EN["lang/en/index.php<br/>English Translation"]
-        WELCOME["bienvenidosantamarta.php<br/>City Guide"]
-        GASTRO["gastronomia.php<br/>Restaurant Guide"]
-        PRIVACY["politica-privacidad.php<br/>Legal Policies"]
-    end
-    
-    subgraph "Authentication Layer"
-        LOGIN["auth/login.php<br/>Login Form"]
-        REGISTRO["auth/registro.php<br/>Registration Form"]
-        LOGIN_BE["auth/login_usuario_be.php<br/>POST Handler"]
-        REGISTRO_BE["auth/registro_usuario_be.php<br/>POST Handler"]
-        CONEXION["auth/conexion_be.php<br/>DB Connector"]
-    end
-    
-    subgraph "Admin Dashboard"
-        ADMIN_DASH["dashboard.php<br/>Overview"]
-        ADMIN_APT["apartamentos.php<br/>CRUD Properties"]
-        ADMIN_RES["reservas.php<br/>Booking Management"]
-        ADMIN_USERS["usuarios.php<br/>User Management"]
-        ADMIN_PQR["pqr.php<br/>Support Tickets"]
-    end
-    
-    subgraph "Guest Dashboard"
-        HUESPED["huesped.php<br/>Guest Portal"]
-    end
-    
-    subgraph "Data Layer"
-        DB[("santamarta_db<br/>MySQL")]
-    end
-    
-    INDEX --> LOGIN
-    LOGIN --> LOGIN_BE
-    REGISTRO --> REGISTRO_BE
-    
-    LOGIN_BE --> CONEXION
-    REGISTRO_BE --> CONEXION
-    CONEXION --> DB
-    
-    LOGIN_BE -->|"Check $_SESSION['rol']<br/>= 'Admin'"| ADMIN_DASH
-    LOGIN_BE -->|"Check $_SESSION['rol']<br/>= 'Huésped'"| HUESPED
-    
-    ADMIN_DASH --> ADMIN_APT
-    ADMIN_DASH --> ADMIN_RES
-    ADMIN_DASH --> ADMIN_USERS
-    ADMIN_DASH --> ADMIN_PQR
-    
-    INDEX --> CONEXION
-    APT_DETAIL --> CONEXION
-    HUESPED --> CONEXION
-    ADMIN_APT --> CONEXION
-    ADMIN_RES --> CONEXION
+## Instalación
+
+1. Copia el proyecto en la carpeta pública de Apache (con `mod_rewrite` y `AllowOverride All`).
+2. Crea el archivo de configuración y complétalo:
+   ```
+   cp .env.example .env
+   ```
+   En producción pon `APP_URL=https://tu-dominio.com` y `APP_DEBUG=false`; los enlaces de los correos se construyen con `APP_URL`.
+3. Crea la base de datos vacía (por ejemplo `santamarta_db`) y sus tablas:
+   ```
+   php database/migrate.php
+   ```
+4. Crea el primer administrador (la contraseña se pide por consola):
+   ```
+   php database/migrate.php --admin usuario correo@dominio.com
+   ```
+5. Da permisos de escritura a `storage/` y a `assets/` (subidas de imágenes, videos y PDF).
+
+## Variables de `.env`
+
+| Variable | Para qué |
+|---|---|
+| `APP_URL`, `APP_DEBUG` | Dirección pública del sitio; mostrar errores solo en desarrollo |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Conexión a la base de datos (usa un usuario propio, no `root`) |
+| `SMTP_*`, `MAIL_*` | Envío de correos (verificación, recuperación, reservas) |
+| `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Inicio de sesión con Google y Apple |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Anti-bots en el login (sin la clave secreta la verificación se omite) |
+| `CONTACT_WHATSAPP` | Número de contacto que aparece en los correos |
+
+`.env` nunca se sube al repositorio.
+
+## CSS (Tailwind)
+
+El CSS ya compilado está en `css/*-tailwind.min.css`. Si cambias clases de Tailwind en una página, recompílalo:
+
+```
+cd build
+npm install
+npm run build:css:all
 ```
 
-### Three-Tier Architecture Components
+Cada página tiene su configuración en `build/tailwind.<página>.config.js`.
 
-| Layer | Components | File Pattern | Key Responsibilities |
-|-------|-----------|--------------|---------------------|
-| **Presentation** | `*.php` (pages) | Root directory, `/php/dashboard-*/` | HTML generation, form rendering, JavaScript initialization |
-| **Business Logic** | `*_be.php` files | `/auth/` directory | Request processing, validation, session management, data transformation |
-| **Data Access** | `conexion_be.php`, inline SQL | `/auth/conexion_be.php` | Database connection pooling, schema creation, query execution |
+## Seguridad
 
-All protected pages implement access control by checking `$_SESSION['usuario']` and `$_SESSION['rol']`. Missing session data triggers redirect to `auth/login.php` with JavaScript alert. Role-based routing occurs in `login_usuario_be.php` at lines 33-37 [2](#0-1) :
-
-```php
-if ($rol == 'Admin') {
-    header("location: ../php/dashboard-admin/dashboard.php");
-} else {
-    header("location: ../php/dashboard-huesped/huesped.php");
-}
-```
-
-### Technology Stack
-
-```mermaid
-graph TB
-    subgraph "Server-Side"
-        PHP["PHP<br/>Server-Side Rendering<br/>Session Management"]
-        MYSQL["MySQL<br/>santamarta_db"]
-        SESSION["$_SESSION<br/>State Storage"]
-    end
-    
-    subgraph "Client-Side"
-        HTML["HTML5<br/>Server-Rendered"]
-        TAILWIND["Tailwind CSS<br/>CDN<br/>cdn.tailwindcss.com"]
-        JS["Vanilla JavaScript<br/>main.js<br/>login.js<br/>apartamento-noche.js"]
-    end
-    
-    subgraph "UI Libraries"
-        FLATPICKR["Flatpickr<br/>Date Range Picker<br/>npmcdn.com"]
-        LEAFLET["Leaflet.js 1.9.4<br/>Map Visualization<br/>unpkg.com"]
-        MATERIAL["Material Symbols<br/>Google Fonts"]
-        FONTAWESOME["Font Awesome 6.5.1<br/>cdnjs.cloudflare.com"]
-    end
-    
-    subgraph "External APIs"
-        WHATSAPP["WhatsApp Web API<br/>wa.me/573183813381"]
-        ESRI["ESRI ArcGIS<br/>Satellite Tiles"]
-        CARTODB["CartoDB<br/>Map Labels"]
-    end
-    
-    PHP --> SESSION
-    PHP --> MYSQL
-    HTML --> TAILWIND
-    HTML --> JS
-    
-    JS --> FLATPICKR
-    JS --> LEAFLET
-    
-    LEAFLET --> ESRI
-    LEAFLET --> CARTODB
-    
-    JS --> WHATSAPP
-```
-
-### Dependency Configuration
-
-| Technology | Version | Integration Point | Configuration |
-|-----------|---------|------------------|---------------|
-| Tailwind CSS | CDN (latest) | `index.php:41` | Inline `<script id="tailwind-config">` with custom colors |
-| Flatpickr | CDN (latest) | `index.php:33-35` | Spanish locale `l10n/es.js`, range mode, dark theme |
-| Leaflet.js | 1.9.4 | `index.php:38-39` | ESRI satellite + CartoDB label tile layers |
-| Material Symbols | Google Fonts | `index.php:32` | Weight range 100-700, fill variation 0-1 |
-| Font Awesome | 6.5.1 | `index.php:36` | Social media icons (Facebook, Instagram, WhatsApp) |
-| Plus Jakarta Sans | Google Fonts | `index.php:31` | Weight 400-800, primary typeface |
-
-Custom Tailwind configuration defines brand colors:
-- `primary`: `#13a4ec` (customizable via `usuarios.tema` field)
-- `background-light`: `#f6f7f8`
-- `background-dark`: `#101c22`
-- `card-light`: `#ffffff`
-- `card-dark`: `#1a2c35`
-
-### Database Schema
-
-The system uses MySQL database `santamarta_db` with seven core tables. Schema creation and initialization occurs in `auth/conexion_be.php` on every request, using `CREATE TABLE IF NOT EXISTS` patterns [3](#0-2) .
-
-#### Entity Relationships
-
-```mermaid
-erDiagram
-    usuarios ||--o{ reservas : "usuario_id"
-    usuarios ||--o{ resenas : "usuario_id"
-    usuarios ||--o{ pqr : "usuario_id"
-    usuarios ||--o{ respuestas_pqr : "admin_id"
-    
-    apartamentos ||--o{ reservas : "apartamento_id"
-    apartamentos ||--o{ resenas : "apartamento_id"
-    apartamentos ||--o{ galeria_apartamentos : "apartamento_id"
-    
-    pqr ||--o{ respuestas_pqr : "pqr_id"
-    
-    usuarios {
-        INT id PK
-        VARCHAR nombre
-        VARCHAR apellido
-        VARCHAR usuario UK
-        VARCHAR email UK
-        VARCHAR password "password_hash()"
-        VARCHAR imagen "Path or URL"
-        VARCHAR rol "Admin or Huésped"
-        VARCHAR tema "Hex color default #13a4ec"
-        TIMESTAMP reg_date
-    }
-    
-    apartamentos {
-        INT id PK
-        VARCHAR titulo
-        TEXT descripcion
-        DECIMAL precio "Per night"
-        VARCHAR ubicacion
-        INT habitaciones
-        INT banos
-        INT capacidad
-        VARCHAR imagen_principal "Filename"
-        VARCHAR video "Optional filename"
-        TEXT servicios "JSON-encoded array"
-        TIMESTAMP fecha_creacion
-    }
-    
-    reservas {
-        INT id PK
-        INT usuario_id FK "NULL allowed"
-        INT apartamento_id FK
-        VARCHAR nombre_cliente
-        VARCHAR apellido_cliente
-        VARCHAR email_cliente
-        VARCHAR telefono_cliente
-        DATE fecha_inicio
-        DATE fecha_fin
-        INT adultos "min 1"
-        INT ninos
-        INT bebes
-        TINYINT perro_guia "Guide dog"
-        TEXT nombres_huespedes
-        DECIMAL total
-        VARCHAR estado "Pendiente/Confirmada/Completada/Cancelada"
-        TIMESTAMP fecha_creacion
-    }
-    
-    resenas {
-        INT id PK
-        INT apartamento_id FK
-        INT usuario_id FK
-        INT calificacion "1-5 stars"
-        TEXT comentario
-        TIMESTAMP fecha_creacion
-    }
-    
-    galeria_apartamentos {
-        INT id PK
-        INT apartamento_id FK
-        ENUM tipo "imagen or video"
-        VARCHAR ruta "Filename"
-        TIMESTAMP fecha_creacion
-    }
-    
-    pqr {
-        INT id PK
-        INT usuario_id FK
-        VARCHAR asunto
-        VARCHAR tipo "Petición/Queja/Reclamo"
-        TEXT mensaje
-        VARCHAR estado "Pendiente/Resuelto"
-        TIMESTAMP fecha_creacion
-    }
-    
-    respuestas_pqr {
-        INT id PK
-        INT pqr_id FK
-        INT admin_id FK
-        TEXT mensaje
-        VARCHAR archivo "PDF or image path"
-        TIMESTAMP fecha_respuesta
-    }
-```
-
-### Authentication and Session Flow
-
-```mermaid
-sequenceDiagram
-    participant Browser
-    participant login_php as auth/login.php
-    participant login_be as auth/login_usuario_be.php
-    participant conexion_be as auth/conexion_be.php
-    participant DB as santamarta_db
-    participant Admin as dashboard-admin/dashboard.php
-    participant Guest as dashboard-huesped/huesped.php
-    
-    Browser->>login_php: GET /auth/login.php
-    login_php->>Browser: Render form with usuario/password inputs
-    
-    Browser->>login_be: POST credentials
-    login_be->>conexion_be: include conexion_be.php
-    conexion_be->>DB: CREATE DATABASE IF NOT EXISTS<br/>CREATE TABLE IF NOT EXISTS
-    conexion_be->>login_be: $conn object
-    
-    login_be->>DB: SELECT * FROM usuarios<br/>WHERE usuario = '$usuario'
-    DB->>login_be: User row
-    
-    alt Password Valid
-        login_be->>login_be: password_verify($password, $row['password'])
-        login_be->>login_be: $_SESSION['id'] = $row['id']<br/>$_SESSION['usuario'] = $usuario<br/>$_SESSION['rol'] = $rol<br/>$_SESSION['tema'] = $row['tema']
-        
-        alt rol == 'Admin'
-            login_be->>Admin: header("location: ../php/dashboard-admin/dashboard.php")
-        else rol == 'Huésped'
-            login_be->>Guest: header("location: ../php/dashboard-huesped/huesped.php")
-        end
-    else Password Invalid
-        login_be->>Browser: alert("Contraseña incorrecta")<br/>window.location = "login.php"
-    end
-```
-
-### WhatsApp Booking Integration
-
-The system bypasses traditional backend reservation processing by routing booking inquiries directly to WhatsApp Web API. This design delegates communication and payment negotiation to a human operator.
-
-#### Booking Form Data Flow
-
-```mermaid
-flowchart LR
-    FORM["Form Fields<br/>#full-name<br/>#whatsapp<br/>#email<br/>#accommodation<br/>#date-range"]
-    
-    SUBMIT["Submit Event Handler<br/>addEventListener('submit')"]
-    
-    CONSTRUCT["Message Construction<br/>template literal with<br/>URL encoding %0A"]
-    
-    WHATSAPP["WhatsApp Web API<br/>wa.me/573183813381"]
-    
-    EXTERNAL["WhatsApp Desktop/Mobile<br/>Pre-filled message"]
-    
-    FORM -->|"User input"| SUBMIT
-    SUBMIT -->|"preventDefault()"| CONSTRUCT
-    CONSTRUCT -->|"window.open(url, '_blank')"| WHATSAPP
-    WHATSAPP -.->|"Redirect"| EXTERNAL
-```
-
-Form submission handler at `index.php:446-456` constructs message [4](#0-3) :
-
-```javascript
-const mensaje = `*Nueva Solicitud de Reserva*%0A---------------------------------
-%0A*Nombre:* ${nombre}%0A*WhatsApp:* ${tel}%0A*Correo:* ${email}
-%0A*Alojamiento:* ${alojamiento}%0A*Fechas:* ${fechas}
-%0A---------------------------------
-%0A¡Hola! Me gustaría confirmar disponibilidad.`;
-```
-
-The constructed URL opens in a new tab: `https://wa.me/573183813381?text=${mensaje}`
-
-### File Organization and Naming Conventions
-
-| Path | Purpose | File Pattern | Access Control |
-|------|---------|-------------|----------------|
-| `/` | Public entry points | `{feature}.php` | No authentication |
-| `/auth/` | Authentication system | `{action}_be.php`, `{page}.php` | Mixed (login/registro public, others protected) |
-| `/php/dashboard-admin/` | Admin interface | `{feature}.php` | Requires `$_SESSION['rol'] == 'Admin'` |
-| `/php/dashboard-huesped/` | Guest interface | `huesped.php` | Requires `$_SESSION['usuario']` |
-| `/lang/en/` | Internationalization | Mirror of root structure | No authentication |
-| `/include/` | Reusable components | `{component}.php` | Included via `include` statements |
-| `/js/` | Client-side scripts | `{feature}.js` | Public static files |
-| `/css/` | Custom styles | `input.css` | Public static files |
-| `/assets/img/` | User uploads | `{table}/{filename}` | Public access (security issue) |
-| `/public/` | Static resources | Logos, videos | Public CDN-style access |
-
-### Configuration and Initialization
-
-#### Database Connection and Schema Setup
-
-The `auth/conexion_be.php` file initializes the entire database schema on every request [3](#0-2) .
-
-**Default Admin Credentials:**
-- Username: `admin`
-- Email: `admin@santamarta.com`
-- Password: `123456` (hashed with `PASSWORD_DEFAULT`)
-- Role: `Admin`
-
-Environment variables loaded from `.env`:
-- `DB_HOST` (default: `localhost`)
-- `DB_USER` (default: `root`)
-- `DB_PASS` (default: empty string)
-- `DB_NAME` (default: `santamarta_db`)
-
-#### Tailwind CSS Theme Customization
-
-Admin users can customize the primary color via `usuarios.tema` field. The configuration is injected server-side into each page's Tailwind config [5](#0-4) .
-
-### Progressive Web App (PWA) Configuration
-
-The system supports installation as a PWA via `manifest.json` [6](#0-5) :
-
-| Property | Value | Purpose |
-|----------|-------|---------|
-| `name` | "Santa marta beach front" | Full app name |
-| `short_name` | "Santamartabeachfront" | Homescreen label |
-| `start_url` | "/index.php" | Launch URL |
-| `display` | "standalone" | Hides browser UI |
-| `background_color` | "#ffffff" | Splash screen background |
-| `theme_color` | "#000000" | Status bar color |
-| `icons` | 192x192, 512x512 | App icons (same file) |
-
-The manifest is linked in `<head>` at `index.php:29` [7](#0-6) : `<link rel="manifest" href="manifest.json">`
-
-**Limitations:**
-- Both icon sizes point to same WebP image (`logo-definitivo.webp`)
-- No offline functionality (no service worker)
-- No push notification support
-
-### Security Considerations
-
-#### Authentication Vulnerabilities
-
-1. **SQL Injection**: All database queries use direct string interpolation without prepared statements [8](#0-7) .
-2. **XSS Risks**: User input echoed directly into HTML without escaping in some locations
-3. **No CSRF Protection**: Forms lack CSRF tokens
-
-#### Positive Security Practices
-
-1. **Password Hashing**: Uses `password_hash()` with `PASSWORD_DEFAULT` [9](#0-8) 
-2. **Password Verification**: Uses `password_verify()` for timing-safe comparison [10](#0-9) 
-3. **Session-Based Auth**: Leverages PHP's built-in session management
-
-Wiki pages you might want to explore:
-- [Overview (richardcastiblancoo/santamartabeachfront)](/wiki/richardcastiblancoo/santamartabeachfront#1)
-
-### Citations
-
-**File:** php/dashboard-admin/dashboard.php (L41-60)
-```php
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "<?php echo isset($_SESSION['tema']) ? $_SESSION['tema'] : '#13a4ec'; ?>",
-                        "primary-hover": "<?php echo isset($_SESSION['tema']) ? $_SESSION['tema'] : '#0e8ac7'; ?>",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101c22",
-                        "card-light": "#ffffff",
-                        "card-dark": "#1a2c35",
-                        "text-main": "#111618",
-                        "text-secondary": "#617c89",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-```
-
-
+- Todo pasa por `app/bootstrap.php`: sesión segura, protección CSRF automática (formularios y `fetch`),
+  cabeceras de seguridad y Content-Security-Policy.
+- Consultas a la base de datos siempre preparadas (PDO / mysqli con parámetros).
+- Archivos subidos validados por su tipo real y guardados con nombre aleatorio; en las carpetas de subida no se ejecuta PHP.
+- Los documentos de identidad de las reservas se guardan en `storage/documentos` (fuera del alcance web)
+  y solo el administrador los ve a través de `php/dashboard-admin/ver_documento.php`.
+- Límite de intentos en login, registro, recuperación de contraseña, reservas y formularios del huésped.
+- `app/`, `storage/`, `database/`, `build/` y `vendor/` no son accesibles desde el navegador.

@@ -71,113 +71,15 @@ $year = (int) date('Y');
     <!-- Conexiones anticipadas a los CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="dns-prefetch" href="https://flagcdn.com">
 
     <!-- Primera imagen visible: se pide con prioridad alta -->
     <link rel="preload" as="image" href="<?= e(imgThumb($heroImages[0])) ?>" fetchpriority="high">
 
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link rel="stylesheet" href="/css/galeria-tailwind.min.css?v=<?= @filemtime(__DIR__ . '/../css/galeria-tailwind.min.css') ?: 1 ?>">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <!-- Solo se descargan los íconos que usa esta página -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=call,close,expand_more,home,location_on,mail,menu&display=block" rel="stylesheet" />
-
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#d4af37",
-                        "primary-600": "#e6c766",
-                        "surface": "#131313",
-                        "surface-2": "#1b1a17",
-                        "line": "#2d2920",
-                        "muted": "#a9a191",
-                        "background-light": "#f8f6f1",
-                        "background-dark": "#0a0a0a",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "premium": "1.25rem"
-                    }
-                },
-            },
-        }
-    </script>
-
-    <style type="text/tailwindcss">
-        html { scroll-behavior: smooth; }
-        body { font-family: "Plus Jakarta Sans", sans-serif; }
-
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-
-        ::-webkit-scrollbar { width: 12px; }
-        ::-webkit-scrollbar-track { background: #0a0a0a; }
-        ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 999px; border: 3px solid #0a0a0a; }
-        ::-webkit-scrollbar-thumb:hover { background: #e6c766; }
-        html { scrollbar-color: #d4af37 #0a0a0a; }
-
-        .grid-symmetric {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.5rem;
-        }
-        @media (min-width: 640px) {
-            .grid-symmetric { gap: 0.75rem; }
-        }
-        @media (min-width: 1024px) {
-            .grid-symmetric { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
-        }
-
-        .gallery-card {
-            @apply relative overflow-hidden rounded-xl sm:rounded-premium bg-surface cursor-zoom-in transition-all duration-500 shadow-lg aspect-square w-full;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .gallery-card img { @apply absolute inset-0 w-full h-full object-cover transition-transform duration-700; }
-        @media (hover: hover) {
-            .gallery-card:hover img { @apply scale-110; }
-        }
-        .gallery-card:focus-visible { @apply outline-none ring-4 ring-primary/70; }
-
-        .pic-panoramic { @apply w-full rounded-xl sm:rounded-premium overflow-hidden cursor-zoom-in shadow-lg mb-6; }
-
-        .logo-header img { height: 72px; width: auto; @apply transition-transform duration-300; }
-        @media (min-width: 768px) { .logo-header img { height: 120px; } }
-
-        .modal-active { overflow: hidden; }
-        .nav-modal-btn { @apply absolute top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-6xl transition-all z-[120] px-4 cursor-pointer select-none hidden lg:block; }
-
-        @keyframes zoom { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        .animate-zoom { animation: zoom 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-
-        /* --- Carga progresiva de imágenes --- */
-        /* Brillo animado mientras la foto aún no llega */
-        .skeleton {
-            background: linear-gradient(110deg, #131313 8%, #1f1d18 18%, #131313 33%);
-            background-size: 200% 100%;
-            animation: shimmer 1.4s linear infinite;
-        }
-        .skeleton.is-done { animation: none; background: #000; }
-        @keyframes shimmer { to { background-position-x: -200%; } }
-
-        /* La imagen aparece suave cuando termina de descargarse */
-        img.lazy-img { opacity: 0; transition: opacity .6s ease, transform .7s ease; }
-        img.lazy-img.is-loaded { opacity: 1; }
-
-        /* Cada tarjeta sube y aparece al entrar en pantalla */
-        .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
-        .reveal.is-visible { opacity: 1; transform: none; }
-
-        @media (prefers-reduced-motion: reduce) {
-            html { scroll-behavior: auto; }
-            .skeleton { animation: none; }
-            img.lazy-img, .reveal { transition: none; transform: none; }
-        }
-    </style>
 
     <!-- Si JavaScript está desactivado, se muestran las imágenes igual -->
     <noscript>

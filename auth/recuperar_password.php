@@ -7,35 +7,18 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Santamartabeachfront - Recuperar Contraseña</title>
     <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link rel="shortcut icon" href="/public/img/logo-definitivo.png" type="image/x-icon">
+    <link rel="shortcut icon" href="/public/img/logo-def-Photoroom-104.webp" type="image/x-icon">
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#13a4ec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101c22",
-                    },
-                    fontFamily: {
-                        "display": ["Plus Jakarta Sans", "sans-serif"]
-                    },
-                },
-            },
-        }
-    </script>
+    <link rel="stylesheet" href="/css/recuperar-tailwind.min.css?v=<?= @filemtime(__DIR__ . '/../css/recuperar-tailwind.min.css') ?: 1 ?>">
 </head>
 
 <body class="bg-background-light dark:bg-background-dark text-[#111618] dark:text-white min-h-screen flex flex-col font-display antialiased overflow-x-hidden">
 
     <header class="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-6 py-4 md:px-10">
         <a href="/" class="flex items-center gap-3">
-            <img src="/public/img/logo-definitivo.png" class="h-16 md:h-24 w-auto object-contain" alt="logo">
+            <img src="/public/img/logo-def-Photoroom-104.webp" class="h-16 md:h-24 w-auto object-contain" alt="logo">
             <span class="hidden sm:block font-bold text-lg md:text-xl tracking-tight text-blue-500">
                 Santamartabeachfront
             </span>
@@ -44,7 +27,7 @@
 
     <div class="flex flex-1 w-full min-h-screen">
         <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gray-200 dark:bg-gray-900">
-            <img src="/public/img/torre-portada-login.webp" alt="Santamartabeachfront View" class="absolute inset-0 w-full h-full object-cover">
+            <img src="/public/img/portada-reserva.webp" alt="Santamartabeachfront View" class="absolute inset-0 w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-t from-[#101c22]/90 via-[#101c22]/30 to-transparent"></div>
             <div class="relative z-10 flex flex-col justify-end p-16 h-full w-full max-w-[720px] mx-auto">
                 <div class="mb-8">
