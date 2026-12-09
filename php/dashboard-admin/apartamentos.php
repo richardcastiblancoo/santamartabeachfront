@@ -2,10 +2,6 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
 
-if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
-    echo '<script>alert("Acceso denegado."); window.location = "../../auth/login.php";</script>';
-    die();
-}
 
 // Foto de un apartamento: versión WebP liviana si existe (las originales pesan varios MB)
 $imgApt = static function (?string $file): string {
@@ -47,7 +43,7 @@ $imgApt = static function (?string $file): string {
         <div class="flex flex-col flex-1 min-w-0 relative">
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">
-                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
+                    <button data-action="adminMenu" data-args="[true]" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h2 class="text-lg font-bold text-white hidden sm:block">Apartamentos</h2>
@@ -69,7 +65,7 @@ $imgApt = static function (?string $file): string {
                         </div>
                         <div class="flex gap-3">
 
-                            <a class="flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-black px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg shadow-primary/30" href="#apartment-modal" onclick="limpiarFormulario()">
+                            <a data-action="limpiarFormulario" class="flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-black px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg shadow-primary/30" href="#apartment-modal">
                                 <span class="material-symbols-outlined text-xl">add</span>
                                 <span>Añadir Nuevo</span>
                             </a>
@@ -112,13 +108,13 @@ $imgApt = static function (?string $file): string {
                                                     </div>
                                                 </div>
                                                 <div <?php echo $isFirst ? 'id="apartment-actions"' : ''; ?> class="flex items-center gap-2">
-                                                    <a class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer" onclick='verApartamento(<?php echo $row_json; ?>)' title="Vista Previa">
+                                                    <a class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer" data-action="verApartamento" data-args="[<?php echo $row_json; ?>]" title="Vista Previa">
                                                         <span class="material-symbols-outlined">visibility</span>
                                                     </a>
-                                                    <a class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer" onclick='editarApartamento(<?php echo $row_json; ?>)' href="#apartment-modal" title="Editar">
+                                                    <a class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer" data-action="editarApartamento" data-args="[<?php echo $row_json; ?>]" href="#apartment-modal" title="Editar">
                                                         <span class="material-symbols-outlined">edit</span>
                                                     </a>
-                                                    <a class="p-2 text-text-secondary hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer" onclick="eliminarApartamento(<?= (int) $row['id'] ?>)" title="Eliminar">
+                                                    <a data-action="eliminarApartamento" data-args="[<?= (int) $row['id'] ?>]" class="p-2 text-text-secondary hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer" title="Eliminar">
                                                         <span class="material-symbols-outlined">delete</span>
                                                     </a>
                                                 </div>
@@ -321,7 +317,7 @@ $imgApt = static function (?string $file): string {
         <div class="w-full max-w-4xl bg-card-dark rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div class="relative h-64 md:h-80 shrink-0">
                 <img id="preview-image" src="" alt="Vista previa" class="w-full h-full object-cover">
-                <button onclick="cerrarPreview()" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm">
+                <button data-action="cerrarPreview" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm">
                     <span class="material-symbols-outlined">close</span>
                 </button>
                 <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
@@ -379,7 +375,7 @@ $imgApt = static function (?string $file): string {
             </div>
 
             <div class="p-4 border-t border-[#2d2920] flex justify-end bg-card-dark">
-                <button onclick="cerrarPreview()" class="px-6 py-2 bg-[#1b1a17] text-white font-bold rounded-lg hover:bg-[#2d2920] transition-colors">
+                <button data-action="cerrarPreview" class="px-6 py-2 bg-[#1b1a17] text-white font-bold rounded-lg hover:bg-[#2d2920] transition-colors">
                     Cerrar
                 </button>
             </div>
@@ -387,104 +383,7 @@ $imgApt = static function (?string $file): string {
     </div>
 
     <script src="/js/apartamento-noche.js"></script>
-    <script>
-        const driver = window.driver.js.driver;
-
-        const driverObj = driver({
-            showProgress: true,
-            animate: true,
-            doneBtnText: 'Finalizar',
-            nextBtnText: 'Siguiente',
-            prevBtnText: 'Anterior',
-            progressText: 'Paso {{current}} de {{total}}',
-            steps: [{
-                    element: '#start-tour',
-                    popover: {
-                        title: '¡Bienvenido!',
-                        description: 'Esta guía te ayudará a conocer las funciones del panel de apartamentos.',
-                        side: "bottom",
-                        align: 'start'
-                    }
-                },
-                {
-                    element: '#sidebar',
-                    popover: {
-                        title: 'Menú de Navegación',
-                        description: 'Desde aquí puedes acceder a las diferentes secciones del administrador.',
-                        side: "right",
-                        align: 'start'
-                    }
-                },
-                {
-                    element: '#inventory-header',
-                    popover: {
-                        title: 'Inventario',
-                        description: 'Aquí puedes ver un resumen de todas tus propiedades registradas.',
-                        side: "bottom",
-                        align: 'start'
-                    }
-                },
-                {
-                    element: '.apartment-card',
-                    popover: {
-                        title: 'Tarjeta de Propiedad',
-                        description: 'Muestra información clave como precio, ubicación y características del apartamento.',
-                        side: "top",
-                        align: 'start'
-                    }
-                },
-                {
-                    element: '#apartment-actions',
-                    popover: {
-                        title: 'Acciones Rápidas',
-                        description: 'Puedes ver una vista previa del apartamento o editar sus detalles directamente.',
-                        side: "left",
-                        align: 'center'
-                    }
-                },
-                {
-                    element: '#start-tour',
-                    popover: {
-                        title: '¿Necesitas ayuda?',
-                        description: 'Puedes volver a iniciar esta guía en cualquier momento haciendo clic aquí.',
-                        side: "bottom",
-                        align: 'end'
-                    }
-                },
-            ]
-        });
-
-        document.getElementById('start-tour').addEventListener('click', () => {
-            driverObj.drive();
-        });
-
-        function toggleSidebar() {
-            const sidebar = document.querySelector('aside');
-            const overlay = document.getElementById('sidebar-overlay');
-
-            // Si el sidebar tiene la clase 'hidden', lo mostramos
-            if (sidebar.classList.contains('hidden')) {
-                sidebar.classList.remove('hidden');
-                sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-50');
-
-                overlay.classList.remove('hidden');
-                setTimeout(() => {
-                    overlay.classList.remove('opacity-0');
-                    overlay.classList.add('opacity-100');
-                }, 10);
-            } else {
-                // Si ya está visible, lo ocultamos
-                sidebar.classList.add('hidden');
-                sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-50');
-
-                overlay.classList.add('opacity-0');
-                overlay.classList.remove('opacity-100');
-                setTimeout(() => {
-                    overlay.classList.add('hidden');
-                }, 300);
-            }
-        }
-    </script>
+    <script src="/js/pages/admin-apartamentos-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/admin-apartamentos-2.js') ?: 1 ?>"></script>
 </body>
 
 </html>

@@ -109,16 +109,8 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.75) sepia(1) saturate(4) hue-rotate(5deg); cursor: pointer; }
         html { scrollbar-color: #d4af37 #0b0b0b; }
     </style>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_back,cloud_upload,delete,expand_more,info,person_add&amp;display=block" media="print" onload="this.media='all'">
-    <script>
-        (function () {
-            var ok = function () { document.documentElement.classList.add("ms-ok"); };
-            if (document.fonts && document.fonts.load) {
-                document.fonts.load('24px "Material Symbols Outlined"', "info").then(ok, ok);
-                setTimeout(ok, 3000);
-            } else { ok(); }
-        })();
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_back,cloud_upload,delete,expand_more,info,person_add&amp;display=block" media="print" data-async-css>
+    <script src="/js/pages/huesped-vista-reserva-express-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/huesped-vista-reserva-express-1.js') ?: 1 ?>"></script>
     <script src="/js/reserva-i18n.js" defer></script>
 </head>
 
@@ -126,7 +118,7 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
 
     <div class="max-w-6xl mx-auto px-4 py-8">
         <div class="flex items-center justify-between gap-4 mb-8">
-            <button type="button" onclick="window.history.back()" class="flex items-center gap-2 text-sm font-bold text-gold-400 hover:text-gold-300 transition-colors">
+            <button type="button" data-action="historyBack" class="flex items-center gap-2 text-sm font-bold text-gold-400 hover:text-gold-300 transition-colors">
                 <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> <span data-key="btn_back_nav">Regresar</span>
             </button>
             <div class="flex items-center gap-4 min-w-0">
@@ -190,7 +182,7 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
                             </div>
                             <?= rf_telefono($rfc) ?>
                             <?= rf_datos_personales($rfc) ?>
-                            <button type="button" onclick="nextStep(2)" class="w-full py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_next">Siguiente Paso</button>
+                            <button data-action="nextStep" data-args="[2]" type="button" class="w-full py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_next">Siguiente Paso</button>
                         </div>
                     </div>
 
@@ -204,12 +196,12 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
                             <div id="huespedes-container" class="space-y-4">
                                 <div class="flex gap-3">
                                     <input type="text" name="huespedes[]" aria-label="Nombre completo" class="flex-1 min-w-0 <?= $rfc['input'] ?>" maxlength="80" data-ph="placeholder_guest" placeholder="Nombre completo">
-                                    <button type="button" onclick="addHuesped()" class="size-14 flex-none rounded-2xl bg-gold-400 hover:bg-gold-300 text-black flex items-center justify-center shadow-lg transition-colors"><span class="material-symbols-outlined" aria-hidden="true">person_add</span><span class="sr-only" data-key="btn_add">Agregar</span></button>
+                                    <button data-action="addHuesped" type="button" class="size-14 flex-none rounded-2xl bg-gold-400 hover:bg-gold-300 text-black flex items-center justify-center shadow-lg transition-colors"><span class="material-symbols-outlined" aria-hidden="true">person_add</span><span class="sr-only" data-key="btn_add">Agregar</span></button>
                                 </div>
                             </div>
                             <div class="flex gap-4 pt-6">
-                                <button type="button" onclick="nextStep(1)" class="flex-1 py-5 border border-[#2d2920] hover:border-gold-400 text-neutral-200 rounded-2xl font-bold transition-colors" data-key="btn_back">Atrás</button>
-                                <button type="button" onclick="nextStep(3)" class="flex-[2] py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_continue">Continuar</button>
+                                <button data-action="nextStep" data-args="[1]" type="button" class="flex-1 py-5 border border-[#2d2920] hover:border-gold-400 text-neutral-200 rounded-2xl font-bold transition-colors" data-key="btn_back">Atrás</button>
+                                <button data-action="nextStep" data-args="[3]" type="button" class="flex-[2] py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_continue">Continuar</button>
                             </div>
                         </div>
                     </div>
@@ -247,7 +239,7 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
                                 <div class="space-y-3">
                                     <label for="f-documento" class="<?= $rfc['label'] ?>" data-key="label_id_photo">Foto Cédula o Pasaporte (puedes subir varios archivos o PDF)</label>
                                     <div class="relative border-2 border-dashed border-[#2d2920] bg-[#1b1a17] rounded-2xl p-8 text-center hover:border-gold-400 focus-within:border-gold-400 transition-colors">
-                                        <input id="f-documento" type="file" name="documento_id[]" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        <input data-on="change" data-action="updateFileList" data-args="[&quot;$el&quot;]" id="f-documento" type="file" name="documento_id[]" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                                         <span class="material-symbols-outlined text-4xl text-gold-400 mb-2" aria-hidden="true">cloud_upload</span>
                                         <p class="text-xs text-neutral-400 font-bold" id="file-label" data-key="file_upload_text">Sube tus documentos aquí</p>
                                         <div id="file-list" class="mt-2 text-[11px] text-gold-300 font-bold"></div>
@@ -259,7 +251,7 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
                             </div>
 
                             <div class="flex gap-4">
-                                <button type="button" onclick="nextStep(2)" class="flex-1 py-5 border border-[#2d2920] hover:border-gold-400 text-neutral-200 rounded-2xl font-bold transition-colors" data-key="btn_back_2">Atrás</button>
+                                <button data-action="nextStep" data-args="[2]" type="button" class="flex-1 py-5 border border-[#2d2920] hover:border-gold-400 text-neutral-200 rounded-2xl font-bold transition-colors" data-key="btn_back_2">Atrás</button>
                                 <button type="submit" class="flex-[2] py-5 bg-gold-400 hover:bg-gold-300 text-black rounded-2xl font-extrabold tracking-wide shadow-lg shadow-black/40 transition-colors" data-key="btn_submit">Enviar Mi Reserva</button>
                             </div>
                         </div>
@@ -304,83 +296,8 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
         </div>
     </div>
 
-    <script>
-        const T = (k) => window.ReservaI18n ? ReservaI18n.t(k) : k;
-        const INPUT_CLS = <?= json_encode('flex-1 min-w-0 ' . $rfc['input']) ?>;
-
-        // Valida los campos obligatorios visibles de un paso antes de avanzar
-        function validStep(n) {
-            const fields = document.querySelectorAll('#step' + n + ' input, #step' + n + ' select, #step' + n + ' textarea');
-            for (const el of fields) {
-                if (el.offsetParent !== null && !el.checkValidity()) {
-                    el.reportValidity();
-                    el.focus();
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        function nextStep(step) {
-            const current = Number(document.querySelector('.tab-content.active').id.replace('step', ''));
-            if (step > current && !validStep(current)) return;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-            document.getElementById('step' + step).classList.add('active');
-            for (let i = 1; i <= 3; i++) {
-                const label = document.getElementById('step' + i + '-label');
-                label.classList.toggle('step-active', i <= step);
-                label.classList.toggle('step-inactive', i > step);
-            }
-        }
-
-        function addHuesped() {
-            const container = document.getElementById('huespedes-container');
-            const newRow = document.createElement('div');
-            newRow.className = 'flex gap-3';
-            newRow.innerHTML = `
-                <input type="text" name="huespedes[]" maxlength="80" aria-label="${T('placeholder_guest')}" class="${INPUT_CLS}" data-ph="placeholder_guest" placeholder="${T('placeholder_guest')}">
-                <button type="button" onclick="this.parentElement.remove()" class="size-14 flex-none rounded-2xl border border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500/20 flex items-center justify-center transition-colors">
-                    <span class="material-symbols-outlined" aria-hidden="true">delete</span><span class="sr-only">Quitar</span>
-                </button>`;
-            container.appendChild(newRow);
-            newRow.querySelector('input').focus();
-        }
-
-        // Muestra los detalles del banco solo con transferencia (y los vuelve obligatorios)
-        function toggleBankInput() {
-            const box = document.getElementById('bank-input-container');
-            const transfer = document.querySelector('input[name="metodo_pago"][value="transferencia"]').checked;
-            box.classList.toggle('hidden', !transfer);
-            box.querySelectorAll('[data-req-transfer]').forEach(el => {
-                el.required = transfer;
-                if (!transfer) el.value = '';
-            });
-        }
-        document.querySelectorAll('input[name="metodo_pago"]').forEach(r => r.addEventListener('change', toggleBankInput));
-
-        function updateFileList(input) {
-            const list = document.getElementById('file-list');
-            const label = document.getElementById('file-label');
-            list.textContent = '';
-            if (input.files.length > 0) {
-                label.textContent = input.files.length + ' ' + T('files_selected');
-                Array.from(input.files).forEach(f => {
-                    const d = document.createElement('div');
-                    d.textContent = '• ' + f.name;
-                    list.appendChild(d);
-                });
-            } else {
-                label.textContent = T('file_upload_text');
-            }
-        }
-
-        // Al cambiar de idioma, refrescar el texto de archivos seleccionados
-        document.addEventListener('reserva:lang', () => {
-            const input = document.querySelector('input[name="documento_id[]"]');
-            if (input) updateFileList(input);
-        });
-    </script>
+    <?= page_data('__RESERVAR__', ['inputCls' => 'flex-1 min-w-0 ' . $rfc['input']]) ?>
+    <script src="/js/pages/reservar.js?v=<?= @filemtime(APP_ROOT . '/js/pages/reservar.js') ?: 1 ?>"></script>
 </body>
 
 </html>

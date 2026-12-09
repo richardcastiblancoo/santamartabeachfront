@@ -20,21 +20,4 @@ $video_lateral = '/public/video/video-reserva-del-mar.mp4';
 </style>
 <video class="av-fondo" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="<?= $video_lateral ?>"></video>
 <video id="auth-video" class="av-frente" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="<?= $video_lateral ?>"></video>
-<script>
-    // Solo si la columna se ve (pantalla grande), sin "reducir movimiento" ni ahorro de datos
-    (function () {
-        const frente = document.getElementById('auth-video');
-        const fondo = frente.previousElementSibling;
-        const c = navigator.connection;
-        if (!matchMedia('(min-width: 1024px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches || (c && c.saveData)) return;
-        frente.addEventListener('playing', () => frente.parentElement.classList.add('av-listo'), { once: true });
-        // El fondo sigue al video principal
-        frente.addEventListener('timeupdate', () => {
-            if (Math.abs(fondo.currentTime - frente.currentTime) > 0.4) fondo.currentTime = frente.currentTime;
-        });
-        frente.src = frente.dataset.src;
-        fondo.src = fondo.dataset.src;
-        frente.play().catch(() => {});
-        fondo.play().catch(() => {});
-    })();
-</script>
+<script src="/js/pages/view-auth-video-lateral.js?v=<?= @filemtime(APP_ROOT . '/js/pages/view-auth-video-lateral.js') ?: 1 ?>"></script>

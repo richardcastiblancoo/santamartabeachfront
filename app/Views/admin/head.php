@@ -89,16 +89,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
             .reveal { opacity: 1; transform: none; }
         }
     </style>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=ac_unit,account_circle,add,apartment,arrow_forward,attach_file,badge,beach_access,bed,calendar_month,calendar_today,cancel,chat,check_circle,chevron_left,chevron_right,cleaning_services,close,coffee,coffee_maker,contact_support,currency,dashboard,delete,description,drag_indicator,edit,expand_more,filter_list,fitness_center,flight_land,group,groups,help,image,inbox,landscape,lightbulb,local_laundry_service,local_parking,local_police,location_on,lock,login,logout,loyalty,mail,menu,notifications,open_in_new,panorama,pending_actions,person,person_add,person_remove,pets,photo_camera,picture_as_pdf,play_circle,pool,refresh,restaurant,sailing,schedule,search,send,settings,shower,single_bed,soap,success,support_agent,task_alt,theater_comedy,tv,visibility,visibility_off,volume_off,warning,water,water_drop,wifi,work&amp;display=block" media="print" onload="this.media='all'">
-    <script>
-        (function () {
-            var ok = function () { document.documentElement.classList.add("ms-ok"); };
-            if (document.fonts && document.fonts.load) {
-                document.fonts.load('24px "Material Symbols Outlined"', "dashboard").then(ok, ok);
-                setTimeout(ok, 3000);
-            } else { ok(); }
-        })();
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=ac_unit,account_circle,add,apartment,arrow_forward,attach_file,badge,beach_access,bed,calendar_month,calendar_today,cancel,chat,check_circle,chevron_left,chevron_right,cleaning_services,close,coffee,coffee_maker,contact_support,currency,dashboard,delete,description,drag_indicator,edit,expand_more,filter_list,fitness_center,flight_land,group,groups,help,image,inbox,landscape,lightbulb,local_laundry_service,local_parking,local_police,location_on,lock,login,logout,loyalty,mail,menu,notifications,open_in_new,panorama,pending_actions,person,person_add,person_remove,pets,photo_camera,picture_as_pdf,play_circle,pool,refresh,restaurant,sailing,schedule,search,send,settings,shower,single_bed,soap,success,support_agent,task_alt,theater_comedy,tv,visibility,visibility_off,volume_off,warning,water,water_drop,wifi,work&amp;display=block" media="print" data-async-css>
+    <script src="/js/pages/view-admin-head-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/view-admin-head-1.js') ?: 1 ?>"></script>
     <style>
         /* ---------- Comunes a todas las páginas del admin ---------- */
         h1, h2 { font-family: "Playfair Display", Georgia, serif; }
@@ -130,14 +122,4 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
         .swal2-input, .swal2-textarea, .swal2-select { background: #1b1a17 !important; color: #fff !important; border-color: #2d2920 !important; }
         @media (prefers-reduced-motion: reduce) { .admin-in, [id*="modal" i] > * { animation: none !important; } }
     </style>
-    <script>
-        // Entrada escalonada de los bloques principales
-        document.addEventListener('DOMContentLoaded', function () {
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            var main = document.querySelector('main');
-            if (!main || main.querySelector('.reveal')) return;
-            var hijos = Array.prototype.filter.call(main.children, function (el) { return el.tagName !== 'SCRIPT' && el.tagName !== 'HEADER'; });
-            if (hijos.length === 1 && hijos[0].children.length > 1) hijos = Array.prototype.slice.call(hijos[0].children);
-            hijos.slice(0, 8).forEach(function (el, i) { el.style.setProperty('--d', (i * 0.07) + 's'); el.classList.add('admin-in'); });
-        });
-    </script>
+    <script src="/js/pages/view-admin-head-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/view-admin-head-2.js') ?: 1 ?>"></script>

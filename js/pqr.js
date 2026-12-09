@@ -93,7 +93,7 @@ function checkNotifications() {
             );
 
             html += `
-                                    <div class="p-3 border-b border-[#2d2920] hover:bg-[#2d2920]/50 cursor-pointer transition-colors" onclick="abrirNotificacion(${index})">
+                                    <div class="p-3 border-b border-[#2d2920] hover:bg-[#2d2920]/50 cursor-pointer transition-colors" data-action="abrirNotificacion" data-args="[${index}]">
                                         <div class="flex gap-3">
                                             <div class="w-10 h-10 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${escHtml(imagenUsuario).replace(/[()']/g, "")}');"></div>
                                             <div class="flex-1 overflow-hidden">

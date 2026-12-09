@@ -25,16 +25,8 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
         html:not(.ms-ok) .material-symbols-outlined { color: transparent !important; }
         .lang-transition { transition: all .3s cubic-bezier(.4, 0, .2, 1); }
     </style>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=close,expand_more,lock,mail,menu,person,visibility,visibility_off&amp;display=block" media="print" onload="this.media='all'">
-    <script>
-        (function () {
-            var ok = function () { document.documentElement.classList.add("ms-ok"); };
-            if (document.fonts && document.fonts.load) {
-                document.fonts.load('24px "Material Symbols Outlined"', "lock").then(ok, ok);
-                setTimeout(ok, 3000);
-            } else { ok(); }
-        })();
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=close,expand_more,lock,mail,menu,person,visibility,visibility_off&amp;display=block" media="print" data-async-css>
+    <script src="/js/pages/auth-login-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/auth-login-1.js') ?: 1 ?>"></script>
 </head>
 
 <body class="bg-[#0b0b0b] text-white min-h-screen flex flex-col font-display antialiased overflow-x-hidden">
@@ -56,7 +48,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
                 <!-- Lista desplegable -->
                 <div class="absolute right-0 mt-2 w-32 py-2 bg-[#131313] border border-[#2d2920] rounded-2xl shadow-2xl shadow-black/60 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-300 transform origin-top scale-95 group-hover:scale-100 group-focus-within:scale-100 flex flex-col gap-1">
                     <?php foreach ($idiomas as $code => $pais): ?>
-                        <button type="button" onclick="changeLanguage('<?= $code ?>')" class="btn-<?= $code ?> lang-transition flex items-center gap-3 w-full px-4 py-2.5 text-xs font-bold text-white hover:bg-gold-400 hover:text-black transition text-left">
+                        <button data-action="changeLanguage" data-args="[&quot;<?= $code ?>&quot;]" type="button" class="btn-<?= $code ?> lang-transition flex items-center gap-3 w-full px-4 py-2.5 text-xs font-bold text-white hover:bg-gold-400 hover:text-black transition text-left">
                             <img src="<?= $flag($pais) ?>" width="16" height="16" loading="lazy" class="w-4 h-4 rounded-full object-cover" alt=""> <?= strtoupper($code) ?>
                         </button>
                     <?php endforeach; ?>
@@ -81,7 +73,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
 
             <div class="grid grid-cols-2 gap-3 w-full">
                 <?php foreach ($idiomas as $code => $pais): ?>
-                    <button type="button" onclick="changeLanguage('<?= $code ?>')" class="btn-<?= $code ?> lang-transition <?= $code === 'pt' ? 'col-span-2 ' : '' ?>flex items-center justify-center gap-3 px-4 py-3 rounded-2xl border border-[#2d2920] bg-[#131313] hover:border-gold-400 transition">
+                    <button data-action="changeLanguage" data-args="[&quot;<?= $code ?>&quot;]" type="button" class="btn-<?= $code ?> lang-transition <?= $code === 'pt' ? 'col-span-2 ' : '' ?>flex items-center justify-center gap-3 px-4 py-3 rounded-2xl border border-[#2d2920] bg-[#131313] hover:border-gold-400 transition">
                         <img src="<?= $flag($pais) ?>" width="24" height="24" loading="lazy" class="w-6 h-6 rounded-full object-cover" alt="">
                         <span class="text-base font-bold"><?= strtoupper($code) ?></span>
                     </button>
@@ -89,7 +81,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
             </div>
         </div>
 
-        <button type="button" onclick="toggleMenu()" class="mt-4 px-8 py-2.5 border border-gold-400/60 text-gold-300 rounded-full text-sm font-bold hover:bg-gold-400 hover:text-black transition">
+        <button data-action="toggleMenu" type="button" class="mt-4 px-8 py-2.5 border border-gold-400/60 text-gold-300 rounded-full text-sm font-bold hover:bg-gold-400 hover:text-black transition">
             <span data-key="btn-close">Cerrar</span>
         </button>
     </div>

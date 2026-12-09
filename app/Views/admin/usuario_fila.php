@@ -33,13 +33,13 @@ $json = e(json_encode($row, JSON_UNESCAPED_UNICODE));
     </td>
     <td class="px-6 py-4 text-right">
         <div class="flex justify-end gap-1">
-            <button type="button" class="p-2 hover:bg-primary/10 text-text-secondary hover:text-primary rounded-lg transition-colors" title="Ver perfil" onclick="openPreviewModal(<?= $json ?>)">
+            <button data-action="openPreviewModal" data-args="[<?= $json ?>]" type="button" class="p-2 hover:bg-primary/10 text-text-secondary hover:text-primary rounded-lg transition-colors" title="Ver perfil">
                 <span class="material-symbols-outlined text-lg">visibility</span>
             </button>
-            <button type="button" class="p-2 hover:bg-primary/10 text-text-secondary hover:text-primary rounded-lg transition-colors" title="Editar" onclick="openEditModal(<?= $json ?>)">
+            <button data-action="openEditModal" data-args="[<?= $json ?>]" type="button" class="p-2 hover:bg-primary/10 text-text-secondary hover:text-primary rounded-lg transition-colors" title="Editar">
                 <span class="material-symbols-outlined text-lg">edit</span>
             </button>
-            <button type="button" class="p-2 hover:bg-red-500/10 text-text-secondary hover:text-red-400 rounded-lg transition-colors" title="Dar de baja" onclick="openDeleteModal(<?= (int) $row['id'] ?>)">
+            <button data-action="openDeleteModal" data-args="[<?= (int) $row['id'] ?>]" type="button" class="p-2 hover:bg-red-500/10 text-text-secondary hover:text-red-400 rounded-lg transition-colors" title="Dar de baja">
                 <span class="material-symbols-outlined text-lg">person_remove</span>
             </button>
         </div>

@@ -2,10 +2,6 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
 
-if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
-    echo '<script>alert("Acceso denegado. Por favor, inicia sesión como administrador."); window.location = "../../auth/login.php";</script>';
-    die();
-}
 
 $pdo = pdo();
 
@@ -62,7 +58,7 @@ $sugerencias = $st->fetchAll();
 
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-4 md:px-8 shrink-0">
                 <div class="flex items-center gap-4">
-                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-white p-2 hover:bg-[#1b1a17] rounded-lg">
+                    <button data-action="adminMenu" data-args="[true]" data-admin-menu aria-label="Abrir menú" class="md:hidden text-white p-2 hover:bg-[#1b1a17] rounded-lg">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h1 class="text-lg font-bold text-white hidden sm:block">Sugerencias de huéspedes</h1>
@@ -118,7 +114,7 @@ $sugerencias = $st->fetchAll();
                                                 <p class="text-sm text-neutral-400 truncate max-w-xs sug-text"><?php echo htmlspecialchars($sug['mensaje']); ?></p>
                                             </td>
                                             <td class="px-6 py-4 text-right">
-                                                <button onclick="openModal(<?php echo $jsArgs; ?>)" aria-label="Ver sugerencia" class="p-2 hover:bg-primary/20 rounded-lg text-primary transition-colors action-btn">
+                                                <button data-action="openModal" data-args="[<?php echo $jsArgs; ?>]" aria-label="Ver sugerencia" class="p-2 hover:bg-primary/20 rounded-lg text-primary transition-colors action-btn">
                                                     <span class="material-symbols-outlined">visibility</span>
                                                 </button>
                                             </td>
@@ -166,7 +162,7 @@ $sugerencias = $st->fetchAll();
         <div id="modalContent" class="relative bg-card-dark border border-[#2d2920] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden scale-95 opacity-0 translate-y-4 transition-all duration-300">
             <div class="p-6 border-b border-[#2d2920] flex justify-between items-center bg-[#1b1a17]/20">
                 <h2 class="font-bold text-white flex items-center gap-2"><span class="material-symbols-outlined text-primary">chat</span> Detalle</h2>
-                <button onclick="closeModal()" class="text-neutral-400 hover:text-white"><span class="material-symbols-outlined">close</span></button>
+                <button data-action="closeModal" class="text-neutral-400 hover:text-white"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="p-6 space-y-4">
                 <div class="flex items-center gap-4">
@@ -183,191 +179,7 @@ $sugerencias = $st->fetchAll();
         </div>
     </div>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-
-            /* =========================================
-               1. LÓGICA DEL MODAL
-               ========================================= */
-            const modal = document.getElementById("suggestionModal");
-            const modalBackdrop = document.getElementById("modalBackdrop");
-            const modalContent = document.getElementById("modalContent");
-
-            window.openModal = function(name, date, message, img) {
-                document.getElementById("modalName").textContent = name;
-                document.getElementById("modalDate").textContent = 'Enviado: ' + date;
-                document.getElementById("modalText").textContent = message;
-                document.getElementById("modalImg").src = img;
-
-                modal.classList.remove("hidden");
-
-                setTimeout(() => {
-                    if (modalBackdrop) modalBackdrop.classList.remove("opacity-0");
-                    if (modalContent) {
-                        modalContent.classList.remove("opacity-0", "translate-y-4", "scale-95");
-                        modalContent.classList.add("translate-y-0", "scale-100");
-                    }
-                }, 10);
-            };
-
-            window.closeModal = function() {
-                if (modalBackdrop) modalBackdrop.classList.add("opacity-0");
-                if (modalContent) {
-                    modalContent.classList.remove("translate-y-0", "scale-100");
-                    modalContent.classList.add("opacity-0", "translate-y-4", "scale-95");
-                }
-                setTimeout(() => {
-                    modal.classList.add("hidden");
-                }, 300);
-            };
-
-            if (modalBackdrop) {
-                modalBackdrop.addEventListener("click", window.closeModal);
-            }
-
-            document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape" && !modal.classList.contains("hidden")) {
-                    window.closeModal();
-                }
-            });
-
-            /* =========================================
-               2. MENÚ SIDEBAR (Móvil)
-               ========================================= */
-            window.toggleSidebar = function() {
-                const sidebar = document.getElementById("sidebar");
-                const overlay = document.getElementById("sidebar-overlay");
-
-                sidebar.classList.toggle("-translate-x-full");
-                overlay.classList.toggle("hidden");
-
-                if (!overlay.classList.contains("hidden")) {
-                    setTimeout(() => overlay.classList.remove("opacity-0"), 10);
-                } else {
-                    overlay.classList.add("opacity-0");
-                }
-            };
-
-            /* =========================================
-               3. FILTROS Y BUSCADOR
-               ========================================= */
-            const btnAll = document.getElementById("filter-all");
-            const btnNew = document.getElementById("filter-new");
-
-            if (btnAll && btnNew) {
-                btnAll.addEventListener("click", () => {
-                    updateFilterStyles(btnAll, btnNew);
-                    filterTableByDate("todas");
-                });
-
-                btnNew.addEventListener("click", () => {
-                    updateFilterStyles(btnNew, btnAll);
-                    filterTableByDate("nuevas");
-                });
-            }
-
-            function updateFilterStyles(active, inactive) {
-                active.className = "flex-1 md:flex-none px-4 py-2 bg-primary text-black rounded-lg text-sm font-bold transition-colors";
-                inactive.className = "flex-1 md:flex-none px-4 py-2 text-neutral-400 hover:text-white text-sm font-semibold transition-colors";
-            }
-
-            const searchInput = document.getElementById("realTimeSearch");
-            if (searchInput) {
-                searchInput.addEventListener("keyup", () => {
-                    const term = searchInput.value.toLowerCase();
-                    const rows = document.querySelectorAll(".suggestion-row");
-
-                    rows.forEach(row => {
-                        const name = row.querySelector(".user-name").textContent.toLowerCase();
-                        const msg = row.querySelector(".sug-text").textContent.toLowerCase();
-
-                        if (name.includes(term) || msg.includes(term)) {
-                            row.style.display = "";
-                        } else {
-                            row.style.display = "none";
-                        }
-                    });
-                });
-            }
-
-            function filterTableByDate(type) {
-                const rows = document.querySelectorAll(".suggestion-row");
-                const today = new Date();
-
-                rows.forEach(row => {
-                    if (type === "todas") {
-                        row.style.display = "";
-                        return;
-                    }
-                    const dateText = row.querySelector(".date-col").textContent.trim();
-                    const [day, month, year] = dateText.split("/");
-                    const rowDate = new Date(year, month - 1, day);
-
-                    const diffTime = Math.abs(today - rowDate);
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-                    if (diffDays <= 7) {
-                        row.style.display = "";
-                    } else {
-                        row.style.display = "none";
-                    }
-                });
-            }
-
-            /* =========================================
-               4. GUÍA INTERACTIVA (DRIVER.JS)
-               ========================================= */
-            const driver = window.driver.js.driver;
-
-            const driverObj = driver({
-                showProgress: true,
-                nextBtnText: "Siguiente",
-                prevBtnText: "Anterior",
-                doneBtnText: "Finalizar",
-                steps: [{
-                        element: "#sidebar",
-                        popover: {
-                            title: "Menú Lateral",
-                            description: "Navega entre las secciones del sistema."
-                        }
-                    },
-                    {
-                        element: "#table-container",
-                        popover: {
-                            title: "Lista de Sugerencias",
-                            description: "Aquí ves todos los comentarios de los usuarios."
-                        }
-                    },
-                    {
-                        element: "#filter-container",
-                        popover: {
-                            title: "Filtros",
-                            description: "Alterna entre ver todas o solo las recientes."
-                        }
-                    },
-                    {
-                        element: "#realTimeSearch",
-                        popover: {
-                            title: "Buscador",
-                            description: "Busca rápidamente por nombre o mensaje."
-                        }
-                    },
-                    {
-                        element: ".action-btn",
-                        popover: {
-                            title: "Ver Detalle",
-                            description: "Click para leer el mensaje completo."
-                        }
-                    }
-                ]
-            });
-
-            const btnGuide = document.getElementById("btn-guide");
-            if (btnGuide) {
-                btnGuide.addEventListener("click", () => driverObj.drive());
-            }
-        });
-    </script>
+    <script src="/js/pages/admin-sugerencia-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/admin-sugerencia-2.js') ?: 1 ?>"></script>
 </body>
 
 </html>

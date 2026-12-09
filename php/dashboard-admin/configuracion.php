@@ -2,10 +2,6 @@
 require_once __DIR__ . '/../../app/bootstrap.php';
 App\Core\Auth::requireAdmin();
 
-if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
-    echo '<script>alert("Acceso denegado. Por favor, inicia sesión como administrador."); window.location = "../../auth/login.php";</script>';
-    exit;
-}
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="es">
@@ -32,7 +28,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
         <div class="flex flex-col flex-1 min-w-0">
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">
-                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
+                    <button data-action="adminMenu" data-args="[true]" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h2 class="text-lg font-bold text-white hidden sm:block">Ajustes de Cuenta</h2>
@@ -49,11 +45,11 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                 <div class="flex flex-col lg:flex-row gap-8">
                     <div class="w-full lg:w-64 shrink-0 space-y-1">
                         <h3 class="px-4 py-2 text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Administración</h3>
-                        <button class="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-card-dark text-primary border-l-4 border-primary shadow-sm" id="btn-profile" onclick="showTab('profile')">
+                        <button data-action="showTab" data-args="[&quot;profile&quot;]" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-card-dark text-primary border-l-4 border-primary shadow-sm" id="btn-profile">
                             <span class="material-symbols-outlined">person</span>
                             <span class="text-sm font-semibold">Perfil Personal</span>
                         </button>
-                        <button class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-text-secondary hover:bg-card-dark hover:text-white transition-colors group" id="btn-security" onclick="showTab('security')">
+                        <button data-action="showTab" data-args="[&quot;security&quot;]" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-text-secondary hover:bg-card-dark hover:text-white transition-colors group" id="btn-security">
                             <span class="material-symbols-outlined group-hover:text-white transition-colors">lock</span>
                             <span class="text-sm font-medium">Seguridad</span>
                         </button>
@@ -76,11 +72,11 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                             <label for="file-upload" title="Cambiar foto" class="absolute bottom-0 right-0 bg-primary hover:bg-primary-hover text-black p-2 rounded-full shadow-lg border-2 border-[#2d2920] transition-all scale-90 group-hover:scale-100 cursor-pointer">
                                                 <span class="material-symbols-outlined text-sm" aria-hidden="true">photo_camera</span><span class="sr-only">Cambiar foto</span>
                                             </label>
-                                            <input id="file-upload" name="imagen" type="file" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp" onchange="previewFoto(this)">
+                                            <input data-on="change" data-action="previewFoto" data-args="[&quot;$el&quot;]" id="file-upload" name="imagen" type="file" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp">
                                         </div>
                                         <div class="text-center">
                                             <p class="text-xs text-text-secondary">Sube una imagen de al menos 400x400px</p>
-                                            <button type="submit" name="borrar_imagen" value="1" onclick="return confirmarBorrarFoto(this)" class="mt-2 text-xs font-bold text-primary hover:underline">Eliminar foto</button>
+                                            <button data-action="confirmarBorrarFoto" data-args="[&quot;$el&quot;]" type="submit" name="borrar_imagen" value="1" class="mt-2 text-xs font-bold text-primary hover:underline">Eliminar foto</button>
                                         </div>
                                     </div>
                                     <div class="flex-1 space-y-5">
@@ -122,7 +118,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                         <label for="new_username" class="block text-sm font-medium text-white">Usuario</label>
                                         <div class="relative">
                                             <input id="new_username" name="new_username" class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-4 pr-10 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="Nombre de usuario" type="password" required value="<?php echo htmlspecialchars((string) ($_SESSION['usuario'] ?? '')); ?>" />
-                                            <button type="button" onclick="togglePassword('new_username')" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
+                                            <button data-action="togglePassword" data-args="[&quot;new_username&quot;]" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
                                                 <span class="material-symbols-outlined text-lg">visibility</span>
                                             </button>
                                         </div>
@@ -145,7 +141,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                         <label for="current_password" class="block text-sm font-medium text-white">Contraseña Actual</label>
                                         <div class="relative">
                                             <input id="current_password" name="current_password" class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-4 pr-10 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="••••••••" type="password" autocomplete="current-password" required />
-                                            <button type="button" onclick="togglePassword('current_password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
+                                            <button data-action="togglePassword" data-args="[&quot;current_password&quot;]" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
                                                 <span class="material-symbols-outlined text-lg">visibility</span>
                                             </button>
                                         </div>
@@ -154,7 +150,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                         <label for="new_password" class="block text-sm font-medium text-white">Nueva Contraseña</label>
                                         <div class="relative">
                                             <input id="new_password" name="new_password" class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-4 pr-10 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="Mínimo 8 caracteres" type="password" minlength="8" autocomplete="new-password" required />
-                                            <button type="button" onclick="togglePassword('new_password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
+                                            <button data-action="togglePassword" data-args="[&quot;new_password&quot;]" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
                                                 <span class="material-symbols-outlined text-lg">visibility</span>
                                             </button>
                                         </div>
@@ -163,7 +159,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
                                         <label for="confirm_password" class="block text-sm font-medium text-white">Confirmar Nueva Contraseña</label>
                                         <div class="relative">
                                             <input id="confirm_password" name="confirm_password" class="w-full bg-[#1b1a17] border-none rounded-lg h-10 pl-4 pr-10 text-sm focus:ring-2 focus:ring-primary/50 text-white" placeholder="Repite la contraseña" type="password" minlength="8" autocomplete="new-password" required />
-                                            <button type="button" onclick="togglePassword('confirm_password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
+                                            <button data-action="togglePassword" data-args="[&quot;confirm_password&quot;]" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-main">
                                                 <span class="material-symbols-outlined text-lg">visibility</span>
                                             </button>
                                         </div>
@@ -223,161 +219,7 @@ if (!isset($_SESSION['usuario']) || $_SESSION['rol'] != 'Admin') {
         @keyframes pa-shake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
         @media (prefers-reduced-motion:reduce){.pa-wrap *,.pa-card,.pa-toast{animation:none!important;transition:none!important}.pa-svg path{stroke-dashoffset:0}}
     </style>
-    <script>
-        // ---------- Alertas animadas de configuración ----------
-        const AVISOS = {
-            foto_ok:          ['ok', 'foto', '¡Foto actualizada!', 'Tu nueva foto de perfil ya está guardada. ¡Se ve genial!'],
-            foto_borrada:     ['ok', 'check', 'Foto eliminada', 'Quitamos tu foto de perfil. Puedes subir otra cuando quieras.'],
-            perfil_ok:        ['ok', 'check', '¡Cambios guardados!', 'Tu nombre y tu correo quedaron actualizados.'],
-            user_ok:          ['ok', 'user', '¡Usuario actualizado!', 'Desde ahora inicias sesión con tu nuevo nombre de usuario.'],
-            pass_ok:          ['ok', 'lock', '¡Contraseña actualizada!', 'Tu cuenta quedó protegida con la nueva contraseña.'],
-            email_dup:        ['err', 'x', 'Correo en uso', 'Ese correo ya pertenece a otra cuenta. Usa uno diferente.'],
-            perfil_datos:     ['err', 'x', 'Revisa tus datos', 'El nombre no puede quedar vacío y el correo debe ser válido.'],
-            foto_tipo:        ['err', 'x', 'Formato no válido', 'Usa una imagen JPG, PNG, WEBP o GIF.'],
-            foto_grande:      ['err', 'x', 'Foto muy pesada', 'La imagen supera los 5 MB. Elige una más liviana.'],
-            user_dup:         ['err', 'x', 'Usuario en uso', 'Ese nombre de usuario ya lo tiene otra cuenta. Prueba con otro.'],
-            user_vacio:       ['err', 'x', 'Falta el usuario', 'Escribe un nombre de usuario antes de guardar.'],
-            pass_no_coincide: ['err', 'x', 'No coinciden', 'La nueva contraseña y su confirmación deben ser iguales.'],
-            pass_corta:       ['err', 'x', 'Contraseña muy corta', 'Usa al menos 8 caracteres.'],
-            pass_debil:       ['err', 'x', 'Contraseña débil', 'Combina letras y números (máximo 128 caracteres).'],
-            pass_actual:      ['err', 'x', 'Contraseña actual incorrecta', 'La contraseña actual que escribiste no es correcta.'],
-            error:            ['err', 'x', 'Algo salió mal', 'No pudimos guardar los cambios. Inténtalo de nuevo.']
-        };
-
-        function mostrarAviso(code, opciones) {
-            const a = AVISOS[code];
-            if (!a) return;
-            const [tipo, icono, titulo, texto] = a;
-            const exito = tipo === 'ok';
-            const wrap = document.createElement('div');
-            wrap.className = 'pa-wrap';
-            wrap.style.setProperty('--pa', exito ? '#d4af37' : '#dc2626');
-            wrap.setAttribute('role', 'alertdialog');
-            wrap.setAttribute('aria-modal', 'true');
-            wrap.setAttribute('aria-labelledby', 'pa-title');
-
-            const check = '<svg class="pa-svg" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0b0b0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-            let top;
-            if (icono === 'foto') {
-                const img = document.getElementById('cfg-foto');
-                const sparks = Array.from({ length: 12 }, (_, i) => '<span class="pa-spark" style="--r:' + (i * 30) + 'deg"></span>').join('');
-                top = '<div class="pa-avatar">' + sparks + '<span class="pa-ring"></span><img alt="" src="' + (img ? img.src.replace(/"/g, '&quot;') : '') + '"><span class="pa-badge"><svg class="pa-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0b0b0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>';
-            } else if (icono === 'lock') {
-                top = '<div class="pa-icon"><svg class="pa-lock" width="40" height="40" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path class="shackle" d="M10 14v-4a6 6 0 0 1 12 0v4" stroke="#0b0b0b" stroke-width="3" stroke-linecap="round"/><rect x="6.5" y="14" width="19" height="14" rx="3" fill="#0b0b0b"/><circle cx="16" cy="20.5" r="2" fill="#d4af37"/><path d="M16 22v2.5" stroke="#d4af37" stroke-width="2" stroke-linecap="round"/></svg></div>';
-            } else if (icono === 'user') {
-                top = '<div class="pa-icon"><svg class="pa-user" width="42" height="42" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0b0b0b"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="#0b0b0b"/></svg></div>';
-            } else if (exito) {
-                top = '<div class="pa-icon">' + check + '</div>';
-            } else {
-                top = '<div class="pa-icon"><svg class="pa-svg" width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>';
-            }
-
-            const dur = 4500;
-            const conConfirmar = opciones && opciones.confirmar;
-            wrap.innerHTML = '<div class="pa-card">' + top + '<h2 class="pa-title" id="pa-title"></h2><span class="pa-line"></span><p class="pa-msg"></p>' +
-                '<button type="button" class="pa-btn"></button>' + (conConfirmar ? '<button type="button" class="pa-btn pa-sec">Cancelar</button>' : '') +
-                (exito && !conConfirmar ? '<span class="pa-bar" style="animation-duration:' + dur + 'ms"></span>' : '') + '</div>';
-            wrap.querySelector('.pa-title').textContent = (opciones && opciones.titulo) || titulo;
-            wrap.querySelector('.pa-msg').textContent = (opciones && opciones.texto) || texto;
-            const btn = wrap.querySelector('.pa-btn');
-            btn.textContent = (opciones && opciones.boton) || 'Entendido';
-
-            let timer;
-            const onKey = e => { if (e.key === 'Escape') cerrar(); };
-            const cerrar = () => {
-                clearTimeout(timer);
-                document.removeEventListener('keydown', onKey);
-                wrap.classList.remove('show');
-                setTimeout(() => wrap.remove(), 300);
-            };
-            btn.addEventListener('click', () => { cerrar(); if (conConfirmar) opciones.confirmar(); });
-            const sec = wrap.querySelector('.pa-sec');
-            if (sec) sec.addEventListener('click', cerrar);
-            wrap.addEventListener('click', e => { if (e.target === wrap) cerrar(); });
-            document.addEventListener('keydown', onKey);
-            document.body.appendChild(wrap);
-            requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('show')));
-            btn.focus({ preventScroll: true });
-            if (exito && !conConfirmar) timer = setTimeout(cerrar, dur);
-        }
-
-        function mostrarToast(texto) {
-            document.querySelectorAll('.pa-toast').forEach(t => t.remove());
-            const t = document.createElement('div');
-            t.className = 'pa-toast';
-            t.setAttribute('role', 'status');
-            t.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="#d4af37" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#d4af37" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>';
-            t.querySelector('span').textContent = texto;
-            document.body.appendChild(t);
-            requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
-            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 450); }, 4000);
-        }
-
-        // Elegir foto: vista previa y aviso; se guarda con "Guardar Cambios"
-        function previewFoto(input) {
-            const file = input.files && input.files[0];
-            if (!file) return;
-            const okTipo = /^image\/(jpe?g|png|gif|webp)$/i.test(file.type);
-            if (!okTipo || file.size > 5 * 1024 * 1024) {
-                input.value = '';
-                mostrarAviso(okTipo ? 'foto_grande' : 'foto_tipo');
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = e => {
-                const img = document.getElementById('cfg-foto');
-                img.src = e.target.result;
-                const box = img.parentElement;
-                box.classList.remove('pa-bump'); void box.offsetWidth; box.classList.add('pa-bump');
-                box.style.borderColor = '#d4af37';
-                mostrarToast('Foto lista — pulsa «Guardar Cambios» para aplicarla');
-                const guardar = [...input.form.querySelectorAll('button[type=submit]')].find(b => !b.name);
-                if (guardar) { guardar.classList.remove('pa-bump'); void guardar.offsetWidth; guardar.classList.add('pa-bump'); }
-            };
-            reader.readAsDataURL(file);
-        }
-
-        // Eliminar foto: confirmación con la misma alerta
-        function confirmarBorrarFoto(btn) {
-            if (btn.dataset.ok) return true;
-            mostrarAviso('foto_borrada', {
-                titulo: '¿Eliminar tu foto?',
-                texto: 'Tu perfil quedará sin foto hasta que subas otra.',
-                boton: 'Sí, eliminar',
-                confirmar: () => { btn.dataset.ok = '1'; btn.click(); }
-            });
-            return false;
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            // Validar la contraseña antes de enviarla
-            const marca = document.querySelector('[data-pass-form]');
-            if (marca) {
-                marca.form.addEventListener('submit', e => {
-                    const n = document.getElementById('new_password').value;
-                    const c = document.getElementById('confirm_password').value;
-                    let code = '';
-                    if (n.length < 8) code = 'pass_corta';
-                    else if (n !== c) code = 'pass_no_coincide';
-                    if (code) {
-                        e.preventDefault();
-                        mostrarAviso(code);
-                        marca.form.querySelector('.pa-shake, button[type=submit]').classList.add('pa-shake');
-                        setTimeout(() => marca.form.querySelectorAll('.pa-shake').forEach(b => b.classList.remove('pa-shake')), 500);
-                    }
-                });
-            }
-
-            // Mostrar la alerta que dejó actualizar_perfil_be.php
-            const params = new URLSearchParams(location.search);
-            const code = params.get('aviso');
-            if (!code) return;
-            params.delete('aviso');
-            history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
-            if (/^(user_|pass_)/.test(code) && typeof showTab === 'function') showTab('security');
-            setTimeout(() => mostrarAviso(code), 200);
-        });
-    </script>
+    <script src="/js/pages/admin-configuracion-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/admin-configuracion-2.js') ?: 1 ?>"></script>
 </body>
 
 </html>

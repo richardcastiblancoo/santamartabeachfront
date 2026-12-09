@@ -13,6 +13,16 @@
 
 const registry = Object.create(null);
 
+// Acciones genéricas (sustituyen a pequeños onclick como "this.parentElement.remove()").
+Object.assign(registry, {
+    removeParent() { this.parentElement?.remove(); },
+    reload() { location.reload(); },
+    print() { window.print(); },
+    historyBack() { history.back(); },
+    stop(event) { event.stopPropagation(); },
+    showFileName(targetId) { const el = document.getElementById(targetId); if (el) el.textContent = this.files?.[0]?.name ?? ""; },
+});
+
 /** Registra funciones como acciones y las deja también en window para los scripts antiguos. */
 export function expose(fns) {
     for (const [name, fn] of Object.entries(fns)) {
@@ -37,12 +47,10 @@ function parseArgs(el, event) {
         console.error("data-args no es JSON válido:", raw, el);
         return [];
     }
-    return (Array.isArray(args) ? args : [args]).map((a) => (a === "$el" ? el : a === "$event" ? event : a));
+    return (Array.isArray(args) ? args : [args]).map((a) => (a === "$el" ? el : a === "$event" ? event : a === "$checked" ? el.checked : a === "$value" ? el.value : a));
 }
 
-function handle(event) {
-    const el = event.target instanceof Element ? event.target.closest("[data-action]") : null;
-    if (!el) return;
+function run(el, event) {
     const events = (el.getAttribute("data-on") || "click").split(/\s+/);
     const idx = events.indexOf(event.type);
     if (idx === -1) return;
@@ -56,8 +64,21 @@ function handle(event) {
     if (fn.apply(el, parseArgs(el, event)) === false) event.preventDefault();
 }
 
-for (const type of ["click", "change", "input", "keydown", "submit", "dblclick", "focusin", "focusout", "mouseover", "mouseout"]) {
-    document.addEventListener(type, handle, type === "focusin" || type === "focusout" ? undefined : { capture: false });
+// Recorre los elementos con data-action desde el más interno hacia afuera, igual que el burbujeo
+// de los onclick de antes; se detiene si una acción llama a event.stopPropagation().
+function handle(event) {
+    let el = event.target instanceof Element ? event.target.closest("[data-action]") : null;
+    while (el) {
+        run(el, event);
+        if (event.cancelBubble) break;
+        el = el.parentElement ? el.parentElement.closest("[data-action]") : null;
+    }
+}
+
+// En fase de captura sobre window: las acciones se ejecutan antes que los oyentes de "clic fuera"
+// del documento (como pasaba con los onclick), y su stopPropagation() los sigue deteniendo.
+for (const type of ["click", "change", "input", "keydown", "keyup", "submit", "dblclick", "focusin", "focusout", "mouseover", "mouseout", "error", "load"]) {
+    window.addEventListener(type, handle, true);
 }
 
 // Hojas de estilo no bloqueantes: <link rel="stylesheet" media="print" data-async-css>

@@ -49,7 +49,7 @@ $total_admins = Usuario::countSearch('', 'admin');
         <div class="flex flex-col flex-1 min-w-0">
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">
-                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
+                    <button data-action="adminMenu" data-args="[true]" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h2 class="text-lg font-bold text-white hidden sm:block">Gestión de Usuarios</h2>
@@ -228,7 +228,7 @@ $total_admins = Usuario::countSearch('', 'admin');
                             <span class="material-symbols-outlined text-primary">edit</span>
                             Editar Usuario
                         </h3>
-                        <a class="text-text-secondary hover:text-primary transition-colors cursor-pointer" onclick="closeEditModal()">
+                        <a data-action="closeEditModal" class="text-text-secondary hover:text-primary transition-colors cursor-pointer">
                             <span class="material-symbols-outlined">close</span>
                         </a>
                     </div>
@@ -292,7 +292,7 @@ $total_admins = Usuario::countSearch('', 'admin');
                         </div>
                     </div>
                     <div class="p-6 bg-[#1b1a17]/50 border-t border-[#2d2920] flex justify-end gap-3 sticky bottom-0 z-10">
-                        <a class="px-6 py-2.5 text-sm font-bold text-text-secondary hover:text-text-main transition-colors cursor-pointer" onclick="closeEditModal()">Cancelar</a>
+                        <a data-action="closeEditModal" class="px-6 py-2.5 text-sm font-bold text-text-secondary hover:text-text-main transition-colors cursor-pointer">Cancelar</a>
                         <button type="submit" class="px-6 py-2.5 bg-primary hover:bg-primary-hover text-black text-sm font-bold rounded-lg shadow-lg shadow-primary/30 transition-all">Actualizar Usuario</button>
                     </div>
                 </form>
@@ -306,7 +306,7 @@ $total_admins = Usuario::countSearch('', 'admin');
                         <span class="material-symbols-outlined text-primary">visibility</span>
                         Detalles del Usuario
                     </h3>
-                    <a class="text-text-secondary hover:text-primary transition-colors cursor-pointer" onclick="closePreviewModal()">
+                    <a data-action="closePreviewModal" class="text-text-secondary hover:text-primary transition-colors cursor-pointer">
                         <span class="material-symbols-outlined">close</span>
                     </a>
                 </div>
@@ -346,7 +346,7 @@ $total_admins = Usuario::countSearch('', 'admin');
                     </div>
                 </div>
                 <div class="p-6 bg-[#1b1a17]/50 border-t border-[#2d2920] flex justify-center">
-                    <button class="px-6 py-2.5 bg-[#1b1a17] hover:bg-[#2d2920] text-neutral-100 text-sm font-bold rounded-lg transition-all" onclick="closePreviewModal()">Cerrar</button>
+                    <button data-action="closePreviewModal" class="px-6 py-2.5 bg-[#1b1a17] hover:bg-[#2d2920] text-neutral-100 text-sm font-bold rounded-lg transition-all">Cerrar</button>
                 </div>
             </div>
         </div>
@@ -363,7 +363,7 @@ $total_admins = Usuario::countSearch('', 'admin');
                     </div>
                 </div>
                 <div class="p-6 bg-[#1b1a17]/50 border-t border-[#2d2920] flex justify-center gap-3">
-                    <button class="px-6 py-2.5 text-sm font-bold text-text-secondary hover:text-text-main transition-colors" onclick="closeDeleteModal()">Cancelar</button>
+                    <button data-action="closeDeleteModal" class="px-6 py-2.5 text-sm font-bold text-text-secondary hover:text-text-main transition-colors">Cancelar</button>
                     <form method="POST" action="eliminar_usuario_be.php" class="inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" id="confirm-delete-id" value="">

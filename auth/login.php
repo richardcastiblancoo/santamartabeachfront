@@ -26,16 +26,8 @@ require_once __DIR__ . '/../app/bootstrap.php';
         /* El recuadro de Cloudflare reserva su alto para no mover el formulario al aparecer */
         .cf-turnstile { min-height: 65px; }
     </style>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=close,expand_more,lock,mail,menu,person,visibility,visibility_off&amp;display=block" media="print" onload="this.media='all'">
-    <script>
-        (function () {
-            var ok = function () { document.documentElement.classList.add("ms-ok"); };
-            if (document.fonts && document.fonts.load) {
-                document.fonts.load('24px "Material Symbols Outlined"', "lock").then(ok, ok);
-                setTimeout(ok, 3000);
-            } else { ok(); }
-        })();
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=close,expand_more,lock,mail,menu,person,visibility,visibility_off&amp;display=block" media="print" data-async-css>
+    <script src="/js/pages/auth-login-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/auth-login-1.js') ?: 1 ?>"></script>
     <!-- Cloudflare Turnstile: se carga UNA sola vez (antes estaba repetido y salía el aviso en consola) -->
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -44,9 +36,9 @@ require_once __DIR__ . '/../app/bootstrap.php';
     <header class="fixed top-0 left-0 w-full z-50 flex items-center justify-end px-6 py-4 md:px-10 pointer-events-none">
         <!-- Menú Escritorio -->
         <div class="hidden md:block relative pointer-events-auto">
-            <button
+            <button data-action="toggleLangHeaderDesktop" data-args="[&quot;$event&quot;]"
                 type="button"
-                onclick="toggleLangHeaderDesktop(event)"
+               
                 id="langBtnDesktop"
                 aria-haspopup="true"
                 class="flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-2 rounded-xl border border-[#2d2920] text-white text-xs font-bold hover:border-gold-400 transition-colors">
@@ -63,7 +55,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                 id="langMenuDesktop"
                 class="hidden absolute right-0 mt-2 w-40 bg-[#131313] border border-[#2d2920] rounded-xl py-2 shadow-2xl shadow-black/60 z-50">
                 <li>
-                    <button type="button" onclick="selectLanguage('es')" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                    <button data-action="selectLanguage" data-args="[&quot;es&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                         <svg class="w-4 h-4 rounded-full object-cover flex-shrink-0" viewBox="0 0 900 600" aria-hidden="true">
                             <rect width="900" height="300" fill="#FCD116" />
                             <rect width="900" height="150" y="300" fill="#003893" />
@@ -73,7 +65,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                     </button>
                 </li>
                 <li>
-                    <button type="button" onclick="selectLanguage('en')" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                    <button data-action="selectLanguage" data-args="[&quot;en&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                         <svg class="w-4 h-4 rounded-full object-cover flex-shrink-0" viewBox="0 0 741 390" aria-hidden="true">
                             <rect width="741" height="390" fill="#b22234" />
                             <path d="M0 30h741M0 90h741M0 150h741M0 210h741M0 270h741M0 330h741" stroke="#fff" stroke-width="30" />
@@ -83,7 +75,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                     </button>
                 </li>
                 <li>
-                    <button type="button" onclick="selectLanguage('fr')" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                    <button data-action="selectLanguage" data-args="[&quot;fr&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                         <svg class="w-4 h-4 rounded-full object-cover flex-shrink-0" viewBox="0 0 3 2" aria-hidden="true">
                             <rect width="1" height="2" fill="#002395" />
                             <rect width="1" height="2" x="1" fill="#fff" />
@@ -93,7 +85,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                     </button>
                 </li>
                 <li>
-                    <button type="button" onclick="selectLanguage('it')" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                    <button data-action="selectLanguage" data-args="[&quot;it&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                         <svg class="w-4 h-4 rounded-full object-cover flex-shrink-0" viewBox="0 0 3 2" aria-hidden="true">
                             <rect width="1" height="2" fill="#009246" />
                             <rect width="1" height="2" x="1" fill="#fff" />
@@ -103,7 +95,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                     </button>
                 </li>
                 <li>
-                    <button type="button" onclick="selectLanguage('pt')" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                    <button data-action="selectLanguage" data-args="[&quot;pt&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-[11px] text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                         <svg class="w-4 h-4 rounded-full object-cover flex-shrink-0" viewBox="0 0 600 400" aria-hidden="true">
                             <rect width="240" height="400" fill="#046A38" />
                             <rect width="360" height="400" x="240" fill="#DA291C" />
@@ -118,10 +110,10 @@ require_once __DIR__ . '/../app/bootstrap.php';
             </ul>
         </div>
 
-        <button
+        <button data-action="toggleMenu"
             type="button"
             id="menuBtn"
-            onclick="toggleMenu()"
+           
             class="md:hidden p-2 text-gold-400 bg-[#131313] border border-[#2d2920] rounded-lg shadow-md z-[60] pointer-events-auto">
             <span class="sr-only">Menú</span>
             <span id="menuIcon" class="material-symbols-outlined text-2xl" aria-hidden="true">menu</span>
@@ -141,9 +133,9 @@ require_once __DIR__ . '/../app/bootstrap.php';
                 Seleccionar Idioma
             </p>
             <div class="relative w-full max-w-[200px]">
-                <button
+                <button data-action="toggleLangHeaderMobile" data-args="[&quot;$event&quot;]"
                     type="button"
-                    onclick="toggleLangHeaderMobile(event)"
+                   
                     id="langBtnMobileHeader"
                     class="flex items-center justify-between w-full bg-[#131313] border border-[#2d2920] px-4 py-3 rounded-2xl text-white font-bold text-sm">
                     <div class="flex items-center gap-2.5">
@@ -160,7 +152,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                     id="langMenuMobileHeader"
                     class="hidden absolute left-0 right-0 mt-2 bg-[#131313] border border-[#2d2920] rounded-2xl py-2 shadow-2xl z-50">
                     <li>
-                        <button type="button" onclick="selectLanguage('es')" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                        <button data-action="selectLanguage" data-args="[&quot;es&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                             <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 900 600" aria-hidden="true">
                                 <rect width="900" height="300" fill="#FCD116" />
                                 <rect width="900" height="150" y="300" fill="#003893" />
@@ -170,7 +162,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                         </button>
                     </li>
                     <li>
-                        <button type="button" onclick="selectLanguage('en')" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                        <button data-action="selectLanguage" data-args="[&quot;en&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                             <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 741 390" aria-hidden="true">
                                 <rect width="741" height="390" fill="#b22234" />
                                 <path d="M0 30h741M0 90h741M0 150h741M0 210h741M0 270h741M0 330h741" stroke="#fff" stroke-width="30" />
@@ -180,7 +172,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                         </button>
                     </li>
                     <li>
-                        <button type="button" onclick="selectLanguage('fr')" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                        <button data-action="selectLanguage" data-args="[&quot;fr&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                             <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 3 2" aria-hidden="true">
                                 <rect width="1" height="2" fill="#002395" />
                                 <rect width="1" height="2" x="1" fill="#fff" />
@@ -190,7 +182,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                         </button>
                     </li>
                     <li>
-                        <button type="button" onclick="selectLanguage('it')" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                        <button data-action="selectLanguage" data-args="[&quot;it&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                             <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 3 2" aria-hidden="true">
                                 <rect width="1" height="2" fill="#009246" />
                                 <rect width="1" height="2" x="1" fill="#fff" />
@@ -200,7 +192,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
                         </button>
                     </li>
                     <li>
-                        <button type="button" onclick="selectLanguage('pt')" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
+                        <button data-action="selectLanguage" data-args="[&quot;pt&quot;]" type="button" class="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-xs text-white font-bold hover:bg-gold-400 hover:text-black transition-colors">
                             <svg class="w-5 h-5 rounded-full object-cover flex-shrink-0" viewBox="0 0 600 400" aria-hidden="true">
                                 <rect width="240" height="400" fill="#046A38" />
                                 <rect width="360" height="400" x="240" fill="#DA291C" />
@@ -215,9 +207,9 @@ require_once __DIR__ . '/../app/bootstrap.php';
                 </ul>
             </div>
         </div>
-        <button
+        <button data-action="toggleMenu"
             type="button"
-            onclick="toggleMenu()"
+           
             class="mt-4 px-8 py-2 border border-gold-400/60 text-gold-300 rounded-full text-sm font-bold hover:bg-gold-400 hover:text-black transition-all">
             <span data-key="btn-close">Cerrar</span>
         </button>
@@ -313,9 +305,9 @@ require_once __DIR__ . '/../app/bootstrap.php';
                                 placeholder="••••••••"
                                 type="password"
                                 required />
-                            <button
+                            <button data-action="togglePassword"
                                 type="button"
-                                onclick="togglePassword()"
+                               
                                 class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-gold-400 transition-colors"
                                 aria-label="Mostrar contraseña">
                                 <span id="passwordIcon" class="material-symbols-outlined" aria-hidden="true">visibility</span>
@@ -345,38 +337,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 
     <script src="/js/login.js"></script>
 
-    <script>
-        function toggleLangHeaderDesktop(e) {
-            e.stopPropagation();
-            document.getElementById('langMenuDesktop').classList.toggle('hidden');
-        }
-
-        function toggleLangHeaderMobile(e) {
-            e.stopPropagation();
-            document.getElementById('langMenuMobileHeader').classList.toggle('hidden');
-        }
-
-        function selectLanguage(lang) {
-            document.getElementById('langMenuDesktop')?.classList.add('hidden');
-            document.getElementById('langMenuMobileHeader')?.classList.add('hidden');
-            if (typeof changeLanguage === 'function') {
-                changeLanguage(lang);
-            }
-        }
-        window.addEventListener('click', () => {
-            document.getElementById('langMenuDesktop')?.classList.add('hidden');
-            document.getElementById('langMenuMobileHeader')?.classList.add('hidden');
-        });
-
-        function togglePassword() {
-            const passwordInput = document.getElementById('passwordInput');
-            const passwordIcon = document.getElementById('passwordIcon');
-            const show = passwordInput.type === 'password';
-            passwordInput.type = show ? 'text' : 'password';
-            passwordIcon.textContent = show ? 'visibility_off' : 'visibility';
-            passwordIcon.parentElement.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
-        }
-    </script>
+    <script src="/js/pages/auth-login-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/auth-login-2.js') ?: 1 ?>"></script>
 </body>
 
 </html>

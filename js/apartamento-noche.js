@@ -148,7 +148,7 @@ function cambiarImagenPreview(src) {
   if (container.querySelector("video")) {
     container.innerHTML = `
                     <img id="preview-image" src="${esc(src)}" alt="Vista previa" class="w-full h-full object-cover">
-                    <button onclick="cerrarPreview()" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm z-10">
+                    <button data-action="cerrarPreview" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm z-10">
                         <span class="material-symbols-outlined">close</span>
                     </button>
                     <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
@@ -179,7 +179,7 @@ function cambiarVideoPreview(src) {
 
   container.innerHTML = `
                 <video src="${esc(src)}" class="w-full h-full object-contain bg-black" controls autoplay></video>
-                <button onclick="cerrarPreview()" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm z-10">
+                <button data-action="cerrarPreview" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors backdrop-blur-sm z-10">
                     <span class="material-symbols-outlined">close</span>
                 </button>
                 <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none">
@@ -302,7 +302,7 @@ function cargarGaleria(id) {
           div.innerHTML = `
                                 <img src="${archivoUrl('img/apartamentos', item.ruta)}" class="w-full h-24 object-cover pointer-events-none" alt="Galería">
                                 <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none"></div>
-                                <button type="button" onclick="eliminarMultimedia(${parseInt(item.id, 10)}, this)" class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer">
+                                <button type="button" data-action="eliminarMultimedia" data-args='[${parseInt(item.id, 10)}, "$el"]' class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer">
                                     <span class="material-symbols-outlined text-xs">close</span>
                                 </button>
                                 <div class="absolute top-1 left-1 bg-black/50 text-white rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -315,7 +315,7 @@ function cargarGaleria(id) {
           div.innerHTML = `
                                 <video src="${archivoUrl('video/apartamentos', item.ruta)}" class="w-full h-32 object-cover bg-black pointer-events-none"></video>
                                 <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none"></div>
-                                <button type="button" onclick="eliminarMultimedia(${parseInt(item.id, 10)}, this)" class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                <button type="button" data-action="eliminarMultimedia" data-args='[${parseInt(item.id, 10)}, "$el"]' class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                                     <span class="material-symbols-outlined text-xs">close</span>
                                 </button>
                                 <div class="absolute top-1 left-1 bg-black/50 text-white rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">

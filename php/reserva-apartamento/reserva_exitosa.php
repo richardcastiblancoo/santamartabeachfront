@@ -48,8 +48,8 @@ if ($id_reserva > 0) {
 
     <div class="flex items-center gap-4 mb-6 bg-[#131313] p-2 px-4 rounded-full border border-[#2d2920]">
         <div class="flex items-center gap-2">
-            <button type="button" onclick="setLanguage('es')" id="btn-es" class="lang-btn active" title="Español"><img src="/assets/img/flags/co-40.png" alt="Español" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
-            <button type="button" onclick="setLanguage('en')" id="btn-en" class="lang-btn" title="English"><img src="/assets/img/flags/us-40.png" alt="English" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
+            <button data-action="setLanguage" data-args="[&quot;es&quot;]" type="button" id="btn-es" class="lang-btn active" title="Español"><img src="/assets/img/flags/co-40.png" alt="Español" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
+            <button data-action="setLanguage" data-args="[&quot;en&quot;]" type="button" id="btn-en" class="lang-btn" title="English"><img src="/assets/img/flags/us-40.png" alt="English" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
         </div>
         <div class="h-4 w-px bg-[#2d2920]"></div>
         <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-400" data-key="status_title">Estado de Solicitud</span>
@@ -93,7 +93,7 @@ if ($id_reserva > 0) {
         </p>
 
         <?php if ($isEmbed): ?>
-            <button type="button" onclick="notifyParentAndClose()" class="block w-full py-4 bg-gold-400 hover:bg-gold-300 text-black rounded-xl font-extrabold text-lg tracking-wide transition-colors shadow-lg shadow-black/40" data-key="btn_panel">
+            <button data-action="notifyParentAndClose" type="button" class="block w-full py-4 bg-gold-400 hover:bg-gold-300 text-black rounded-xl font-extrabold text-lg tracking-wide transition-colors shadow-lg shadow-black/40" data-key="btn_panel">
                 Volver al Panel
             </button>
         <?php else: ?>
@@ -103,68 +103,8 @@ if ($id_reserva > 0) {
         <?php endif; ?>
     </main>
 
-    <script>
-        const translations = {
-            es: {
-                status_title: "Estado de Solicitud",
-                success_h1: "¡Solicitud Enviada!",
-                success_greeting: "Hola",
-                success_msg: "tu solicitud para",
-                success_received: "ha sido recibida.",
-                label_id: "ID de Solicitud",
-                label_arrival: "Llegada:",
-                label_departure: "Salida:",
-                label_total: "Total estimado:",
-                footer_note: "El administrador revisará la disponibilidad y te contactará al correo proporcionado.",
-                btn_panel: "Volver al Panel",
-                btn_home: "Finalizar y Volver"
-            },
-            en: {
-                status_title: "Request Status",
-                success_h1: "Request Sent!",
-                success_greeting: "Hi",
-                success_msg: "your request for",
-                success_received: "has been received.",
-                label_id: "Request ID",
-                label_arrival: "Arrival:",
-                label_departure: "Departure:",
-                label_total: "Estimated Total:",
-                footer_note: "The admin will review availability and contact you via the email provided.",
-                btn_panel: "Back to Panel",
-                btn_home: "Finish and Return"
-            }
-        };
-
-        function setLanguage(lang) {
-            if (!translations[lang]) lang = 'es';
-            document.getElementById('btn-es').classList.toggle('active', lang === 'es');
-            document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-            document.documentElement.lang = lang;
-
-            document.querySelectorAll('[data-key]').forEach(el => {
-                const key = el.getAttribute('data-key');
-                if (translations[lang][key]) el.innerText = translations[lang][key];
-            });
-            localStorage.setItem('preferredLang', lang);
-        }
-
-        function notifyParentAndClose() {
-            if (window.parent) {
-                window.parent.postMessage({
-                    type: 'reservation_completed',
-                    id: '<?= (int) $id_reserva ?>'
-                }, window.location.origin);
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const savedLang = localStorage.getItem('preferredLang') || 'es';
-            setLanguage(savedLang);
-            <?php if ($isEmbed): ?>
-                setTimeout(notifyParentAndClose, 5000);
-            <?php endif; ?>
-        });
-    </script>
+    <?= page_data('__RESERVA_OK__', ['id' => (string) (int) $id_reserva, 'embed' => (bool) $isEmbed]) ?>
+    <script src="/js/pages/reserva-exitosa.js?v=<?= @filemtime(APP_ROOT . '/js/pages/reserva-exitosa.js') ?: 1 ?>"></script>
 </body>
 
 </html>

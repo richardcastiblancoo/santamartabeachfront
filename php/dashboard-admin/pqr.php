@@ -44,7 +44,7 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
         <div class="flex flex-col flex-1 min-w-0">
             <header class="h-16 bg-card-dark border-b border-[#2d2920] flex items-center justify-between px-6 sticky top-0 z-10">
                 <div class="flex items-center gap-4">
-                    <button onclick="adminMenu(true)" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
+                    <button data-action="adminMenu" data-args="[true]" data-admin-menu aria-label="Abrir menú" class="md:hidden text-text-secondary hover:text-primary">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
                     <h2 class="text-lg font-bold text-white hidden sm:block">Gestión de PQR</h2>
@@ -56,7 +56,7 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
                     </button>
                     <div class="flex items-center gap-2 relative">
                         <!-- Dropdown de Notificaciones 
-                        <button id="notification-btn" class="relative size-10 flex items-center justify-center rounded-full hover:bg-[#1b1a17] text-text-secondary transition-colors" onclick="toggleNotifications()">
+                        <button data-action="toggleNotifications" id="notification-btn" class="relative size-10 flex items-center justify-center rounded-full hover:bg-[#1b1a17] text-text-secondary transition-colors">
                             <span class="material-symbols-outlined">notifications</span>
                             <span id="notification-badge" class="absolute top-2.5 right-2.5 size-2 bg-red-500 rounded-full border border-[#2d2920] hidden"></span>
                         </button>
@@ -65,7 +65,7 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
                         <div id="notification-dropdown" class="absolute top-12 right-0 w-80 bg-[#1b1a17] rounded-xl shadow-xl border border-[#2d2920] hidden z-50 overflow-hidden">
                             <div class="p-3 border-b border-[#2d2920] flex justify-between items-center">
                                 <h3 class="font-bold text-sm text-white">Notificaciones</h3>
-                                <span class="text-xs text-primary font-medium cursor-pointer hover:underline" onclick="markAllRead()">Marcar leídas</span>
+                                <span data-action="markAllRead" class="text-xs text-primary font-medium cursor-pointer hover:underline">Marcar leídas</span>
                             </div>
                             <div id="notification-list" class="max-h-[300px] overflow-y-auto">
                                 <!-- Items insertados vía JS -->
@@ -83,17 +83,17 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
                         <div class="p-4 border-b border-[#2d2920]">
                             <div class="flex items-center justify-between mb-4">
                                 <h2 class="text-lg font-bold text-white">Bandeja de Entrada</h2>
-                                <button onclick="location.reload()" class="bg-primary hover:bg-primary-hover text-black px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm flex items-center gap-1">
+                                <button data-action="reload" class="bg-primary hover:bg-primary-hover text-black px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm flex items-center gap-1">
                                     <span class="material-symbols-outlined text-sm">refresh</span>
                                     Refrescar
                                 </button>
                             </div>
                             <!-- Cambiar estado a eliminado -->
                             <div class="flex gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide">
-                                <button onclick="filterPQR('all', this)" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-primary text-black whitespace-nowrap transition-colors">Todas (<?php echo $total_pqr; ?>)</button>
-                                <button onclick="filterPQR('Pendiente', this)" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold text-text-secondary bg-[#1b1a17] hover:bg-[#2d2920] whitespace-nowrap transition-colors">Nuevas (<?php echo $nuevas_pqr; ?>)</button>
-                                <button onclick="filterPQR('En Progreso', this)" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold text-text-secondary bg-[#1b1a17] hover:bg-[#2d2920] whitespace-nowrap transition-colors">En Progreso (<?php echo $progreso_pqr; ?>)</button>
-                                <button onclick="filterPQR('Resuelto', this)" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold text-text-secondary bg-[#1b1a17] hover:bg-[#2d2920] whitespace-nowrap transition-colors">Resueltas (<?php echo $resueltas_pqr; ?>)</button>
+                                <button data-action="filterPQR" data-args="[&quot;all&quot;, &quot;$el&quot;]" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold bg-primary text-black whitespace-nowrap transition-colors">Todas (<?php echo $total_pqr; ?>)</button>
+                                <button data-action="filterPQR" data-args="[&quot;Pendiente&quot;, &quot;$el&quot;]" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold text-text-secondary bg-[#1b1a17] hover:bg-[#2d2920] whitespace-nowrap transition-colors">Nuevas (<?php echo $nuevas_pqr; ?>)</button>
+                                <button data-action="filterPQR" data-args="[&quot;En Progreso&quot;, &quot;$el&quot;]" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold text-text-secondary bg-[#1b1a17] hover:bg-[#2d2920] whitespace-nowrap transition-colors">En Progreso (<?php echo $progreso_pqr; ?>)</button>
+                                <button data-action="filterPQR" data-args="[&quot;Resuelto&quot;, &quot;$el&quot;]" class="filter-tab px-3 py-1.5 rounded-full text-xs font-semibold text-text-secondary bg-[#1b1a17] hover:bg-[#2d2920] whitespace-nowrap transition-colors">Resueltas (<?php echo $resueltas_pqr; ?>)</button>
                             </div>
                         </div>
                         <div class="flex-1 overflow-y-auto divide-y divide-[#2d2920]">
@@ -137,7 +137,7 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
                                     }
 
                                     echo '
-                                    <div class="pqr-item p-4 cursor-pointer border-l-4 transition-colors ' . $bg_class . '" data-status="' . e($row['estado']) . '" data-id="' . (int) $row['id'] . '" onclick="verDetallePQR(' . htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') . ')">
+                                    <div class="pqr-item p-4 cursor-pointer border-l-4 transition-colors ' . $bg_class . '" data-status="' . e($row['estado']) . '" data-id="' . (int) $row['id'] . '" data-action="verDetallePQR" data-args="[' . htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') . ']">
                                         <div class="flex justify-between items-start mb-1">
                                             <div class="flex items-center gap-2">
                                                 <span class="w-2 h-2 rounded-full ' . $estado_dot . '"></span>
@@ -189,7 +189,7 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
                                         <div class="absolute bottom-2 left-2 flex gap-1 items-center">
                                             <label class="cursor-pointer p-1.5 text-text-secondary hover:text-primary hover:bg-[#2d2920] rounded transition-colors" title="Adjuntar archivo (PDF, JPG, PNG)">
                                                 <span class="material-symbols-outlined text-xl">attach_file</span>
-                                                <input type="file" name="adjunto" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="document.getElementById('file-name').textContent = this.files[0] ? this.files[0].name : ''">
+                                                <input type="file" name="adjunto" class="hidden" accept=".pdf,.jpg,.jpeg,.png" data-on="change" data-action="showFileName" data-args="[&quot;file-name&quot;]">
                                             </label>
                                             <span id="file-name" class="text-xs text-text-secondary truncate max-w-[150px]"></span>
                                         </div>

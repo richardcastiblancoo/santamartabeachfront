@@ -42,7 +42,8 @@ php/
   dashboard-huesped/  Panel del huésped (requiere sesión)
   reserva-apartamento/ Ficha del apartamento, reserva y confirmación
   politica-terminos/  Política de privacidad y términos
-js/, css/             Scripts y estilos públicos (css/*.min.css se genera desde build/)
+js/                   Scripts compartidos; js/pages/ = el JavaScript de cada página; js/core/ = acciones y datos
+css/                  Estilos (css/*.min.css se genera desde build/)
 assets/, public/      Imágenes, videos y PDF (en estas carpetas nunca se ejecuta PHP)
 storage/              Datos privados: documentos de reservas, caché, límites de intentos
 database/             schema.sql y migrate.php
@@ -78,6 +79,20 @@ npm run build:css:all
 ```
 
 Cada página tiene su configuración en `build/tailwind.<página>.config.js`.
+
+## JavaScript
+
+La política de seguridad (CSP) no permite JavaScript dentro del HTML: ni bloques `<script>` en línea ni
+atributos `onclick="..."`. Así un HTML inyectado no puede ejecutar código. En su lugar:
+
+- **Eventos:** `data-action="funcion"` y, si hace falta, `data-args='[1, "texto", "$el", "$event"]'` (JSON).
+  `data-on="change"` elige el evento (por defecto `click`). Lo procesa `js/core/actions.js`, que se carga
+  solo en todas las páginas. Las funciones son las globales de los scripts de la página.
+  Tokens: `$el` (el elemento), `$event`, `$checked`, `$value`. Acciones genéricas: `removeParent`,
+  `reload`, `print`, `historyBack`, `showFileName`.
+- **Datos de PHP:** `<?= page_data('__MIS_DATOS__', $array) ?>` deja `window.__MIS_DATOS__` listo para los
+  scripts que vienen después (viaja como JSON, que el navegador no ejecuta).
+- **Código de la página:** en `js/pages/<pagina>.js`, enlazado con `<script src>` en el mismo sitio.
 
 ## Seguridad
 

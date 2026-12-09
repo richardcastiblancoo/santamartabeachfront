@@ -32,9 +32,10 @@ final class Http
 
     /**
      * CSP con la lista blanca de orígenes externos que usa el sitio (CDN de librerías,
-     * Google Fonts, Clerk, Cloudflare). Mantiene 'unsafe-inline' porque las páginas tienen
-     * scripts y estilos en línea; aun así bloquea scripts de cualquier otro dominio,
-     * plugins (object-src) y que otros sitios incrusten este en un iframe.
+     * Google Fonts, Clerk, Cloudflare). Sin 'unsafe-inline' en script-src: no se ejecuta
+     * ningún <script> en línea ni atributos on*="...", así que un HTML inyectado no puede
+     * correr JavaScript. Los eventos se enlazan con data-action (js/core/actions.js) y los
+     * datos de PHP llegan como JSON (page_data()). Los estilos en línea siguen permitidos.
      */
     public static function contentSecurityPolicy(): string
     {
@@ -47,7 +48,7 @@ final class Http
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' $cdn $clerk https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com",
+            "script-src 'self' $cdn $clerk https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com",
             "style-src 'self' 'unsafe-inline' $cdn https://fonts.googleapis.com",
             "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
             "img-src 'self' data: blob: https:",

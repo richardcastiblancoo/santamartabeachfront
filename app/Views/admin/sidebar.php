@@ -39,7 +39,7 @@ $__link = static function (array $it) use ($adminActivo, $__h): string {
 };
 ?>
 <!-- Fondo oscuro del menú en móvil -->
-<div id="admin-overlay" onclick="adminMenu(false)" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden md:hidden opacity-0 transition-opacity duration-300"></div>
+<div data-action="adminMenu" data-args="[false]" id="admin-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden md:hidden opacity-0 transition-opacity duration-300"></div>
 
 <aside id="sidebar" class="w-72 bg-[#101010] border-r border-[#2d2920] flex flex-col h-full fixed inset-y-0 left-0 -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-out z-50 shrink-0" aria-label="Menú principal">
     <div class="p-6 flex items-center justify-between gap-3">
@@ -52,7 +52,7 @@ $__link = static function (array $it) use ($adminActivo, $__h): string {
                 <span class="block text-[11px] uppercase tracking-[0.2em] text-gold-400 mt-1.5">Beachfront Admin</span>
             </span>
         </a>
-        <button type="button" onclick="adminMenu(false)" class="md:hidden text-neutral-400 hover:text-gold-400 transition-colors" aria-label="Cerrar menú">
+        <button data-action="adminMenu" data-args="[false]" type="button" class="md:hidden text-neutral-400 hover:text-gold-400 transition-colors" aria-label="Cerrar menú">
             <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
     </div>
@@ -85,23 +85,4 @@ $__link = static function (array $it) use ($adminActivo, $__h): string {
     </div>
 </aside>
 
-<script>
-    // Abre/cierra el menú lateral en móvil
-    function adminMenu(abrir) {
-        const sb = document.getElementById('sidebar');
-        const ov = document.getElementById('admin-overlay');
-        if (typeof abrir !== 'boolean') abrir = sb.classList.contains('-translate-x-full');
-        sb.classList.toggle('-translate-x-full', !abrir);
-        document.querySelectorAll('[data-admin-menu]').forEach(b => b.setAttribute('aria-expanded', abrir ? 'true' : 'false'));
-        if (abrir) {
-            ov.classList.remove('hidden');
-            requestAnimationFrame(() => ov.classList.replace('opacity-0', 'opacity-100'));
-        } else {
-            ov.classList.replace('opacity-100', 'opacity-0');
-            setTimeout(() => ov.classList.add('hidden'), 300);
-        }
-    }
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && innerWidth < 768 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) adminMenu(false);
-    });
-</script>
+<script src="/js/pages/view-admin-sidebar.js?v=<?= @filemtime(APP_ROOT . '/js/pages/view-admin-sidebar.js') ?: 1 ?>"></script>

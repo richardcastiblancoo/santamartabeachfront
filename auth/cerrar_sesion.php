@@ -30,20 +30,7 @@ header('Cache-Control: no-store');
 <body>
     <div class="spin" aria-hidden="true"></div>
     <p role="status">Cerrando sesión…</p>
-    <script>
-        (function () {
-            let listo = false;
-            const ir = () => { if (!listo) { listo = true; location.replace('login.php'); } };
-            setTimeout(ir, 6000); // por si Clerk no responde
-            (function mirar(n) {
-                if (window.Clerk) {
-                    return window.Clerk.load().then(() => window.Clerk.signOut(() => {})).catch(() => {}).finally(ir);
-                }
-                if (n > 50) return ir();
-                setTimeout(() => mirar(n + 1), 100);
-            })(0);
-        })();
-    </script>
+    <script src="/js/pages/auth-cerrar-sesion.js?v=<?= @filemtime(APP_ROOT . '/js/pages/auth-cerrar-sesion.js') ?: 1 ?>"></script>
     <noscript><meta http-equiv="refresh" content="0;url=login.php"></noscript>
 </body>
 

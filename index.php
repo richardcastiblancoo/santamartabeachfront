@@ -84,29 +84,7 @@ $jsonLd = [
 <head>
     <!-- Google Tag Manager: se carga cuando la página ya terminó de cargar
          (o al primer toque/scroll), así no compite con la portada. Mide igual las visitas. -->
-    <script>
-        (function(w, d, s, l, i) {
-            w[l] = w[l] || [];
-            w[l].push({
-                'gtm.start': new Date().getTime(),
-                event: 'gtm.js'
-            });
-            var loaded = false;
-            function load() {
-                if (loaded) return;
-                loaded = true;
-                var j = d.createElement(s),
-                    dl = l != 'dataLayer' ? '&l=' + l : '';
-                j.async = true;
-                j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
-                d.head.appendChild(j);
-            }
-            ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(function(e) {
-                w.addEventListener(e, load, { once: true, passive: true });
-            });
-            w.addEventListener('load', function() { setTimeout(load, 3500); });
-        })(window, document, 'script', 'dataLayer', 'GTM-WWFXJJRB');
-    </script>
+    <script src="/js/pages/index-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/index-1.js') ?: 1 ?>"></script>
     <!-- End Google Tag Manager -->
 
     <!-- metadata -->
@@ -194,8 +172,8 @@ $jsonLd = [
     </style>
 
     <!-- Estilos del calendario: no bloquean el primer pintado (solo se ven al abrirlo) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" media="print" data-async-css>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css" media="print" data-async-css>
 
     <!-- Estilos de Tailwind ya compilados (antes los generaba cdn.tailwindcss.com en el navegador
          y bloqueaban la primera pintura). Para regenerarlos: cd build && npm run build:css -->
@@ -205,9 +183,7 @@ $jsonLd = [
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "473ac65f42a8432db09ab53c959051d5"}'></script>
 
     <!-- Idioma actual para el cambio sin recarga -->
-    <script>
-        window.__I18N__ = <?= json_encode(['lang' => $lang, 'dict' => i18n_strings()[$lang]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
-    </script>
+    <?= page_data('__I18N__', ['lang' => $lang, 'dict' => i18n_strings()[$lang]]) ?>
     <script src="/js/i18n.js?v=<?= filemtime(__DIR__ . '/js/i18n.js') ?>" defer></script>
 
     <style>
@@ -246,35 +222,7 @@ $jsonLd = [
         class="fixed inset-0 pointer-events-none z-[9999] overflow-hidden">
     </div>
 
-    <script>
-        (function() {
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const snowContainer = document.getElementById("snow-container");
-            // Menos copos en pantallas pequeñas (mismo efecto, menos trabajo para el móvil)
-            const snowflakes = window.innerWidth < 768 ? 40 : 80;
-            const frag = document.createDocumentFragment();
-
-            for (let i = 0; i < snowflakes; i++) {
-                const snowflake = document.createElement("span");
-                snowflake.textContent = "❄";
-                snowflake.className = "absolute text-white opacity-70 select-none";
-
-                const size = Math.random() * 12 + 8;
-                const left = Math.random() * 100;
-                const duration = Math.random() * 8 + 7;
-                const delay = Math.random() * 10;
-                const drift = Math.random() * 200 - 100;
-
-                snowflake.style.fontSize = `${size}px`;
-                snowflake.style.left = `${left}%`;
-                snowflake.style.top = `-${size}px`;
-                snowflake.style.animation = `snowfall ${duration}s linear ${delay}s infinite`;
-                snowflake.style.setProperty("--drift", `${drift}px`);
-                frag.appendChild(snowflake);
-            }
-            snowContainer.appendChild(frag);
-        })();
-    </script>
+    <script src="/js/pages/index-3.js?v=<?= @filemtime(APP_ROOT . '/js/pages/index-3.js') ?: 1 ?>"></script>
 
     <style>
         @keyframes snowfall {
@@ -359,11 +307,11 @@ $jsonLd = [
 
                         <div class="flex min-w-[280px] flex-1 flex-col gap-2">
                             <div class="flex items-center p-1 justify-between mb-2">
-                                <button type="button" onclick="changeMonth(-1)" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_prev" aria-label="<?= t('av_prev') ?>">
+                                <button data-action="changeMonth" data-args="[-1]" type="button" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_prev" aria-label="<?= t('av_prev') ?>">
                                     <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
                                 </button>
                                 <p id="month1-name" class="text-white text-base font-bold text-center w-full capitalize"></p>
-                                <div class="md:hidden"> <button type="button" onclick="changeMonth(1)" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
+                                <div class="md:hidden"> <button data-action="changeMonth" data-args="[1]" type="button" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
                                         <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                                     </button>
                                 </div>
@@ -377,7 +325,7 @@ $jsonLd = [
                             <div class="flex items-center p-1 justify-between mb-2">
                                 <div class="hidden md:block w-8"></div>
                                 <p id="month2-name" class="text-white text-base font-bold text-center w-full capitalize"></p>
-                                <button type="button" onclick="changeMonth(1)" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
+                                <button data-action="changeMonth" data-args="[1]" type="button" class="hover:bg-neutral-700 text-white rounded-full p-1 transition-colors" data-i18n-aria="av_next" aria-label="<?= t('av_next') ?>">
                                     <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                                 </button>
                             </div>
@@ -584,137 +532,7 @@ $jsonLd = [
         </aside>
     </section>
 
-    <script>
-        // ---------- Mapa: Leaflet y las fotos satelitales solo se cargan al acercarse a la sección ----------
-        (function() {
-            const mapEl = document.getElementById('map-ubicacion');
-            if (!mapEl) return;
-
-            function loadCss(href) {
-                const l = document.createElement('link');
-                l.rel = 'stylesheet';
-                l.href = href;
-                document.head.appendChild(l);
-            }
-
-            function loadScript(src) {
-                return new Promise((resolve, reject) => {
-                    const s = document.createElement('script');
-                    s.src = src;
-                    s.onload = resolve;
-                    s.onerror = reject;
-                    document.head.appendChild(s);
-                });
-            }
-
-            let started = false;
-
-            function startMap() {
-                if (started) return;
-                started = true;
-                loadCss('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
-                loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js').then(initMap).catch(() => {});
-            }
-
-            function initMap() {
-                if (typeof L === 'undefined') return;
-                const tr = (k) => (window.I18N ? I18N.t(k) : k);
-
-                // Coordenadas verificadas de Reserva del Mar 1
-                const coords = {
-                    planeta: [20, 0],
-                    colombia: [4.5709, -74.2973],
-                    santaMarta: [11.2404, -74.1990],
-                    reservaMar: [11.19142, -74.23102] // Ubicación exacta del edificio
-                };
-
-                const map = L.map('map-ubicacion', {
-                    zoomControl: false,
-                    attributionControl: false,
-                    scrollWheelZoom: false,
-                    dragging: false,
-                    doubleClickZoom: false
-                }).setView(coords.planeta, 2);
-
-                // Capa Satelital (ESRI)
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}').addTo(map);
-
-                // Etiquetas (CartoDB) - Se ven mejor sobre el satélite
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
-                    opacity: 0.8
-                }).addTo(map);
-
-                const status = document.getElementById('map-status');
-                const markerLayer = L.layerGroup().addTo(map);
-                const wait = (ms) => new Promise(r => setTimeout(r, ms));
-
-                // Texto del paso actual (se re-traduce si cambia el idioma)
-                let currentStep = 'map_init';
-                const setStep = (key) => {
-                    currentStep = key;
-                    status.innerText = tr(key);
-                };
-                if (window.I18N) I18N.onChange(() => {
-                    status.innerText = tr(currentStep);
-                });
-
-                async function iniciarTour() {
-                    while (true) {
-                        // PASO 1: EL PLANETA
-                        setStep('map_1');
-                        markerLayer.clearLayers();
-                        map.setView(coords.planeta, 2);
-                        await wait(4000);
-
-                        // PASO 2: COLOMBIA
-                        setStep('map_2');
-                        map.flyTo(coords.colombia, 6, { duration: 6 });
-                        await wait(7000);
-
-                        // PASO 3: SANTA MARTA
-                        setStep('map_3');
-                        map.flyTo(coords.santaMarta, 13, { duration: 5 });
-                        await wait(6000);
-
-                        // PASO 4: RESERVA DEL MAR (ZOOM FINAL)
-                        setStep('map_4');
-                        map.flyTo(coords.reservaMar, 18, { duration: 7 });
-                        await wait(8000);
-
-                        // Marcador final
-                        L.marker(coords.reservaMar).addTo(markerLayer)
-                            .bindPopup(`
-                            <div style="text-align: center;">
-                                <strong style="color: #e6c766;">Reserva del Mar 1</strong><br>
-                                ${tr('map_popup')}<br>
-                                <span style="font-size: 10px; opacity: 0.7;">Playa Salguero</span>
-                            </div>
-                        `)
-                            .openPopup();
-
-                        await wait(12000); // Pausa para ver el marcador
-                    }
-                }
-
-                setTimeout(() => {
-                    map.invalidateSize();
-                    iniciarTour();
-                }, 500);
-            }
-
-            if ('IntersectionObserver' in window) {
-                const io = new IntersectionObserver((entries) => {
-                    if (entries.some(e => e.isIntersecting)) {
-                        io.disconnect();
-                        startMap();
-                    }
-                }, { rootMargin: '400px 0px' });
-                io.observe(mapEl);
-            } else {
-                window.addEventListener('load', startMap);
-            }
-        })();
-    </script>
+    <script src="/js/pages/index-4.js?v=<?= @filemtime(APP_ROOT . '/js/pages/index-4.js') ?: 1 ?>"></script>
 
     <style>
         .leaflet-tile-container {
@@ -955,57 +773,7 @@ $jsonLd = [
     <!-- LIBRERÍA QR (diferida) -->
 
     <!-- GENERACIÓN DEL QR: la librería se descarga y el código se dibuja al acercarse al pie de página -->
-    <script>
-        (function() {
-            const qrContainer = document.getElementById("qrcode-footer");
-            if (!qrContainer) return;
-            let started = false;
-            function loadQr() {
-                if (started) return;
-                started = true;
-                const s = document.createElement("script");
-                s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
-                s.onload = drawQr;
-                document.head.appendChild(s);
-            }
-            if ("IntersectionObserver" in window) {
-                const io = new IntersectionObserver((entries) => {
-                    if (entries.some((e) => e.isIntersecting)) {
-                        io.disconnect();
-                        loadQr();
-                    }
-                }, { rootMargin: "600px" });
-                io.observe(qrContainer);
-            } else {
-                window.addEventListener("load", loadQr);
-            }
-
-            function drawQr() {
-            if (typeof QRCode !== "undefined") {
-                new QRCode(qrContainer, {
-                    text: "https://share.google/7p47kpoNR6FN3WJRe",
-                    width: 150,
-                    height: 150,
-                    colorDark: "#0a0a0a",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-                // La imagen que crea la librería es decorativa (el contenedor ya tiene su descripción)
-                // (No tocar width/height del <canvas>: cambiarlos borra el código QR dibujado)
-                qrContainer.querySelectorAll("img, canvas").forEach(function(el) {
-                    if (el.tagName === "IMG") {
-                        el.setAttribute("width", "150");
-                        el.setAttribute("height", "150");
-                        el.setAttribute("alt", "");
-                    }
-                    el.setAttribute("aria-hidden", "true");
-                    el.removeAttribute("title");
-                });
-                qrContainer.removeAttribute("title");
-            }
-            }
-        })();
-    </script>
+    <script src="/js/pages/index-5.js?v=<?= @filemtime(APP_ROOT . '/js/pages/index-5.js') ?: 1 ?>"></script>
 
     <!-- scripts -->
     <script src="/js/main.js?v=<?= filemtime(__DIR__ . '/js/main.js') ?>" defer></script>

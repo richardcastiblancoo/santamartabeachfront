@@ -311,7 +311,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
 
         <div class="flex items-center gap-4 border-l border-white/20 pl-6">
             <div class="relative">
-                <button id="langBtn" type="button" onclick="toggleLang(event)" aria-haspopup="true" aria-controls="langMenu" class="flex items-center gap-2 text-white text-[11px] font-bold uppercase tracking-widest h-9 px-3 rounded-lg hover:bg-white/10 transition-colors">
+                <button data-action="toggleLang" data-args="[&quot;$event&quot;]" id="langBtn" type="button" aria-haspopup="true" aria-controls="langMenu" class="flex items-center gap-2 text-white text-[11px] font-bold uppercase tracking-widest h-9 px-3 rounded-lg hover:bg-white/10 transition-colors">
                     <img class="w-4 h-4 rounded-full object-cover" src="https://flagcdn.com/w40/<?= $flagCdn[$curLang] ?>.png" width="16" height="16" alt="<?= t('lang_label') ?>: <?= strtoupper($curLang) ?>" data-lang-flag>
                     <span data-lang-code><?= strtoupper($curLang) ?></span>
                     <span class="material-symbols-outlined text-sm" aria-hidden="true">expand_more</span>
@@ -330,7 +330,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
         </div>
     </nav>
 
-    <button type="button" onclick="toggleMobileMenu(true)" class="md:hidden text-white p-6" data-i18n-aria="menu_open" aria-label="<?= t('menu_open') ?>">
+    <button data-action="toggleMobileMenu" data-args="[true]" type="button" class="md:hidden text-white p-6" data-i18n-aria="menu_open" aria-label="<?= t('menu_open') ?>">
         <span class="material-symbols-outlined text-3xl" aria-hidden="true">menu</span>
     </button>
 </header>
@@ -339,7 +339,7 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
     <div class="flex justify-between items-center p-6 border-b border-white/10">
         <div class="relative">
             <!-- Botón del selector de idioma móvil -->
-            <button type="button" onclick="toggleLangMobile(event)" id="langBtnMobile" aria-haspopup="true" aria-controls="langMenuMobile" class="flex items-center gap-2 text-white text-[11px] font-bold">
+            <button data-action="toggleLangMobile" data-args="[&quot;$event&quot;]" type="button" id="langBtnMobile" aria-haspopup="true" aria-controls="langMenuMobile" class="flex items-center gap-2 text-white text-[11px] font-bold">
                 <img class="w-4 h-4 rounded-full object-cover flex-shrink-0" src="https://flagcdn.com/w40/<?= $flagCdn[$curLang] ?>.png" width="16" height="16" alt="<?= t('lang_label') ?>: <?= strtoupper($curLang) ?>" loading="lazy" data-lang-flag>
                 <span data-lang-code><?= strtoupper($curLang) ?></span>
             </button>
@@ -356,15 +356,15 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
                 <?php endforeach; ?>
             </ul>
         </div>
-        <button type="button" onclick="toggleMobileMenu(false)" class="text-white" data-i18n-aria="menu_close" aria-label="<?= t('menu_close') ?>">
+        <button data-action="toggleMobileMenu" data-args="[false]" type="button" class="text-white" data-i18n-aria="menu_close" aria-label="<?= t('menu_close') ?>">
             <span class="material-symbols-outlined text-4xl" aria-hidden="true">close</span>
         </button>
     </div>
     <nav class="flex flex-col items-center justify-center flex-grow gap-8 text-center">
-        <a href="/php/bienvenidosantamarta.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_welcome"><?= t('nav_welcome') ?></a>
-        <a href="#apartamentos" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_apartment"><?= t('nav_apartment') ?></a>
-        <a href="#ubicacion" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_location"><?= t('nav_location') ?></a>
-        <a href="/php/gastronomia.php" onclick="toggleMobileMenu(false)" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_food"><?= t('nav_food') ?></a>
+        <a data-action="toggleMobileMenu" data-args="[false]" href="/php/bienvenidosantamarta.php" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_welcome"><?= t('nav_welcome') ?></a>
+        <a data-action="toggleMobileMenu" data-args="[false]" href="#apartamentos" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_apartment"><?= t('nav_apartment') ?></a>
+        <a data-action="toggleMobileMenu" data-args="[false]" href="#ubicacion" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_location"><?= t('nav_location') ?></a>
+        <a data-action="toggleMobileMenu" data-args="[false]" href="/php/gastronomia.php" class="text-white text-2xl font-black uppercase tracking-widest" data-i18n="nav_food"><?= t('nav_food') ?></a>
         <a href="/auth/login.php" class="mt-4 px-12 py-4 bg-gold-400 text-black rounded-full font-black uppercase tracking-widest" data-i18n="nav_login"><?= t('nav_login') ?></a>
     </nav>
 </div>
@@ -448,215 +448,6 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/<?= $curLang ?>.js" defer></script>
 <?php endif; ?>
 
-<script>
-    // ---------- Video de portada: se descarga cuando la página ya cargó ----------
-    (function() {
-        const video = document.getElementById('hero-video');
-        if (!video) return;
-        const saveData = navigator.connection && navigator.connection.saveData;
-        if (saveData) return; // modo ahorro de datos: solo el póster
-        const start = () => {
-            if (!video.dataset.src) return;
-            video.src = video.dataset.src;
-            video.removeAttribute('data-src');
-            video.autoplay = true;
-            const p = video.play();
-            if (p && p.catch) p.catch(() => {});
-        };
-        if (document.readyState === 'complete') start();
-        else window.addEventListener('load', start, { once: true });
-    })();
+<script src="/js/pages/view-partials-header-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/view-partials-header-1.js') ?: 1 ?>"></script>
 
-    // ---------- Calendario (flatpickr) traducido ----------
-    let datePicker = null;
-
-    function calStatus(key, icon, color, pulse) {
-        const el = document.getElementById('cal-status-text');
-        if (!el) return;
-        el.dataset.state = key;
-        el.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:8px;">' + icon + '</span> ' + I18N.t(key);
-        el.style.color = color;
-        el.classList.toggle('pulse-slow', pulse);
-    }
-
-    function refreshCalStatus(instance) {
-        const n = instance.selectedDates.length;
-        if (n === 1) calStatus('cal_departure', 'person_pin_circle', '#e6c766', true);
-        else if (n === 2) calStatus('cal_ready', 'check_circle', '#4ade80', false);
-        else calStatus('cal_arrival', 'person_pin_circle', '#fbbf24', true);
-    }
-
-    function flatpickrLocale(lang) {
-        if (lang === 'en') return 'default';
-        return (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns[lang]) ? lang : 'default';
-    }
-
-    function initDatePicker() {
-        if (typeof flatpickr === 'undefined') return;
-        const previous = datePicker ? datePicker.selectedDates.slice() : [];
-        if (datePicker) datePicker.destroy();
-
-        datePicker = flatpickr("#date-range", {
-            mode: "range",
-            minDate: "today",
-            dateFormat: "Y-m-d",
-            locale: flatpickrLocale(I18N.lang),
-            showMonths: window.innerWidth > 900 ? 2 : 1,
-            animate: true,
-            disableMobile: "true",
-            defaultDate: previous,
-            onReady: function(selectedDates, dateStr, instance) {
-                const header = document.createElement('div');
-                header.className = 'cal-instruction pulse-slow';
-                header.id = 'cal-status-text';
-                instance.calendarContainer.prepend(header);
-                refreshCalStatus(instance);
-            },
-            onChange: function(selectedDates, dateStr, instance) {
-                refreshCalStatus(instance);
-            }
-        });
-    }
-
-    // Carga el archivo de idioma de flatpickr solo cuando se necesita
-    function loadFlatpickrLocale(lang) {
-        if (lang === 'en' || (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns[lang])) {
-            return Promise.resolve();
-        }
-        return new Promise((resolve) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/' + lang + '.js';
-            s.onload = s.onerror = resolve;
-            document.head.appendChild(s);
-        });
-    }
-
-    // El calendario se arma cuando la página ya cargó (o antes, si tocan el campo de fechas)
-    function initDatePickerOnce() {
-        if (!datePicker) initDatePicker();
-    }
-    window.addEventListener('load', () => setTimeout(initDatePickerOnce, 200));
-    document.addEventListener('DOMContentLoaded', function() {
-        const dateInput = document.getElementById('date-range');
-        if (dateInput) {
-            ['focus', 'pointerdown'].forEach((e) => dateInput.addEventListener(e, initDatePickerOnce, { once: true }));
-        }
-        I18N.onChange(function(lang) {
-            loadFlatpickrLocale(lang).then(initDatePicker);
-        });
-    });
-
-    // ---------- Menús ----------
-    function toggleLang(event) {
-        event.stopPropagation();
-        document.getElementById('langMenu').classList.toggle('active');
-    }
-
-    function toggleLangMobile(event) {
-        event.stopPropagation();
-        document.getElementById('langMenuMobile').classList.toggle('active');
-    }
-
-    document.addEventListener('click', function(e) {
-        const menu = document.getElementById('langMenu');
-        const menuMobile = document.getElementById('langMenuMobile');
-        if (menu && !e.target.closest('#langBtn')) menu.classList.remove('active');
-        if (menuMobile && !e.target.closest('#langBtnMobile')) menuMobile.classList.remove('active');
-    });
-
-    function toggleMobileMenu(open) {
-        const menu = document.getElementById('mobile-menu');
-        if (open) menu.classList.add('active');
-        else menu.classList.remove('active');
-    }
-
-    // ---------- Envío a WhatsApp ----------
-    // El mensaje va en español para el anfitrión, indicando el idioma del huésped.
-    document.getElementById('reservaForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const nombre = document.getElementById('full-name').value.trim();
-        const tel = document.getElementById('whatsapp').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const alojamiento = document.getElementById('accommodation').value;
-        const fechas = document.getElementById('date-range').value;
-        const idiomas = { es: 'Español', en: 'English', fr: 'Français', it: 'Italiano', pt: 'Português' };
-        const telefonoVentas = "573183813381";
-        const mensaje = [
-            '*Nueva Solicitud de Reserva*',
-            '---------------------------------',
-            '*Nombre:* ' + nombre,
-            '*WhatsApp:* ' + tel,
-            '*Correo:* ' + email,
-            '*Alojamiento:* ' + alojamiento,
-            '*Fechas:* ' + fechas,
-            '*Idioma del huésped:* ' + (idiomas[I18N.lang] || I18N.lang),
-            '---------------------------------',
-            '¡Hola! Me gustaría confirmar disponibilidad.'
-        ].join('\n');
-        window.open('https://wa.me/' + telefonoVentas + '?text=' + encodeURIComponent(mensaje), '_blank', 'noopener');
-    });
-</script>
-
-<script>
-    // Animación del título de portada: la primera línea se borra letra por letra y se vuelve
-    // a escribir, sin fin. Las letras ocultas siguen ocupando su espacio (no mueve el diseño).
-    (function () {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        var h1 = document.querySelector('h1.hero-title'), timer = null;
-        if (!h1) return;
-
-        function split(parent, out) {
-            var nodes = Array.prototype.slice.call(parent.childNodes);
-            for (var i = 0; i < nodes.length; i++) {
-                var n = nodes[i];
-                if (n.nodeName === 'BR') return true;            // solo la primera línea
-                if (n.nodeType === 3) {
-                    var frag = document.createDocumentFragment();
-                    Array.from(n.textContent).forEach(function (ch) {
-                        var sp = document.createElement('span');
-                        sp.className = 'tw-c';
-                        sp.textContent = ch;
-                        frag.appendChild(sp);
-                        out.push(sp);
-                    });
-                    parent.replaceChild(frag, n);
-                } else if (n.nodeType === 1 && split(n, out)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        function start() {
-            clearTimeout(timer);
-            var copy = h1.cloneNode(true);
-            copy.querySelectorAll('br').forEach(function (br) { br.replaceWith(' '); });
-            h1.setAttribute('aria-label', copy.textContent.replace(/\s+/g, ' ').trim());
-            var chars = [];
-            split(h1, chars);
-            if (!chars.length) return;
-            var shown = chars.length, dir = -1;
-
-            function paint() {
-                chars.forEach(function (c, i) {
-                    c.classList.toggle('off', i >= shown);
-                    c.classList.remove('caret');
-                });
-                chars[Math.max(shown - 1, 0)].classList.add('caret');
-            }
-            function step() {
-                shown += dir;
-                paint();
-                var wait = dir < 0 ? 45 : 85;                    // borrar rápido, escribir pausado
-                if (shown <= 0) { dir = 1; wait = 700; }          // pausa con todo borrado
-                else if (shown >= chars.length) { dir = -1; wait = 2600; } // pausa con la frase completa
-                timer = setTimeout(step, wait);
-            }
-            paint();
-            timer = setTimeout(step, 2600);                       // primero se lee completa
-        }
-
-        start();
-        document.addEventListener('i18n:change', start);         // al cambiar de idioma
-    })();
-</script>
+<script src="/js/pages/view-partials-header-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/view-partials-header-2.js') ?: 1 ?>"></script>

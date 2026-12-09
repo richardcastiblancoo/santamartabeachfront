@@ -94,16 +94,16 @@ $year = (int) date('Y');
 
     <!-- VISOR DE GALERÍA -->
     <div id="gallery-modal" class="fixed inset-0 z-[100] hidden bg-black/95 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Galería">
-        <button type="button" onclick="closeModal()" class="absolute top-3 right-3 sm:top-6 sm:right-6 w-12 h-12 flex items-center justify-center text-white/70 hover:text-white text-5xl z-[130] transition-colors" data-i18n-aria="modal-close" aria-label="Cerrar">&times;</button>
-        <span onclick="prevMedia()" class="nav-modal-btn left-4" role="button" data-i18n-aria="modal-prev" aria-label="Anterior">‹</span>
-        <span onclick="nextMedia()" class="nav-modal-btn right-4" role="button" data-i18n-aria="modal-next" aria-label="Siguiente">›</span>
+        <button data-action="closeModal" type="button" class="absolute top-3 right-3 sm:top-6 sm:right-6 w-12 h-12 flex items-center justify-center text-white/70 hover:text-white text-5xl z-[130] transition-colors" data-i18n-aria="modal-close" aria-label="Cerrar">&times;</button>
+        <span data-action="prevMedia" class="nav-modal-btn left-4" role="button" data-i18n-aria="modal-prev" aria-label="Anterior">‹</span>
+        <span data-action="nextMedia" class="nav-modal-btn right-4" role="button" data-i18n-aria="modal-next" aria-label="Siguiente">›</span>
         <div id="modal-content" class="w-full h-full flex items-center justify-center transition-opacity duration-300"></div>
 
         <!-- Controles para móvil / tablet -->
         <div class="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-6 lg:hidden z-[130]" style="padding-bottom: env(safe-area-inset-bottom);">
-            <button type="button" onclick="prevMedia()" class="w-11 h-11 rounded-full bg-white/10 text-white text-3xl leading-none flex items-center justify-center" data-i18n-aria="modal-prev" aria-label="Anterior">‹</button>
+            <button data-action="prevMedia" type="button" class="w-11 h-11 rounded-full bg-white/10 text-white text-3xl leading-none flex items-center justify-center" data-i18n-aria="modal-prev" aria-label="Anterior">‹</button>
             <span id="modal-counter" class="text-white/70 text-xs font-bold tracking-widest min-w-[60px] text-center"></span>
-            <button type="button" onclick="nextMedia()" class="w-11 h-11 rounded-full bg-white/10 text-white text-3xl leading-none flex items-center justify-center" data-i18n-aria="modal-next" aria-label="Siguiente">›</button>
+            <button data-action="nextMedia" type="button" class="w-11 h-11 rounded-full bg-white/10 text-white text-3xl leading-none flex items-center justify-center" data-i18n-aria="modal-next" aria-label="Siguiente">›</button>
         </div>
     </div>
 
@@ -126,7 +126,7 @@ $year = (int) date('Y');
 
                 <!-- Desplegable de Idiomas (Desktop) -->
                 <div class="relative border-l border-white/10 pl-6">
-                    <button type="button" id="lang-menu-btn" onclick="toggleLangMenu()" aria-haspopup="true" class="flex items-center gap-2.5 bg-surface-2/90 hover:bg-line border border-white/10 text-white px-3.5 py-2 rounded-full transition-all text-xs font-semibold shadow-lg backdrop-blur-sm">
+                    <button data-action="toggleLangMenu" type="button" id="lang-menu-btn" aria-haspopup="true" class="flex items-center gap-2.5 bg-surface-2/90 hover:bg-line border border-white/10 text-white px-3.5 py-2 rounded-full transition-all text-xs font-semibold shadow-lg backdrop-blur-sm">
                         <img id="active-flag" src="https://flagcdn.com/w40/co.png" width="20" height="20" class="w-5 h-5 rounded-full object-cover shrink-0 shadow-inner" alt="">
                         <span id="active-lang-text" class="tracking-wide">Español</span>
                         <span class="material-symbols-outlined text-sm text-slate-400 transition-transform duration-300" id="lang-arrow" aria-hidden="true">expand_more</span>
@@ -136,7 +136,7 @@ $year = (int) date('Y');
                     <div id="lang-dropdown" class="hidden absolute right-0 mt-3 w-44 bg-[#0a0a0a]/95 border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl z-50 overflow-hidden transform opacity-0 scale-95 transition-all duration-200">
                         <div class="py-1.5">
                             <?php foreach (['es' => ['co', 'Español'], 'en' => ['us', 'English'], 'fr' => ['fr', 'Français'], 'it' => ['it', 'Italiano'], 'pt' => ['pt', 'Português']] as $code => [$flag, $label]): ?>
-                                <button type="button" onclick="changeLang('<?= $code ?>')" lang="<?= $code ?>" class="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-white hover:bg-primary/20 transition-colors">
+                                <button data-action="changeLang" data-args="[&quot;<?= $code ?>&quot;]" type="button" lang="<?= $code ?>" class="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-white hover:bg-primary/20 transition-colors">
                                     <img src="https://flagcdn.com/w40/<?= $flag ?>.png" width="20" height="20" loading="lazy" class="w-5 h-5 rounded-full object-cover shrink-0" alt="">
                                     <span><?= e($label) ?></span>
                                 </button>
@@ -147,7 +147,7 @@ $year = (int) date('Y');
             </nav>
 
             <!-- Botón Menú Hamburguesa (Mobile) -->
-            <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden text-white p-2 focus:outline-none flex items-center justify-center" data-i18n-aria="menu-open" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+            <button data-action="toggleMobileMenu" type="button" id="mobile-menu-btn" class="md:hidden text-white p-2 focus:outline-none flex items-center justify-center" data-i18n-aria="menu-open" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
                 <span id="mobile-menu-icon" class="material-symbols-outlined text-3xl transition-transform duration-300" aria-hidden="true">menu</span>
             </button>
 
@@ -167,7 +167,7 @@ $year = (int) date('Y');
 
                     <div class="grid grid-cols-2 gap-2">
                         <?php foreach (['es' => ['co', 'Español'], 'en' => ['us', 'English'], 'fr' => ['fr', 'Français'], 'it' => ['it', 'Italiano'], 'pt' => ['pt', 'Português']] as $code => [$flag, $label]): ?>
-                            <button type="button" onclick="selectMobileLang('<?= $code ?>')" lang="<?= $code ?>" class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs text-slate-200 hover:bg-primary/20 transition-all<?= $code === 'pt' ? ' col-span-2' : '' ?>">
+                            <button data-action="selectMobileLang" data-args="[&quot;<?= $code ?>&quot;]" type="button" lang="<?= $code ?>" class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs text-slate-200 hover:bg-primary/20 transition-all<?= $code === 'pt' ? ' col-span-2' : '' ?>">
                                 <img src="https://flagcdn.com/w40/<?= $flag ?>.png" width="20" height="20" loading="lazy" class="w-5 h-5 rounded-full object-cover" alt="">
                                 <span><?= e($label) ?></span>
                             </button>
@@ -186,7 +186,7 @@ $year = (int) date('Y');
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6 mb-6 md:mb-10">
             <div class="lg:col-span-8 grid grid-cols-2 gap-2 sm:gap-4 md:gap-6">
                 <?php foreach ($heroImages as $i => $n): ?>
-                    <div onclick="openGallery(<?= $i ?>)" onkeydown="cardKey(event, <?= $i ?>)" tabindex="0" role="button" class="gallery-card skeleton">
+                    <div data-on="click keydown" data-action="openGallery cardKey" data-args="[<?= $i ?>]" data-args-keydown="[&quot;$event&quot;, <?= $i ?>]" tabindex="0" role="button" class="gallery-card skeleton">
                         <img src="<?= e(imgThumb($n)) ?>"
                             srcset="<?= e(imgThumb($n)) ?> 640w, <?= e(imgFull($n)) ?> 1200w"
                             sizes="(min-width: 1024px) 33vw, 50vw"
@@ -201,7 +201,7 @@ $year = (int) date('Y');
             </div>
 
             <div class="lg:col-span-4">
-                <div onclick="openGallery(<?= $videoIndex ?>)" onkeydown="cardKey(event, <?= $videoIndex ?>)" tabindex="0" role="button" class="group relative w-full aspect-[4/5] sm:aspect-video lg:aspect-auto lg:h-full lg:min-h-[400px] overflow-hidden rounded-xl sm:rounded-premium bg-black skeleton cursor-pointer shadow-2xl">
+                <div data-on="click keydown" data-action="openGallery cardKey" data-args="[<?= $videoIndex ?>]" data-args-keydown="[&quot;$event&quot;, <?= $videoIndex ?>]" tabindex="0" role="button" class="group relative w-full aspect-[4/5] sm:aspect-video lg:aspect-auto lg:h-full lg:min-h-[400px] overflow-hidden rounded-xl sm:rounded-premium bg-black skeleton cursor-pointer shadow-2xl">
                     <!-- El video solo se descarga cuando entra en pantalla -->
                     <video id="hero-video" class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-1000" muted loop playsinline preload="none" data-src="<?= e(VIDEO_SRC) ?>" aria-hidden="true"></video>
                     <div class="absolute inset-0 bg-black/45"></div>
@@ -215,7 +215,7 @@ $year = (int) date('Y');
 
         <!-- PANORÁMICA -->
         <div class="mb-6 md:mb-10">
-            <div onclick="openGallery(<?= $panoramicIndex ?>)" onkeydown="cardKey(event, <?= $panoramicIndex ?>)" tabindex="0" role="button" class="pic-panoramic skeleton h-[170px] sm:h-auto sm:aspect-[1600/359] relative group overflow-hidden">
+            <div data-on="click keydown" data-action="openGallery cardKey" data-args="[<?= $panoramicIndex ?>]" data-args-keydown="[&quot;$event&quot;, <?= $panoramicIndex ?>]" tabindex="0" role="button" class="pic-panoramic skeleton h-[170px] sm:h-auto sm:aspect-[1600/359] relative group overflow-hidden">
                 <img data-src="<?= e(imgFull($panoramicImage)) ?>"
                     width="1600" height="359"
                     class="lazy-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
@@ -230,7 +230,7 @@ $year = (int) date('Y');
         <!-- CUADRÍCULA -->
         <div class="grid-symmetric">
             <?php foreach ($gridImages as $i => $n): $index = $gridStart + $i; ?>
-                <div onclick="openGallery(<?= $index ?>)" onkeydown="cardKey(event, <?= $index ?>)" tabindex="0" role="button" class="gallery-card skeleton reveal">
+                <div data-on="click keydown" data-action="openGallery cardKey" data-args="[<?= $index ?>]" data-args-keydown="[&quot;$event&quot;, <?= $index ?>]" tabindex="0" role="button" class="gallery-card skeleton reveal">
                     <img data-src="<?= e(imgThumb($n)) ?>"
                         data-srcset="<?= e(imgThumb($n)) ?> 640w, <?= e(imgFull($n)) ?> 1200w"
                         sizes="(min-width: 1024px) 33vw, 50vw"
@@ -383,9 +383,7 @@ $year = (int) date('Y');
     </footer>
 
     <!-- Lista de fotos y video para el visor (generada por PHP) -->
-    <script>
-        window.GALLERY_ITEMS = <?= json_encode($mediaItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
-    </script>
+    <?= page_data('GALLERY_ITEMS', $mediaItems) ?>
 
     <!-- LIBRERÍA QR (diferida: no bloquea la página) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>

@@ -47,6 +47,20 @@ if (!function_exists('flash_alert')) {
     }
 }
 
+if (!function_exists('page_data')) {
+    /**
+     * Entrega datos de PHP a JavaScript sin <script> en línea (la CSP no lo permite):
+     * después de esta llamada, window[$global] contiene $value para los scripts siguientes.
+     */
+    function page_data(string $global, mixed $value): string
+    {
+        $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
+        $v = @filemtime(APP_ROOT . '/js/core/page-data.js') ?: 1;
+        return '<script type="application/json" data-global="' . htmlspecialchars($global, ENT_QUOTES) . '">' . $json . '</script>'
+            . '<script src="/js/core/page-data.js?v=' . $v . '"></script>';
+    }
+}
+
 if (!function_exists('pdo')) {
     /** Conexión PDO compartida (una por petición). */
     function pdo(): PDO

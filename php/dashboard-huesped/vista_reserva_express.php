@@ -132,16 +132,8 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
         .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg { fill: #d4af37 !important; }
         .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg { fill: #e6c766 !important; }
     </style>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_forward,check,cloud_upload,delete,error,expand_more,info,person_add&amp;display=block" media="print" onload="this.media='all'">
-    <script>
-        (function () {
-            var ok = function () { document.documentElement.classList.add("ms-ok"); };
-            if (document.fonts && document.fonts.load) {
-                document.fonts.load('24px "Material Symbols Outlined"', "info").then(ok, ok);
-                setTimeout(ok, 3000);
-            } else { ok(); }
-        })();
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_forward,check,cloud_upload,delete,error,expand_more,info,person_add&amp;display=block" media="print" data-async-css>
+    <script src="/js/pages/huesped-vista-reserva-express-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/huesped-vista-reserva-express-1.js') ?: 1 ?>"></script>
 </head>
 
 <body class="bg-[#0b0b0b] text-white min-h-screen flex flex-col">
@@ -238,9 +230,9 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
                                 <p class="text-xs text-neutral-400" data-key="g_adults_age">Edad 13+</p>
                             </div>
                             <div class="flex items-center gap-3">
-                                <button type="button" onclick="updateGuest('adults', -1)" aria-label="- adults" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">-</button>
+                                <button data-action="updateGuest" data-args="[&quot;adults&quot;, -1]" type="button" aria-label="- adults" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">-</button>
                                 <input type="number" name="adults" id="adults" value="1" readonly aria-label="adults" class="w-10 text-center bg-transparent border-none font-bold p-0 text-white focus:ring-0">
-                                <button type="button" onclick="updateGuest('adults', 1)" aria-label="+ adults" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">+</button>
+                                <button data-action="updateGuest" data-args="[&quot;adults&quot;, 1]" type="button" aria-label="+ adults" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">+</button>
                             </div>
                         </div>
                         
@@ -250,9 +242,9 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
                                 <p class="text-xs text-neutral-400" data-key="g_children_age">Edad 2-12</p>
                             </div>
                             <div class="flex items-center gap-3">
-                                <button type="button" onclick="updateGuest('children', -1)" aria-label="- children" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">-</button>
+                                <button data-action="updateGuest" data-args="[&quot;children&quot;, -1]" type="button" aria-label="- children" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">-</button>
                                 <input type="number" name="children" id="children" value="0" readonly aria-label="children" class="w-10 text-center bg-transparent border-none font-bold p-0 text-white focus:ring-0">
-                                <button type="button" onclick="updateGuest('children', 1)" aria-label="+ children" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">+</button>
+                                <button data-action="updateGuest" data-args="[&quot;children&quot;, 1]" type="button" aria-label="+ children" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">+</button>
                             </div>
                         </div>
 
@@ -262,9 +254,9 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
                                 <p class="text-xs text-neutral-400" data-key="g_infants_age">Menos de 2 años</p>
                             </div>
                             <div class="flex items-center gap-3">
-                                <button type="button" onclick="updateGuest('infants', -1)" aria-label="- infants" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">-</button>
+                                <button data-action="updateGuest" data-args="[&quot;infants&quot;, -1]" type="button" aria-label="- infants" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">-</button>
                                 <input type="number" name="infants" id="infants" value="0" readonly aria-label="infants" class="w-10 text-center bg-transparent border-none font-bold p-0 text-white focus:ring-0">
-                                <button type="button" onclick="updateGuest('infants', 1)" aria-label="+ infants" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">+</button>
+                                <button data-action="updateGuest" data-args="[&quot;infants&quot;, 1]" type="button" aria-label="+ infants" class="w-9 h-9 rounded-full border border-gold-400/50 text-gold-300 font-bold flex items-center justify-center hover:bg-gold-400 hover:text-black transition-colors">+</button>
                             </div>
                         </div>
 
@@ -329,7 +321,7 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
                 <div class="bg-[#131313] rounded-2xl p-6 border border-[#2d2920] space-y-4">
                     <div class="flex justify-between items-center">
                         <h3 class="font-serif font-bold text-xl text-white" data-key="h_companions">Acompañantes</h3>
-                        <button type="button" onclick="addGuestField()" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+                        <button data-action="addGuestField" type="button" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
                             <span class="material-symbols-outlined text-sm">person_add</span> <span data-key="btn_add">Agregar</span>
                         </button>
                     </div>
@@ -373,7 +365,7 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
                     <div>
                         <label for="x-documento" class="text-xs font-bold text-neutral-400 uppercase mb-2 block" data-key="label_id_photo">Foto Cédula o Pasaporte</label>
                         <div class="relative border-2 border-dashed border-[#2d2920] rounded-xl p-6 text-center hover:border-gold-400 focus-within:border-gold-400 transition-colors bg-[#1b1a17]">
-                            <input id="x-documento" type="file" name="documento_id[]" required multiple accept="image/jpeg,image/png,image/webp,application/pdf" onchange="updateFileList(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                            <input data-on="change" data-action="updateFileList" data-args="[&quot;$el&quot;]" id="x-documento" type="file" name="documento_id[]" required multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                             <span class="material-symbols-outlined text-3xl text-gold-400 mb-2" aria-hidden="true">cloud_upload</span>
                             <p class="text-xs font-bold text-neutral-300" id="file-label" data-key="file_upload_text">Haz clic para subir archivos</p>
                             <div id="file-list" class="mt-2 text-[11px] text-gold-300 font-bold"></div>
@@ -396,11 +388,11 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
                 </div>
                 
                 <div class="flex-1 flex justify-end gap-3">
-                    <button type="button" id="btn-back" onclick="changeStep(-1)" class="hidden px-6 py-3 rounded-xl border border-[#2d2920] font-bold text-sm hover:border-gold-400 transition-colors">
+                    <button data-action="changeStep" data-args="[-1]" type="button" id="btn-back" class="hidden px-6 py-3 rounded-xl border border-[#2d2920] font-bold text-sm hover:border-gold-400 transition-colors">
                         <span data-key="btn_back">Atrás</span>
                     </button>
                     
-                    <button type="button" id="btn-next" onclick="changeStep(1)" class="px-8 py-3 rounded-xl bg-gold-400 text-black font-extrabold text-sm shadow-lg shadow-black/40 hover:bg-gold-300 transition-all flex items-center gap-2">
+                    <button data-action="changeStep" data-args="[1]" type="button" id="btn-next" class="px-8 py-3 rounded-xl bg-gold-400 text-black font-extrabold text-sm shadow-lg shadow-black/40 hover:bg-gold-300 transition-all flex items-center gap-2">
                         <span data-key="btn_next_short">Siguiente</span>
                         <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
                     </button>
@@ -415,206 +407,7 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
         </div>
     </form>
 
-    <script>
-        // CONFIGURACIÓN Y ESTADO
-        const basePrice = <?= (float) $apt['precio'] ?>;
-        const cleaningFee = <?php echo $cleaningFee; ?>;
-        const bookedRanges = <?php echo json_encode($rangos_ocupados, JSON_UNESCAPED_SLASHES); ?>;
-        let currentStep = 1;
-        let guests = { adults: 1, children: 0, infants: 0 };
-
-        // FLATPICKR (se crea cuando terminan de cargar los scripts diferidos)
-        let fp = null;
-        document.addEventListener('DOMContentLoaded', () => {
-        fp = flatpickr("#calendar-container", {
-            locale: ReservaI18n.lang === "en" ? "default" : ReservaI18n.lang,
-            inline: true,
-            minDate: "<?php echo date('Y-m-d'); ?>",
-            mode: "range",
-            dateFormat: "Y-m-d",
-            disable: bookedRanges,
-            // Marca en rojo solo los días ocupados (los pasados quedan apagados)
-            onDayCreate: function(_d, _s, inst, el) {
-                const ymd = inst.formatDate(el.dateObj, "Y-m-d");
-                if (bookedRanges.some(r => ymd >= r.from && ymd <= r.to)) el.classList.add("is-booked");
-            },
-            showMonths: 1,
-            animate: true,
-            onChange: function(selectedDates) {
-                if (selectedDates.length === 2) {
-                    document.getElementById('checkin').value = fp.formatDate(selectedDates[0], "Y-m-d");
-                    document.getElementById('checkout').value = fp.formatDate(selectedDates[1], "Y-m-d");
-                    calculatePrice(selectedDates[0], selectedDates[1]);
-                } else {
-                    document.getElementById('checkin').value = "";
-                    document.getElementById('checkout').value = "";
-                    hidePrice();
-                }
-            }
-        });
-        });
-
-        // FUNCIONES LÓGICAS
-        function calculatePrice(start, end) {
-            const diffTime = Math.abs(end - start);
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            
-            if (diffDays > 0) {
-                const subtotal = basePrice * diffDays;
-                const total = subtotal + cleaningFee;
-
-                // Update Hidden Input
-                document.getElementById('input_total_price').value = total;
-
-                // Update Preview Step 1
-                document.getElementById('prev-base').innerText = basePrice.toLocaleString('es-CO');
-                document.getElementById('prev-nights').innerText = diffDays;
-                document.getElementById('prev-subtotal').innerText = subtotal.toLocaleString('es-CO');
-                document.getElementById('prev-cleaning').innerText = cleaningFee.toLocaleString('es-CO');
-                document.getElementById('prev-total').innerText = total.toLocaleString('es-CO');
-                document.getElementById('price-preview').classList.remove('hidden');
-
-                // Update Footer
-                document.getElementById('footer-total-display').innerText = total.toLocaleString('es-CO');
-                document.getElementById('footer-price').classList.remove('hidden');
-                document.getElementById('footer-price').classList.add('flex');
-            }
-        }
-
-        function hidePrice() {
-            document.getElementById('price-preview').classList.add('hidden');
-            document.getElementById('footer-price').classList.add('hidden');
-            document.getElementById('footer-price').classList.remove('flex');
-        }
-
-        function updateGuest(type, delta) {
-            const input = document.getElementById(type);
-            let val = parseInt(input.value) + delta;
-            if (val < 0) val = 0;
-            if (type === 'adults' && val < 1) val = 1;
-            input.value = val;
-            guests[type] = val;
-        }
-
-        function changeStep(delta) {
-            const nextStep = currentStep + delta;
-            
-            // Validaciones
-            if (delta > 0) {
-                if (currentStep === 1) {
-                    if (!document.getElementById('checkin').value || !document.getElementById('checkout').value) {
-                        alert(ReservaI18n.t("alert_dates"));
-                        return;
-                    }
-                }
-                if (currentStep === 2) {
-                    // Validar campos requeridos html5
-                    const required = document.querySelectorAll('#step-2 [required]');
-                    let valid = true;
-                    required.forEach(el => {
-                        if (!el.value) {
-                            el.classList.add('border-red-500');
-                            valid = false;
-                        } else {
-                            el.classList.remove('border-red-500');
-                        }
-                    });
-                    if (!valid) {
-                        alert(ReservaI18n.t("alert_required"));
-                        return;
-                    }
-                }
-            }
-
-            // Cambiar vista
-            document.getElementById(`step-${currentStep}`).classList.add('hidden');
-            document.getElementById(`step-${nextStep}`).classList.remove('hidden');
-            
-            // Actualizar indicadores
-            document.querySelectorAll('.step-indicator').forEach(el => {
-                const step = parseInt(el.dataset.step);
-                const circle = el.querySelector('div');
-                const text = el.querySelector('span');
-                
-                const OFF = ['bg-[#1b1a17]', 'border', 'border-[#2d2920]', 'text-neutral-400'];
-                const ON = ['bg-gold-400', 'text-black'];
-                const DONE = ['bg-gold-400/20', 'text-gold-300', 'border', 'border-gold-400/50'];
-                circle.classList.remove(...OFF, ...ON, ...DONE);
-                text.classList.remove('text-gold-400', 'text-gold-300', 'text-neutral-400');
-                if (step === nextStep) {
-                    circle.classList.add(...ON);
-                    text.classList.add('text-gold-400');
-                } else if (step < nextStep) {
-                    circle.classList.add(...DONE); // Completado
-                    text.classList.add('text-gold-300');
-                } else {
-                    circle.classList.add(...OFF);
-                    text.classList.add('text-neutral-400');
-                }
-            });
-
-            currentStep = nextStep;
-
-            // Botones Footer
-            document.getElementById('btn-back').classList.toggle('hidden', currentStep === 1);
-            
-            if (currentStep === 3) {
-                document.getElementById('btn-next').classList.add('hidden');
-                document.getElementById('btn-submit').classList.remove('hidden');
-            } else {
-                document.getElementById('btn-next').classList.remove('hidden');
-                document.getElementById('btn-submit').classList.add('hidden');
-            }
-        }
-
-        function addGuestField() {
-            const container = document.getElementById('guests-list');
-            const div = document.createElement('div');
-            div.className = 'flex gap-2 animate-fade-in';
-            div.innerHTML = `
-                <input type="text" name="huespedes[]" maxlength="80" data-ph="placeholder_guest" placeholder="${ReservaI18n.t('placeholder_guest')}" class="flex-1 bg-[#1b1a17] border border-[#2d2920] rounded-xl p-3 text-sm focus:ring-gold-400 focus:border-gold-400 text-white placeholder:text-neutral-500">
-                <button type="button" onclick="this.parentElement.remove()" aria-label="Quitar" class="p-3 text-red-400 hover:bg-red-500/10 rounded-xl transition-colors">
-                    <span class="material-symbols-outlined">delete</span>
-                </button>
-            `;
-            container.appendChild(div);
-        }
-
-        // Detalles del banco solo con transferencia (y obligatorios en ese caso)
-        function toggleBankInput() {
-            const box = document.getElementById('bank-input-container');
-            const transfer = document.querySelector('input[name="metodo_pago"][value="transferencia"]').checked;
-            box.classList.toggle('hidden', !transfer);
-            box.querySelectorAll('[data-req-transfer]').forEach(el => {
-                el.required = transfer;
-                if (!transfer) el.value = '';
-            });
-        }
-        document.querySelectorAll('input[name="metodo_pago"]').forEach(r => r.addEventListener('change', toggleBankInput));
-
-        // Cambiar el idioma del calendario cuando cambia el idioma del panel
-        document.addEventListener('reserva:lang', (e) => {
-            const l = e.detail.lang;
-            if (fp) fp.set('locale', l === 'en' ? 'default' : l);
-            const input = document.querySelector('input[name="documento_id[]"]');
-            if (input && input.files.length) updateFileList(input);
-        });
-        function updateFileList(input) {
-            const list = document.getElementById('file-list');
-            const label = document.getElementById('file-label');
-            if (input.files.length > 0) {
-                label.innerText = input.files.length + " " + ReservaI18n.t("files_selected");
-                list.textContent = '';
-                Array.from(input.files).forEach(f => {
-                    const d = document.createElement('div');
-                    d.textContent = '• ' + f.name;
-                    list.appendChild(d);
-                });
-            } else {
-                label.innerText = ReservaI18n.t("file_upload_text");
-                list.innerHTML = "";
-            }
-        }
-    </script>
+    <?= page_data('__RESERVA__', ['basePrice' => (float) $apt['precio'], 'cleaningFee' => $cleaningFee, 'bookedRanges' => $rangos_ocupados, 'hoy' => date('Y-m-d')]) ?>
+    <script src="/js/pages/huesped-vista-reserva-express.js?v=<?= @filemtime(APP_ROOT . '/js/pages/huesped-vista-reserva-express.js') ?: 1 ?>"></script>
 </body>
 </html>
