@@ -141,7 +141,8 @@ $jsonLd = [
     <link rel="dns-prefetch" href="https://flagcdn.com">
 
     <!-- Imagen principal de la portada y fuente de íconos: se piden primero -->
-    <link rel="preload" as="image" href="/public/img/santa-marta-frente-al-mar-1920.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="/public/img/santa-marta-frente-al-mar-movil.webp" media="(max-width: 640px) and (orientation: portrait)" fetchpriority="high">
+    <link rel="preload" as="image" imagesrcset="/public/img/santa-marta-frente-al-mar-1280.webp 1280w, /public/img/santa-marta-frente-al-mar-1920.webp 1920w" imagesizes="100vw" media="(min-width: 641px), (orientation: landscape)" fetchpriority="high">
     <link rel="preload" as="font" type="font/woff2" href="/public/fonts/material-symbols-outlined.woff2" crossorigin>
 
     <!-- Íconos Material Symbols servidos desde el propio sitio (solo los que usa la página).
@@ -366,8 +367,14 @@ $jsonLd = [
             if (count($apartamentos) > 0) {
                 $stmtGaleria = pdo()->prepare("SELECT ruta FROM galeria_apartamentos WHERE apartamento_id = ? AND tipo = 'imagen' ORDER BY orden ASC LIMIT 3");
             ?>
-                <!-- De izquierda a derecha: en el celular se deslizan; desde md van lado a lado (2 por fila, centradas) -->
-                <div class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-pl-4 px-4 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center md:gap-6 md:overflow-visible md:px-8 md:pb-0 lg:gap-8">
+                <?php
+                // Un solo apartamento: tarjeta grande y horizontal (galería + ficha).
+                // Dos o más: tarjetas verticales de izquierda a derecha, algo más pequeñas; en el celular se deslizan.
+                $unSolo = count($apartamentos) === 1;
+                ?>
+                <div class="<?= $unSolo
+                    ? 'px-4 md:px-8'
+                    : 'flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-pl-4 px-4 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-auto md:max-w-6xl md:flex-wrap md:justify-center md:gap-6 md:overflow-visible md:px-8 md:pb-0 lg:gap-10' ?>">
                     <?php
                     foreach ($apartamentos as $row) {
                         $aptId = (int) $row['id'];
@@ -386,7 +393,88 @@ $jsonLd = [
                             ['single_bed', $row['cama'], 'apt_beds'],
                         ];
                     ?>
-                        <article class="group relative flex w-[85%] sm:w-[70%] flex-none snap-start flex-col overflow-hidden rounded-[1.75rem] border border-[#2d2920] bg-gradient-to-b from-[#171613] via-[#121212] to-[#0d0d0d] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] hover:border-gold-400/40 transition-colors duration-500 md:w-[calc(50%-0.75rem)] lg:w-[calc(50%-1rem)]">
+                        <?php if ($unSolo): ?>
+                    <article class="group relative grid lg:grid-cols-12 rounded-[2rem] bg-gradient-to-br from-[#171613] via-[#121212] to-[#0d0d0d] border border-[#2d2920] hover:border-gold-400/40 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] transition-colors duration-500 overflow-hidden">
+                        <!-- Línea dorada superior -->
+                        <span class="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true"></span>
+
+                        <!-- Galería en mosaico -->
+                        <div class="lg:col-span-7 p-3 sm:p-4">
+                            <div class="grid grid-cols-3 grid-rows-3 gap-3 h-72 sm:h-[26rem] lg:h-full lg:min-h-[30rem]">
+                                <a href="<?= h($aptLink) ?>" class="relative col-span-3 sm:col-span-2 row-span-3 rounded-[1.5rem] overflow-hidden bg-[#1b1a17]">
+                                    <img src="<?= h(aptImage((string) $row['imagen_principal'])) ?>"
+                                        alt="<?= h($aptTitle) ?>"
+                                        loading="lazy" decoding="async" width="900" height="600"
+                                        class="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105">
+                                    <span class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/20" aria-hidden="true"></span>
+                                    <span class="absolute top-4 left-4 flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-md border border-gold-400/30 px-3.5 py-1.5 text-[11px] font-bold tracking-wide text-white">
+                                        <span class="material-symbols-outlined text-gold-400 text-sm" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
+                                        <?php if ($tieneResenas): ?>
+                                            <?= number_format((float) $row['promedio_calificacion'], 1) ?>
+                                        <?php else: ?>
+                                            <span class="uppercase tracking-[0.2em] text-gold-300" data-i18n="apt_new"><?= t('apt_new') ?></span>
+                                        <?php endif; ?>
+                                    </span>
+                                </a>
+
+                                <?php for ($i = 0; $i < 3; $i++): ?>
+                                    <div class="hidden sm:block relative rounded-2xl overflow-hidden bg-[#1b1a17]">
+                                        <?php if (isset($galeria_imgs[$i])): ?>
+                                            <img src="<?= h($galeria_imgs[$i]) ?>" alt="<?= t('apt_photo') ?> <?= $i + 2 ?>" data-i18n-alt="apt_photo" data-alt-suffix="<?= $i + 2 ?>"
+                                                loading="lazy" decoding="async" width="300" height="200"
+                                                class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-110">
+                                        <?php else: ?>
+                                            <span class="absolute inset-0 flex items-center justify-center">
+                                                <span class="material-symbols-outlined text-white/10 text-lg" aria-hidden="true">image</span>
+                                            </span>
+                                        <?php endif; ?>
+                                        <?php if ($i === 2): ?>
+                                            <a href="<?= h($aptLink) ?>" class="absolute inset-0 flex items-center justify-center bg-black/55 hover:bg-black/40 transition-colors">
+                                                <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-white border-b border-gold-400 pb-1" data-i18n="apt_gallery"><?= t('apt_gallery') ?></span>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endfor; ?>
+                            </div>
+                        </div>
+
+                        <!-- Ficha -->
+                        <div class="lg:col-span-5 flex flex-col px-6 pb-8 pt-4 sm:px-10 sm:pb-10 lg:pl-6 lg:pr-12 lg:py-12">
+                            <p class="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-400 leading-relaxed"><?= h($row['ubicacion']) ?></p>
+                            <h3 class="mt-3 font-serif text-3xl md:text-4xl font-bold text-white leading-tight">
+                                <a href="<?= h($aptLink) ?>" class="hover:text-gold-300 transition-colors"><?= h($aptTitle) ?></a>
+                            </h3>
+                            <span class="block w-12 h-px bg-gold-400 my-7" aria-hidden="true"></span>
+
+                            <ul class="grid grid-cols-2 gap-px rounded-2xl overflow-hidden border border-[#2d2920] bg-[#2d2920]">
+                                <?php foreach ($amenidades as [$icono, $valor, $clave]): ?>
+                                    <li class="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-3 bg-[#131313] px-4 py-4">
+                                        <span class="flex size-9 sm:size-10 flex-none items-center justify-center rounded-full border border-gold-400/30 bg-gold-400/[0.07]">
+                                            <span class="material-symbols-outlined text-gold-400 text-[20px]" aria-hidden="true"><?= $icono ?></span>
+                                        </span>
+                                        <div class="min-w-0 leading-tight">
+                                            <span class="block text-lg font-bold text-white"><?= h($valor) ?></span>
+                                            <span class="block text-[10px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.15em] text-neutral-400" data-i18n="<?= $clave ?>"><?= t($clave) ?></span>
+                                        </div>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+
+                            <div class="mt-auto pt-9">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.25em] text-neutral-500" data-i18n="apt_from"><?= t('apt_from') ?></p>
+                                <p class="mt-1 flex items-baseline gap-2">
+                                    <span class="font-serif text-4xl md:text-[2.75rem] font-bold text-gold-300">$<?= number_format((float) $row['precio'], 0, ',', '.') ?></span>
+                                    <span class="text-sm text-neutral-400" data-i18n="apt_night"><?= t('apt_night') ?></span>
+                                </p>
+                                <div class="mt-7 flex flex-col sm:flex-row gap-3">
+                                    <a href="<?= h($aptLink) ?>" class="flex-1 text-center whitespace-nowrap rounded-full bg-gold-400 hover:bg-gold-300 px-5 py-4 text-xs font-extrabold uppercase tracking-[0.16em] text-black shadow-lg shadow-gold-400/10 transition-colors" data-i18n="apt_book_now"><?= t('apt_book_now') ?></a>
+                                    <a href="<?= h($aptLink) ?>" class="flex-1 text-center whitespace-nowrap rounded-full border border-gold-400/40 hover:border-gold-400 hover:bg-gold-400/10 px-5 py-4 text-xs font-bold uppercase tracking-[0.16em] text-gold-300 transition-colors" data-i18n="apt_gallery"><?= t('apt_gallery') ?></a>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                        <?php else: ?>
+                        <article class="group relative flex w-[85%] sm:w-[70%] flex-none snap-start flex-col overflow-hidden rounded-[1.75rem] border border-[#2d2920] bg-gradient-to-b from-[#171613] via-[#121212] to-[#0d0d0d] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] hover:border-gold-400/40 transition-colors duration-500 md:w-[calc(50%-0.75rem)] lg:w-[calc(50%-1.25rem)]">
                             <!-- Línea dorada superior -->
                             <span class="absolute inset-x-10 top-0 z-10 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" aria-hidden="true"></span>
 
@@ -465,6 +553,7 @@ $jsonLd = [
                                 </div>
                             </div>
                         </article>
+                        <?php endif; ?>
                     <?php } ?>
                 </div>
             <?php

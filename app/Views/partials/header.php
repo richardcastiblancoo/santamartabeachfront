@@ -371,11 +371,20 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
 
 <main>
     <section class="hero relative w-full min-h-screen flex items-center justify-center overflow-hidden">
-        <!-- Portada: foto fija (336 KB) en lugar del video de 18 MB -->
+        <!--
+            Portada: foto fija en lugar del video de 18 MB. En el celular vertical solo se ve la franja
+            central de la foto, así que baja un recorte de 600 px (117 KB) con la misma nitidez; el resto
+            de pantallas elige entre 1280 y 1920 px. Las mismas reglas están en el preload de index.php.
+        -->
         <div class="absolute inset-0 z-0 overflow-hidden">
-            <img src="/public/img/santa-marta-frente-al-mar-1920.webp" width="1920" height="991" fetchpriority="high"
-                alt="<?= t('hero_img_alt') ?>" data-i18n-alt="hero_img_alt"
-                class="hero-img absolute inset-0 h-full w-full object-cover">
+            <picture>
+                <source media="(max-width: 640px) and (orientation: portrait)" srcset="/public/img/santa-marta-frente-al-mar-movil.webp" width="600" height="991">
+                <img src="/public/img/santa-marta-frente-al-mar-1920.webp"
+                    srcset="/public/img/santa-marta-frente-al-mar-1280.webp 1280w, /public/img/santa-marta-frente-al-mar-1920.webp 1920w"
+                    sizes="100vw" width="1920" height="991" fetchpriority="high"
+                    alt="<?= t('hero_img_alt') ?>" data-i18n-alt="hero_img_alt"
+                    class="hero-img absolute inset-0 h-full w-full object-cover">
+            </picture>
             <!-- Velos para que el texto y el formulario se lean sobre la foto -->
             <div class="absolute inset-0 z-10 bg-gradient-to-r from-black/70 via-black/25 to-black/10" aria-hidden="true"></div>
             <div class="absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-black/60 to-transparent" aria-hidden="true"></div>
