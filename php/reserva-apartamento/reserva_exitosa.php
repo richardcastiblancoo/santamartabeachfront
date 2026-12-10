@@ -50,6 +50,9 @@ if ($id_reserva > 0) {
         <div class="flex items-center gap-2">
             <button data-action="setLanguage" data-args="[&quot;es&quot;]" type="button" id="btn-es" class="lang-btn active" title="Español"><img src="/assets/img/flags/co-40.png" alt="Español" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
             <button data-action="setLanguage" data-args="[&quot;en&quot;]" type="button" id="btn-en" class="lang-btn" title="English"><img src="/assets/img/flags/us-40.png" alt="English" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
+            <button data-action="setLanguage" data-args="[&quot;fr&quot;]" type="button" id="btn-fr" class="lang-btn" title="Français"><img src="/assets/img/flags/fr-40.png" alt="Français" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
+            <button data-action="setLanguage" data-args="[&quot;it&quot;]" type="button" id="btn-it" class="lang-btn" title="Italiano"><img src="/assets/img/flags/it-40.png" alt="Italiano" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
+            <button data-action="setLanguage" data-args="[&quot;pt&quot;]" type="button" id="btn-pt" class="lang-btn" title="Português"><img src="/assets/img/flags/pt-40.png" alt="Português" width="24" height="16" class="w-6 h-4 object-cover rounded-sm"></button>
         </div>
         <div class="h-4 w-px bg-[#2d2920]"></div>
         <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-400" data-key="status_title">Estado de Solicitud</span>
@@ -89,7 +92,7 @@ if ($id_reserva > 0) {
         </div>
 
         <p class="text-sm text-neutral-400 mb-8 italic">
-            En tu correo electrónico llegará la confirmación de tu reserva. ¿Tienes alguna duda o necesitas más información? <a href="mailto:17clouds@gmail.com" class="text-gold-300 hover:text-gold-200 not-italic">17clouds@gmail.com</a> | <a href="tel:+573183813381" class="text-gold-300 hover:text-gold-200 not-italic">+57 318 3813381</a>.
+            <span data-key="footer_note">En tu correo electrónico llegará la confirmación de tu reserva. ¿Tienes alguna duda o necesitas más información?</span> <a href="mailto:17clouds@gmail.com" class="text-gold-300 hover:text-gold-200 not-italic">17clouds@gmail.com</a> | <a href="tel:+573183813381" class="text-gold-300 hover:text-gold-200 not-italic">+57 318 3813381</a>.
         </p>
 
         <?php if ($isEmbed): ?>

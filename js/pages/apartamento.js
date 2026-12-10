@@ -135,7 +135,7 @@ document.addEventListener('keydown', function(e) {
 // --- 3. LÓGICA DE RESERVA Y PRECIOS ---
 const basePrice = window.__APT_PAGE__.precio;
 const maxCapacity = 8;
-const cleaningFee = 80000;
+const cleaningFee = window.__APT_PAGE__.limpieza; // App\Models\Reserva::TARIFA_LIMPIEZA
 
 let guests = {
     adults: 1,

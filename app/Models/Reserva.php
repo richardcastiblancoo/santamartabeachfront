@@ -12,7 +12,7 @@ use DateTimeImmutable;
 final class Reserva
 {
     /** Tarifa de limpieza (COP), igual en todas las páginas. */
-    public const TARIFA_LIMPIEZA = 80000;
+    public const TARIFA_LIMPIEZA = 100000;
     public const MAX_NOCHES = 90;
     public const MAX_DOCUMENTOS = 10;
 

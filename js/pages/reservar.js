@@ -75,3 +75,18 @@ document.addEventListener('reserva:lang', () => {
     if (input) updateFileList(input);
 });
 
+
+// Antes de enviar: el captcha de Cloudflare ("no soy robot") debe estar resuelto
+document.getElementById('reservaForm').addEventListener('submit', (e) => {
+    const widget = document.querySelector('#reservaForm .cf-turnstile');
+    if (!widget) return;
+    const token = document.querySelector('#reservaForm [name="cf-turnstile-response"]');
+    const error = document.getElementById('captcha-error');
+    if (!token || token.value === '') {
+        e.preventDefault();
+        error.classList.remove('hidden');
+        widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+        error.classList.add('hidden');
+    }
+});

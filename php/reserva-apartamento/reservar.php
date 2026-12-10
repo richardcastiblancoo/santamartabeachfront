@@ -112,6 +112,8 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_back,cloud_upload,delete,expand_more,info,person_add&amp;display=block" media="print" data-async-css>
     <script src="/js/pages/huesped-vista-reserva-express-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/huesped-vista-reserva-express-1.js') ?: 1 ?>"></script>
     <script src="/js/reserva-i18n.js?v=<?= @filemtime(APP_ROOT . '/js/reserva-i18n.js') ?: 1 ?>" defer></script>
+    <!-- Cloudflare Turnstile ("no soy robot") -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 
 <body class="bg-[#0b0b0b] text-neutral-100 antialiased">
@@ -146,7 +148,7 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
                     </div>
                 </div>
 
-                <?php $erroresReserva = ['fechas' => 'Esas fechas ya no están disponibles o no son válidas. Elige otras fechas.', 'datos' => 'Revisa tu nombre, apellido y correo electrónico.', 'documentos' => 'Revisa los documentos: solo se aceptan fotos (JPG, PNG, WEBP) o PDF de hasta 8 MB, máximo 10 archivos.', 'apartamento' => 'El apartamento no existe.'];
+                <?php $erroresReserva = ['fechas' => 'Esas fechas ya no están disponibles o no son válidas. Elige otras fechas.', 'datos' => 'Revisa tu nombre, apellido y correo electrónico.', 'documentos' => 'Revisa los documentos: solo se aceptan fotos (JPG, PNG, WEBP) o PDF de hasta 8 MB, máximo 10 archivos.', 'apartamento' => 'El apartamento no existe.', 'politicas' => 'Debes aceptar la política de privacidad y los términos para enviar tu reserva.', 'captcha' => 'Confirma que no eres un robot e inténtalo de nuevo.'];
                 $msgReserva = App\Core\Session::flash('reserva_error') ?? ($erroresReserva[$_GET['error'] ?? ''] ?? null);
                 if ($msgReserva): ?><p role="alert" class="mb-4 rounded-2xl border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-200"><?= e($msgReserva) ?></p><?php endif; ?>
                 <form action="procesar_reserva.php" method="POST" enctype="multipart/form-data" id="reservaForm">
@@ -248,6 +250,15 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
 
                                 <?= rf_cuenta_devolucion($rfc) ?>
                                 <?= rf_bancos_datalist() ?>
+                            </div>
+
+                            <div class="space-y-5">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="checkbox" name="acepta_politicas" value="1" required class="mt-0.5 size-5 flex-none rounded border-neutral-500 bg-[#0b0b0b] text-gold-400 focus:ring-gold-400 focus:ring-offset-[#131313]">
+                                    <span class="text-sm text-neutral-300 leading-relaxed"><span data-key="accept_pre">Acepto la </span><a href="/php/politica-terminos/politica-privacidad.php" target="_blank" rel="noopener" class="font-bold text-gold-400 underline underline-offset-2 hover:text-gold-300" data-key="accept_link">política de privacidad y los términos y condiciones</a></span>
+                                </label>
+                                <div class="cf-turnstile min-h-[65px]" data-sitekey="<?= e(App\Services\Turnstile::siteKey() ?: '0x4AAAAAADOhGMjKIxGqA8YD') ?>" data-theme="dark"></div>
+                                <p id="captcha-error" role="alert" class="hidden text-sm text-red-300" data-key="err_captcha">Confirma que no eres un robot.</p>
                             </div>
 
                             <div class="flex gap-4">

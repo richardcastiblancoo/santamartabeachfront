@@ -25,76 +25,11 @@ window.toggleMobileMenu = toggleMobileMenu;
 
 /**
  * ==========================================
- * MAPA Y TESTIMONIOS
+ * TESTIMONIOS
  * ==========================================
  */
 
-/**
- * Inicializa la animación secuencial de Leaflet (Mapa interactivo).
- */
-function initMapAnimation() {
-  const mapContainer = document.getElementById("map-ubicacion");
-  if (!mapContainer) return;
-
-  if (typeof L === "undefined") return;
-
-  // Verificar si existen las traducciones necesarias
-  if (
-    typeof translations === "undefined" ||
-    typeof currentLang === "undefined"
-  ) {
-    // Si no están definidas, no ejecutar la animación para evitar errores
-    return;
-  }
-
-  const coordsFinal = [11.1911119, -74.2311344];
-
-  const map = L.map("map-ubicacion", {
-    zoomControl: false,
-    attributionControl: false,
-    scrollWheelZoom: false,
-  }).setView([20, 0], 2);
-
-  L.tileLayer("https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}", {
-    maxZoom: 20,
-    subdomains: ["mt0", "mt1", "mt2", "mt3"],
-  }).addTo(map);
-
-  const markerLayer = L.layerGroup().addTo(map);
-
-  async function sequence() {
-    while (true) {
-      if (typeof translations === "undefined") break;
-
-      const m = translations[currentLang].map;
-      const status = document.getElementById("map-status");
-
-      if (status) status.innerText = m.planet;
-      map.setView([20, 0], 2);
-      markerLayer.clearLayers();
-      await new Promise((r) => setTimeout(r, 3000));
-
-      if (status) status.innerText = m.country;
-      map.flyTo([4.5709, -74.2973], 6, { duration: 3 });
-      await new Promise((r) => setTimeout(r, 4500));
-
-      if (status) status.innerText = m.arriving;
-      map.flyTo(coordsFinal, 18, { duration: 4 });
-      await new Promise((r) => setTimeout(r, 5000));
-
-      L.marker(coordsFinal)
-        .addTo(markerLayer)
-        .bindPopup(
-          `<div class="text-center"><b>${m.popup_title}</b><br>${m.popup_desc}</div>`,
-        )
-        .openPopup();
-      if (status) status.innerText = m.destination;
-
-      await new Promise((r) => setTimeout(r, 10000));
-    }
-  }
-  sequence();
-}
+// El mapa de la sección Ubicación vive en js/pages/index-4.js (globo 3D con MapLibre).
 
 // Testimonios: las 2 copias ya vienen en el HTML (app/Views/partials/testimonios.php); antes se
 // duplicaban aquí con JS, lo que costaba ~100 ms en móviles.
@@ -106,9 +41,6 @@ function initMapAnimation() {
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Configuración inicial
-  initMapAnimation();
-
   // Listener para el menú desplegable de idiomas
   const langBtn = document.getElementById("langBtn");
   if (langBtn) {

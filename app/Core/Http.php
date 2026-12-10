@@ -53,7 +53,7 @@ final class Http
             "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
             "img-src 'self' data: blob: https:",
             "media-src 'self' blob:",
-            "connect-src 'self' $cdn $clerk https://clerk-telemetry.com https://cloudflareinsights.com https://www.google-analytics.com",
+            "connect-src 'self' $cdn $clerk https://tiles.openfreemap.org https://clerk-telemetry.com https://cloudflareinsights.com https://www.google-analytics.com",
             "frame-src 'self' $clerk https://challenges.cloudflare.com https://www.google.com https://maps.google.com https://www.youtube.com",
             "worker-src 'self' blob:",
             "object-src 'none'",

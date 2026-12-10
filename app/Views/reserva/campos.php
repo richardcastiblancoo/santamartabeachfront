@@ -52,15 +52,15 @@ const RF_PRODUCTOS_PAGO = [
 ];
 
 const RF_TIPOS_CUENTA = [
-    'Ahorros'          => 'acc_savings',
-    'Corriente'        => 'acc_checking',
-    'Nequi/Daviplata'  => 'acc_wallet',
+    'Ahorros'   => 'acc_savings',
+    'Corriente' => 'acc_checking',
+    'Crédito'   => 'acc_credit',
 ];
 
 const RF_BANCOS = [
     'Bancolombia', 'Davivienda', 'Banco de Bogotá', 'BBVA Colombia', 'Banco de Occidente',
     'Banco Popular', 'Banco AV Villas', 'Scotiabank Colpatria', 'Banco Caja Social', 'Itaú',
-    'Banco Falabella', 'Banco Agrario', 'Nequi', 'Daviplata', 'Nu Colombia', 'Lulo Bank',
+    'Banco Falabella', 'Banco Agrario', 'Nu Colombia', 'Lulo Bank',
 ];
 
 function rf_e(string $s): string
@@ -181,7 +181,7 @@ function rf_detalles_banco(array $c): string
         <div class="rf-grid">
             <div class="rf-field">
                 <label class="{$l}" data-key="label_bank_name">Banco o entidad</label>
-                <input type="text" name="banco_nombre" list="rf-bancos" maxlength="60" data-ph="ph_bank" placeholder="Ej: Bancolombia, Davivienda, Nequi…" class="{$i}" data-req-transfer>
+                <input type="text" name="banco_nombre" list="rf-bancos" maxlength="60" data-ph="ph_bank" placeholder="Ej: Bancolombia, Davivienda, BBVA…" class="{$i}" data-req-transfer>
             </div>
             <div class="rf-field">
                 <label class="{$l}" data-key="label_bank_product">Medio de pago</label>
@@ -215,7 +215,7 @@ function rf_cuenta_devolucion(array $c): string
         <div class="rf-grid">
             <div class="rf-field">
                 <label class="{$l}" data-key="label_refund_bank">Banco</label>
-                <input type="text" name="dev_banco" list="rf-bancos" maxlength="60" data-ph="ph_bank" placeholder="Ej: Bancolombia, Davivienda, Nequi…" class="{$i}">
+                <input type="text" name="dev_banco" list="rf-bancos" maxlength="60" data-ph="ph_bank" placeholder="Ej: Bancolombia, Davivienda, BBVA…" class="{$i}">
             </div>
             <div class="rf-field">
                 <label class="{$l}" data-key="label_refund_type">Tipo de cuenta</label>

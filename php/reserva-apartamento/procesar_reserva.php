@@ -22,6 +22,7 @@ use App\Core\RateLimiter;
 use App\Core\Session;
 use App\Core\Upload;
 use App\Models\Reserva;
+use App\Services\Turnstile;
 
 Http::requireMethod('POST');
 
@@ -39,6 +40,17 @@ $volver = static function (string $error) use ($id_apartamento, $isEmbed): never
 
 // Máximo 5 solicitudes de reserva por IP cada hora
 RateLimiter::throttle('reserva:' . Http::clientIp(), 5, 3600);
+
+// Formulario público (reservar.php): aceptar la política y pasar el captcha de Cloudflare.
+// La reserva exprés del huésped (embed) exige sesión iniciada y no los lleva.
+if (!$isEmbed) {
+    if (($_POST['acepta_politicas'] ?? '') !== '1') {
+        $volver('politicas');
+    }
+    if (!Turnstile::verify($_POST['cf-turnstile-response'] ?? null)) {
+        $volver('captcha');
+    }
+}
 
 // 1. Datos básicos
 $checkin = (string) ($_POST['checkin'] ?? '');

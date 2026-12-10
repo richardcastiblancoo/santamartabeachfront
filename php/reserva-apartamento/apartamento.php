@@ -1203,6 +1203,7 @@ $verTw  = @filemtime(__DIR__ . '/../../css/apartamento-tailwind.min.css') ?: 1;
         'id' => (int) $id_apartamento,
         'titulo' => $apartamento['titulo'] ?? 'Apartamento',
         'precio' => (float) $apartamento['precio'],
+        'limpieza' => App\Models\Reserva::TARIFA_LIMPIEZA,
         'ocupadas' => $rangos_ocupados,
         'galeria' => $galeriaJs,
         'embed' => (bool) $isEmbed,
