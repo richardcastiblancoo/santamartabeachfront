@@ -370,21 +370,24 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
 </div>
 
 <main>
-    <section class="relative w-full min-h-screen flex items-center justify-center overflow-hidden">
-        <div class="absolute inset-0 z-0">
-            <div class="absolute inset-0 bg-black/20 z-10"></div>
-            <!--
-                El video (18 MB) ya no bloquea la carga: primero se ve el póster (75 KB)
-                y el video empieza a descargarse cuando la página terminó de cargar.
-            -->
-            <video id="hero-video" class="w-full h-full object-cover" muted loop playsinline preload="none"
-                poster="/public/img/hero-poster.webp"
-                data-src="/public/video/santamarta-video-tayrona.mp4"
-                data-i18n-aria="video_label" aria-label="<?= t('video_label') ?>"></video>
+    <section class="hero relative w-full min-h-screen flex items-center justify-center overflow-hidden">
+        <!-- Portada: foto fija (336 KB) en lugar del video de 18 MB -->
+        <div class="absolute inset-0 z-0 overflow-hidden">
+            <img src="/public/img/santa-marta-frente-al-mar-1920.webp" width="1920" height="991" fetchpriority="high"
+                alt="<?= t('hero_img_alt') ?>" data-i18n-alt="hero_img_alt"
+                class="hero-img absolute inset-0 h-full w-full object-cover">
+            <!-- Velos para que el texto y el formulario se lean sobre la foto -->
+            <div class="absolute inset-0 z-10 bg-gradient-to-r from-black/70 via-black/25 to-black/10" aria-hidden="true"></div>
+            <div class="absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-black/60 to-transparent" aria-hidden="true"></div>
+            <div class="absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-[#0a0a0a]/80 to-transparent" aria-hidden="true"></div>
         </div>
 
-        <div class="relative z-20 w-full max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center pt-24 pb-12">
+        <div class="relative z-20 w-full max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center pt-28 pb-32 md:pb-44">
             <div class="text-left">
+                <p class="mb-6 inline-flex items-center gap-2.5 rounded-full border border-gold-400/40 bg-black/40 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.3em] text-gold-300 backdrop-blur-md">
+                    <span class="size-1.5 rounded-full bg-gold-400" aria-hidden="true"></span>
+                    Playa Salguero · Santa Marta
+                </p>
                 <h1 class="hero-title font-black text-white drop-shadow-xl text-3xl md:text-5xl" data-i18n-html="hero_title_html"><?= t_html('hero_title_html') ?></h1>
                 <p class="text-white text-sm md:text-base mt-6 max-w-sm leading-relaxed drop-shadow-lg" data-i18n="hero_sub">
                     <?= t('hero_sub') ?>
@@ -439,8 +442,28 @@ $langHref = static fn(string $code): string => $code === I18N_DEFAULT ? '/' : '/
                 </div>
             </div>
         </div>
+
+        <!-- Recorte curvo con filo dorado: la foto se funde con la sección siguiente (#0a0a0a) -->
+        <svg class="absolute inset-x-0 bottom-0 z-20 h-16 w-full sm:h-24 md:h-32" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <linearGradient id="hero-filo" x1="0" x2="1" y1="0" y2="0">
+                    <stop offset="0" stop-color="#d4af37" stop-opacity="0" />
+                    <stop offset=".45" stop-color="#e6c766" stop-opacity=".9" />
+                    <stop offset="1" stop-color="#d4af37" stop-opacity="0" />
+                </linearGradient>
+            </defs>
+            <path d="M0 70 C 300 140 560 10 900 46 C 1160 74 1320 104 1440 60 L1440 140 L0 140 Z" fill="#0a0a0a" />
+            <path d="M0 70 C 300 140 560 10 900 46 C 1160 74 1320 104 1440 60" fill="none" stroke="url(#hero-filo)" stroke-width="2" vector-effect="non-scaling-stroke" />
+        </svg>
     </section>
 </main>
+
+<style>
+    /* Acercamiento lento de la foto de portada */
+    .hero-img { transform-origin: 60% 45%; animation: hero-zoom 22s cubic-bezier(.2, .6, .3, 1) both; }
+    @keyframes hero-zoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .hero-img { animation: none; } }
+</style>
 
 <!-- Calendario de fechas (diferido: no bloquea la página) -->
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>

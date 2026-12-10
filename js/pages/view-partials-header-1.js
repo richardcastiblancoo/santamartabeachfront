@@ -1,22 +1,4 @@
 // Extraído de app/Views/partials/header.php (antes era un <script> dentro del HTML; la CSP ya no permite JavaScript en línea).
-// ---------- Video de portada: se descarga cuando la página ya cargó ----------
-(function() {
-    const video = document.getElementById('hero-video');
-    if (!video) return;
-    const saveData = navigator.connection && navigator.connection.saveData;
-    if (saveData) return; // modo ahorro de datos: solo el póster
-    const start = () => {
-        if (!video.dataset.src) return;
-        video.src = video.dataset.src;
-        video.removeAttribute('data-src');
-        video.autoplay = true;
-        const p = video.play();
-        if (p && p.catch) p.catch(() => {});
-    };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
-})();
-
 // ---------- Calendario (flatpickr) traducido ----------
 let datePicker = null;
 

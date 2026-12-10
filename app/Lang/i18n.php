@@ -62,6 +62,7 @@ function i18n_strings(): array
             'hero_title_html' => 'Vive&nbsp;&nbsp;y&nbsp;&nbsp;<span class="text-gold-400 italic">Disfruta</span> la experiencia en<br><span class="text-gold-300">Santa Marta frente al mar</span>',
             'hero_sub'        => 'Exclusividad y Confort en los Mejores Apartamentos de la Costa Caribeña Colombiana.',
             'video_label'     => 'Video aéreo del Parque Tayrona en Santa Marta',
+            'hero_img_alt'    => 'Vista aérea de Santa Marta frente al mar',
 
             // Formulario de reserva
             'book_title'    => 'Reserva tu estancia',
@@ -201,6 +202,7 @@ function i18n_strings(): array
             'hero_title_html' => 'Live&nbsp;&nbsp;and&nbsp;&nbsp;<span class="text-gold-400 italic">Enjoy</span> the experience in<br><span class="text-gold-300">Santa Marta by the sea</span>',
             'hero_sub'        => 'Exclusivity and Comfort in the Finest Apartments on the Colombian Caribbean Coast.',
             'video_label'     => 'Aerial video of Tayrona Park in Santa Marta',
+            'hero_img_alt'    => 'Aerial view of Santa Marta by the sea',
 
             'book_title'    => 'Book your stay',
             'f_name'        => 'Full Name',
@@ -333,6 +335,7 @@ function i18n_strings(): array
             'hero_title_html' => 'Vivez&nbsp;&nbsp;et&nbsp;&nbsp;<span class="text-gold-400 italic">Profitez</span> de l’expérience à<br><span class="text-gold-300">Santa Marta face à la mer</span>',
             'hero_sub'        => 'Exclusivité et confort dans les meilleurs appartements de la côte caraïbe colombienne.',
             'video_label'     => 'Vidéo aérienne du parc Tayrona à Santa Marta',
+            'hero_img_alt'    => 'Vue aérienne de Santa Marta en bord de mer',
 
             'book_title'    => 'Réservez votre séjour',
             'f_name'        => 'Nom complet',
@@ -465,6 +468,7 @@ function i18n_strings(): array
             'hero_title_html' => 'Vivi&nbsp;&nbsp;e&nbsp;&nbsp;<span class="text-gold-400 italic">Goditi</span> l’esperienza a<br><span class="text-gold-300">Santa Marta fronte mare</span>',
             'hero_sub'        => 'Esclusività e comfort nei migliori appartamenti della costa caraibica colombiana.',
             'video_label'     => 'Video aereo del Parco Tayrona a Santa Marta',
+            'hero_img_alt'    => 'Vista aerea di Santa Marta sul mare',
 
             'book_title'    => 'Prenota il tuo soggiorno',
             'f_name'        => 'Nome completo',
@@ -597,6 +601,7 @@ function i18n_strings(): array
             'hero_title_html' => 'Viva&nbsp;&nbsp;e&nbsp;&nbsp;<span class="text-gold-400 italic">Aproveite</span> a experiência em<br><span class="text-gold-300">Santa Marta de frente para o mar</span>',
             'hero_sub'        => 'Exclusividade e conforto nos melhores apartamentos da costa caribenha colombiana.',
             'video_label'     => 'Vídeo aéreo do Parque Tayrona em Santa Marta',
+            'hero_img_alt'    => 'Vista aérea de Santa Marta à beira-mar',
 
             'book_title'    => 'Reserve sua estadia',
             'f_name'        => 'Nome completo',
