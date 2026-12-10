@@ -2,10 +2,9 @@
 node_modules/
 public/dist/
 
-# Configuración con secretos (usar .env.example como plantilla)
+# Configuración con secretos (nunca al repositorio)
 .env
 .env.*
-!.env.example
 
 # Datos privados generados por la web (NUNCA al repositorio)
 storage/*

@@ -9,10 +9,7 @@ JavaScript sin dependencias de compilación, PHPMailer (incluido en `vendor/`), 
 ## Instalación
 
 1. Copia el proyecto en la carpeta pública de Apache (con `mod_rewrite` y `AllowOverride All`).
-2. Crea el archivo de configuración y complétalo:
-   ```
-   cp .env.example .env
-   ```
+2. Crea en la raíz del proyecto un archivo `.env` con las variables de la tabla [Variables de `.env`](#variables-de-env).
    En producción pon `APP_URL=https://tu-dominio.com` y `APP_DEBUG=false`; los enlaces de los correos se construyen con `APP_URL`.
 3. Crea la base de datos vacía (por ejemplo `santamarta_db`) y sus tablas:
    ```
