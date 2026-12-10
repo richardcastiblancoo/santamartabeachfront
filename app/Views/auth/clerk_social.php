@@ -28,4 +28,4 @@ if (!clerk_configurado()) {
     <p id="clerk-msg" class="hidden rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-center text-xs font-semibold text-red-300" role="alert"></p>
 </div>
 <?php echo clerk_script_tag(); ?>
-<script src="/js/clerk-auth.js" defer></script>
+<script src="/js/clerk-auth.js?v=<?= @filemtime(APP_ROOT . '/js/clerk-auth.js') ?: 1 ?>" defer></script>

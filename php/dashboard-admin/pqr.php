@@ -264,7 +264,7 @@ $resueltas_pqr = $pdo->query("SELECT COUNT(*) FROM pqr WHERE estado = 'Resuelto'
         @keyframes pa-send{0%,100%{transform:none}50%{transform:translate(3px,-3px) rotate(-8deg)}}
         @media (prefers-reduced-motion:reduce){.pa-wrap *,.pa-card,.pa-toast,.pa-sending .material-symbols-outlined{animation:none!important;transition:none!important}.pa-svg path{stroke-dashoffset:0}}
     </style>
-    <script src="/js/pqr.js"></script>
+    <script src="/js/pqr.js?v=<?= @filemtime(APP_ROOT . '/js/pqr.js') ?: 1 ?>"></script>
 
 </body>
 

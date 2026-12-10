@@ -87,7 +87,7 @@ foreach (["$imgBase-640.webp", "$imgBase.webp"] as $opt) {
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/fr.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/it.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/pt.js" defer></script>
-    <script src="/js/reserva-i18n.js" defer></script>
+    <script src="/js/reserva-i18n.js?v=<?= @filemtime(APP_ROOT . '/js/reserva-i18n.js') ?: 1 ?>" defer></script>
     <?= rf_estilos() ?>
     <style>
         html { color-scheme: dark; scrollbar-color: #8a6d24 transparent; }

@@ -111,7 +111,7 @@ $e = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8')
     </style>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;icon_names=arrow_back,cloud_upload,delete,expand_more,info,person_add&amp;display=block" media="print" data-async-css>
     <script src="/js/pages/huesped-vista-reserva-express-1.js?v=<?= @filemtime(APP_ROOT . '/js/pages/huesped-vista-reserva-express-1.js') ?: 1 ?>"></script>
-    <script src="/js/reserva-i18n.js" defer></script>
+    <script src="/js/reserva-i18n.js?v=<?= @filemtime(APP_ROOT . '/js/reserva-i18n.js') ?: 1 ?>" defer></script>
 </head>
 
 <body class="bg-[#0b0b0b] text-neutral-100 antialiased">

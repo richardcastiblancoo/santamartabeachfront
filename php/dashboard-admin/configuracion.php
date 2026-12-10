@@ -176,7 +176,7 @@ App\Core\Auth::requireAdmin();
         </div>
     </div>
 
-    <script src="/js/configuracion.js"></script>
+    <script src="/js/configuracion.js?v=<?= @filemtime(APP_ROOT . '/js/configuracion.js') ?: 1 ?>"></script>
 
     <style>
         /* ---------- Alerta animada ---------- */

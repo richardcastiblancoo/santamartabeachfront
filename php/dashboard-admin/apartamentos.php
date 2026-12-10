@@ -382,7 +382,7 @@ $imgApt = static function (?string $file): string {
         </div>
     </div>
 
-    <script src="/js/apartamento-noche.js"></script>
+    <script src="/js/apartamento-noche.js?v=<?= @filemtime(APP_ROOT . '/js/apartamento-noche.js') ?: 1 ?>"></script>
     <script src="/js/pages/admin-apartamentos-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/admin-apartamentos-2.js') ?: 1 ?>"></script>
 </body>
 

@@ -374,7 +374,7 @@ $total_admins = Usuario::countSearch('', 'admin');
         </div>
     </div>
 
-    <script src="/js/usuario.js"></script>
+    <script src="/js/usuario.js?v=<?= @filemtime(APP_ROOT . '/js/usuario.js') ?: 1 ?>"></script>
 
 </body>
 

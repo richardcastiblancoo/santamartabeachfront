@@ -88,8 +88,8 @@ final class Csrf
                 return $html;
             }
             $tag = '<meta name="csrf-token" content="' . htmlspecialchars($token, ENT_QUOTES) . '">'
-                . '<script src="/js/seguridad.js"></script>'
-                . '<script type="module" src="/js/core/actions.js"></script>';
+                . '<script src="/js/seguridad.js?v=' . (@filemtime(APP_ROOT . '/js/seguridad.js') ?: 1) . '"></script>'
+                . '<script type="module" src="/js/core/actions.js?v=' . (@filemtime(APP_ROOT . '/js/core/actions.js') ?: 1) . '"></script>';
             return substr_replace($html, $tag, $pos, 0);
         });
     }

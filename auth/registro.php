@@ -191,7 +191,7 @@ $idiomas = ['es' => 'co', 'en' => 'us', 'fr' => 'fr', 'it' => 'it', 'pt' => 'pt'
         </main>
     </div>
 
-    <script src="/js/registro.js"></script>
+    <script src="/js/registro.js?v=<?= @filemtime(APP_ROOT . '/js/registro.js') ?: 1 ?>"></script>
 
 </body>
 

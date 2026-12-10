@@ -335,7 +335,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
         </main>
     </div>
 
-    <script src="/js/login.js"></script>
+    <script src="/js/login.js?v=<?= @filemtime(APP_ROOT . '/js/login.js') ?: 1 ?>"></script>
 
     <script src="/js/pages/auth-login-2.js?v=<?= @filemtime(APP_ROOT . '/js/pages/auth-login-2.js') ?: 1 ?>"></script>
 </body>
