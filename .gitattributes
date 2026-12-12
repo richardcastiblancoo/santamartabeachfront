@@ -10,4 +10,4 @@
 *.pdf binary
 *.mp4 binary
 *.woff2 binary
-laravel/public/public/video/santamarta.mp4 filter=lfs diff=lfs merge=lfs -text
+public/video/santamarta.mp4 filter=lfs diff=lfs merge=lfs -text

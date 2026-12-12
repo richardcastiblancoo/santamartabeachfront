@@ -1,0 +1,93 @@
+# ===================== Seguridad =====================
+
+# No listar el contenido de las carpetas
+Options -Indexes
+
+# Nunca servir archivos ocultos ni de configuración/respaldo (.env, .git, .sql, .log, .bak, .md…)
+<FilesMatch "(^\.|\.(sql|log|bak|old|orig|swp|ini|lock|md|dist|sh|ps1|bat)$|^(composer|package)(-lock)?\.json$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Carpetas internas: código, datos privados, migraciones y herramientas de build
+    RewriteRule ^(app|storage|database|build|node_modules|vendor|\.git)(/|$) - [F,L]
+    RewriteRule (^|/)_[a-z_]+\.php$ - [F,L]
+
+    # En carpetas de archivos subidos nunca se ejecuta código
+    RewriteRule ^(uploads|assets|public)/.*\.(php\d?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)$ - [F,L,NC]
+</IfModule>
+
+# ===================== Reescritura =====================
+<IfModule mod_rewrite.c>
+
+    # Redirigir URL amigable a apartamento.php
+    # Ejemplo: /apartamento/apartamento-beachfront-santa-marta -> /php/reserva-apartamento/apartamento.php?slug=apartamento-beachfront-santa-marta
+    RewriteRule ^apartamento/([a-zA-Z0-9-]+)$ php/reserva-apartamento/apartamento.php?slug=$1 [L,QSA]
+
+    # Idiomas: ya no hay un index por idioma. Las URLs antiguas redirigen (301)
+    # al index único con ?lang=xx, así Google pasa su posicionamiento a la nueva URL.
+    RewriteRule ^lang/(en)/(index\.php)?$ /?lang=en [R=301,L]
+    RewriteRule ^lang/(fr|fran)/(index\.php)?$ /?lang=fr [R=301,L]
+    RewriteRule ^lang/(it|ita)/(index\.php)?$ /?lang=it [R=301,L]
+    RewriteRule ^lang/(pt|port)/(index\.php)?$ /?lang=pt [R=301,L]
+
+    # Redirigir todo lo que no exista físicamente a index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php?route=$1 [L,QSA]
+</IfModule>
+
+# Habilitar compresión Gzip
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
+</IfModule>
+
+# Configuración de caché del navegador
+<IfModule mod_expires.c>
+    ExpiresActive On
+    
+    # Imágenes (jpg, png, webp, gif, svg) - 1 año
+    ExpiresByType image/jpg "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/x-icon "access plus 1 year"
+
+    # CSS y JavaScript - 1 año
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType application/x-javascript "access plus 1 year"
+
+    # Fuentes - 1 año
+    ExpiresByType application/vnd.ms-fontobject "access plus 1 year"
+    ExpiresByType application/x-font-ttf "access plus 1 year"
+    ExpiresByType application/x-font-opentype "access plus 1 year"
+    ExpiresByType application/x-font-woff "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+
+    # HTML - 0 segundos
+    ExpiresByType text/html "access plus 0 seconds"
+    
+    # Por defecto - 2 días
+    ExpiresDefault "access plus 2 days"
+</IfModule>
+
+# Cabeceras Cache-Control adicionales
+<IfModule mod_headers.c>
+    # Archivos estáticos inmutables (CSS, JS, Imágenes)
+    <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|js|css|swf|svg|woff2)$">
+        Header set Cache-Control "max-age=31536000, public, immutable"
+    </FilesMatch>
+    
+    # Previene el cacheo de respuestas dinámicas sin extensión explícita (rutas amigables)
+    <FilesMatch "^([^.]*|\.(html|htm|php))$">
+        Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
+    </FilesMatch>
+</IfModule>
+# llms.txt y el manifiesto para agentes en UTF-8
+AddCharset utf-8 .txt .json
