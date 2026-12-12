@@ -1,25 +1,16 @@
-# Dependencias y compilados
+# El proyecto está en laravel/ (ver laravel/README.md y laravel/.gitignore)
+
+# Dependencias
 node_modules/
-public/dist/
 
 # Configuración con secretos (nunca al repositorio)
 .env
 .env.*
-
-# Datos privados generados por la web (NUNCA al repositorio)
-storage/*
-!storage/.htaccess
-!storage/*/
-storage/*/*
-!storage/*/.gitkeep
-assets/img/usuarios/*
-!assets/img/usuarios/.gitkeep
-assets/archivos/
-uploads/
+!.env.example
 
 # Volcados de base de datos con datos reales
 *.sql
-!database/schema.sql
+!laravel/database/schema.sql
 
 # Sistema / editores
 .DS_Store

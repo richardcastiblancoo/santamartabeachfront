@@ -1,10 +1,11 @@
 # Santamartabeachfront en Laravel (rama `modo-de-prueba`)
 
-Reescritura del sitio PHP sin framework (carpeta raíz del repositorio) a **Laravel 13**,
+Reescritura del sitio PHP sin framework a **Laravel 13**. El sitio anterior se quitó del repositorio
+(sigue en el historial de git, antes del commit "Quitar el sitio anterior"). La web es solo este proyecto,
 para alojarlo en Hostinger (plan Premium, compartido).
 
 **Regla principal: el diseño no cambia.** Las vistas Blade copian el HTML, las clases de Tailwind,
-el CSS compilado, el JavaScript, las imágenes y los textos tal cual están en el sitio actual.
+el CSS compilado, el JavaScript, las imágenes y los textos tal cual estaban en el sitio anterior.
 Solo cambia el código del servidor.
 
 ## Fases
@@ -16,7 +17,8 @@ Solo cambia el código del servidor.
 | 3 | Páginas públicas, apartamento, reservar y correos de reserva | ✅ |
 | 4 | Panel del huésped (reservas, PQR, reseñas, sugerencias, perfil) | ✅ |
 | 5 | Panel de administración | ✅ |
-| 6 | Despliegue en Hostinger (mover archivos estáticos a `public/`, `.htaccess`, cron) | Pendiente |
+| — | Quitar el sitio anterior; archivos estáticos movidos a `public/` | ✅ |
+| 6 | Despliegue en Hostinger (`.htaccess`, `.env` de producción, cron) | Pendiente |
 
 ## Probar en local
 
@@ -29,13 +31,24 @@ php artisan serve
 
 Abre http://127.0.0.1:8000
 
-- El archivo `.env` se creó a partir del `.env` del sitio actual (misma base de datos, SMTP, Clerk y Turnstile).
+- El archivo `.env` se creó a partir del `.env` del sitio anterior (misma base de datos, SMTP, Clerk y Turnstile).
   No se sube al repositorio; `.env.example` tiene la lista de variables.
-- `public/css`, `public/js`, `public/assets` y `public/public` son **enlaces locales** (junctions de Windows)
-  a las carpetas del sitio actual, para que las URLs (`/css/...`, `/public/img/...`) sean idénticas.
-  Están en `.gitignore`. En la fase 6 se mueven de verdad a `public/`.
-  Si clonas el repositorio en otra PC, créalos así (PowerShell, dentro de `laravel/public`):
-  `foreach ($d in 'css','js','assets','public') { New-Item -ItemType Junction -Path $d -Target "..\..\$d" }`
+- Archivos estáticos en `public/`, con las mismas URLs de antes: `public/css`, `public/js`,
+  `public/assets` (imágenes, fuentes, fotos de usuarios y adjuntos de PQR) y `public/public` (logo, videos).
+  Las fotos de usuarios (`public/assets/img/usuarios/`) y los adjuntos (`public/assets/archivos/`) no se suben a git.
+- Documentos de identidad: `storage/documentos/` (privados, fuera de `public/`, no se suben a git).
+
+## Compilar el CSS de Tailwind
+
+Solo hace falta si cambias clases en las vistas. Necesita Node.js en tu PC (no en Hostinger):
+
+```
+cd laravel/build
+npm install
+npm run build:css:all
+```
+
+Genera los archivos `public/css/*-tailwind.min.css` a partir de las vistas de `resources/views/`.
 
 ## Cómo se mantiene el diseño idéntico
 
@@ -74,11 +87,11 @@ Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` (fase 4)
 | `app/Support/vistas.php` | Funciones que usaban las páginas (`h`, `aptImage`, `apt_img`, `flag`, `icon`…) declaradas una sola vez |
 | `app/Support/correos_reserva.php` | Los mismos correos de reserva (huésped, administrador con documentos adjuntos, cambio de estado) |
 | `app/Support/Subida.php` | Subida segura: tipo real del archivo, lista blanca, nombre aleatorio |
-| `app/Lang/` | Textos de los 5 idiomas (copia de `app/Lang/` del sitio anterior) |
+| `app/Lang/` | Textos de los 5 idiomas |
 
 Las vistas (`resources/views/`) son copias de las páginas anteriores: el HTML que llega al navegador es
 idéntico (comprobado página por página). Los documentos de identidad se guardan en `storage/documentos/`,
-fuera de `public/`. Si cambias textos en `app/Lang/i18n.php` del sitio anterior, cópialos también a `laravel/app/Lang/i18n.php`.
+fuera de `public/`.
 
 ## Panel del huésped (fase 4)
 
@@ -101,7 +114,7 @@ para que el HTML salga idéntico.
 
 ## Base de datos
 
-Laravel usa **las mismas tablas** que el sitio actual. La migración
+Laravel usa **las mismas tablas** que el sitio anterior. La migración
 `database/migrations/2026_01_01_000000_esquema_inicial.php` ejecuta `database/schema.sql`
 con `CREATE TABLE IF NOT EXISTS`: en una base con datos reales no borra ni cambia nada.
 La única tabla nueva es `migrations` (la usa Laravel para saber qué migraciones ya corrió).

@@ -26,9 +26,15 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 
-# Solo para pruebas locales: enlaces (junctions) a las carpetas estáticas del sitio actual.
-# En la fase de despliegue se moverán de verdad a public/.
-/public/css
-/public/js
-/public/assets
-/public/public
+# Datos privados que sube la web (fotos de usuarios, adjuntos de PQR): nunca al repositorio.
+# Los documentos de identidad están en storage/documentos/ (ignorados por su propio .gitignore).
+/public/assets/img/usuarios/*
+!/public/assets/img/usuarios/.gitkeep
+/public/assets/archivos/
+
+# Herramientas para compilar el CSS (npm install dentro de build/)
+/build/node_modules
+
+# Volcados de base de datos con datos reales
+*.sql
+!/database/schema.sql
