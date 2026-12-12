@@ -5,11 +5,13 @@ use App\Http\Controllers\Auth\ClerkController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RecuperarController;
 use App\Http\Controllers\Auth\RegistroController;
+use App\Http\Controllers\HuespedController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\PaginasController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\InyectarCsrf;
+use App\Http\Middleware\RequiereSesion;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -66,6 +68,22 @@ Route::prefix('php/reserva-apartamento')->group(function () {
     Route::get('reservar.php', [ReservaController::class, 'form']);
     Route::post('procesar_reserva.php', [ReservaController::class, 'procesar']);
     Route::get('reserva_exitosa.php', [ReservaController::class, 'exitosa']);
+});
+
+// ---------- Panel del huésped (exige sesión iniciada) ----------
+Route::prefix('php/dashboard-huesped')->middleware(RequiereSesion::class)->group(function () {
+    Route::get('huesped.php', [HuespedController::class, 'panel']);
+    Route::get('vista_reserva_express.php', [HuespedController::class, 'reservaExpress']);
+    Route::get('check_notifications_huesped.php', [HuespedController::class, 'notificaciones']);
+    Route::get('obtener_detalle_pqr.php', [HuespedController::class, 'detallePqr']);
+    Route::get('exportar_mis_reservas.php', [HuespedController::class, 'exportar']);
+    Route::post('guardar_pqr_be.php', [HuespedController::class, 'guardarPqr']);
+    Route::post('guardar_sugerencia.php', [HuespedController::class, 'guardarSugerencia']);
+    Route::post('guardar_resena_be.php', [HuespedController::class, 'guardarResena']);
+    Route::post('actualizar_perfil_be.php', [HuespedController::class, 'actualizarPerfil']);
+    // Como antes: abrir por GET los formularios de PQR y sugerencias vuelve al panel
+    Route::get('guardar_pqr_be.php', fn () => redirect('/php/dashboard-huesped/huesped.php'));
+    Route::get('guardar_sugerencia.php', fn () => redirect('/php/dashboard-huesped/huesped.php'));
 });
 
 // Como en el sitio anterior, cualquier dirección que no existe muestra la página principal

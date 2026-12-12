@@ -128,3 +128,22 @@ function icon(string $name, string $class = 'ico'): string
     ];
     return '<svg class="' . $class . '" viewBox="0 0 24 24" aria-hidden="true">' . ($paths[$name] ?? $paths['info']) . '</svg>';
 }
+
+// ---------- Panel del huésped ----------
+
+/** Estado para mostrar: una reserva confirmada cuya salida ya pasó se ve como finalizada. */
+function estadoReserva(array $r, string $hoy): string
+{
+    $estado = strtolower((string) $r['estado']);
+    if ($estado === 'confirmada' && !empty($r['f_out']) && $r['f_out'] < $hoy) {
+        return 'finalizada';
+    }
+    return in_array($estado, ['pendiente', 'confirmada', 'cancelada', 'finalizada'], true) ? $estado : 'pendiente';
+}
+
+const ESTADOS_RESERVA = [
+    'pendiente'  => ['bg-gold-400 text-black', 'status-pending', 'Pendiente'],
+    'confirmada' => ['bg-emerald-400 text-black', 'status-confirmed', 'Confirmada'],
+    'cancelada'  => ['bg-red-600 text-white', 'status-cancelled', 'Cancelada'],
+    'finalizada' => ['bg-neutral-600 text-white', 'status-finished', 'Finalizada'],
+];

@@ -14,7 +14,7 @@ Solo cambia el código del servidor.
 | 1 | Base: Laravel instalado, conexión a la misma base de datos, modelos Eloquent | ✅ |
 | 2 | Login, registro, recuperar contraseña, Clerk (Google/Apple), Turnstile | ✅ |
 | 3 | Páginas públicas, apartamento, reservar y correos de reserva | ✅ |
-| 4 | Panel del huésped (reservas, PQR, reseñas, sugerencias, perfil) | Pendiente |
+| 4 | Panel del huésped (reservas, PQR, reseñas, sugerencias, perfil) | ✅ |
 | 5 | Panel de administración | Pendiente |
 | 6 | Despliegue en Hostinger (mover archivos estáticos a `public/`, `.htaccess`, cron) | Pendiente |
 
@@ -61,8 +61,8 @@ Abre http://127.0.0.1:8000
 | `app/Support/Sesion.php` | Inicia la sesión con `Auth::login()` y guarda los mismos datos de sesión que antes |
 | `app/Services/` | `Clerk`, `Turnstile` y `Correo` (SMTP con el Mail de Laravel) |
 
-Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` o `/php/dashboard-admin/dashboard.php`,
-que se pasan a Laravel en las fases 4 y 5 (mientras tanto, en Laravel muestran la página principal, como cualquier dirección que no existe).
+Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` (fase 4) o `/php/dashboard-admin/dashboard.php`
+(se pasa en la fase 5; mientras tanto muestra la página principal, como cualquier dirección que no existe).
 
 ## Páginas públicas y reservas (fase 3)
 
@@ -80,6 +80,13 @@ que se pasan a Laravel en las fases 4 y 5 (mientras tanto, en Laravel muestran l
 Las vistas (`resources/views/`) son copias de las páginas anteriores: el HTML que llega al navegador es
 idéntico (comprobado página por página). Los documentos de identidad se guardan en `storage/documentos/`,
 fuera de `public/`. Si cambias textos en `app/Lang/i18n.php` del sitio anterior, cópialos también a `laravel/app/Lang/i18n.php`.
+
+## Panel del huésped (fase 4)
+
+`app/Http/Controllers/HuespedController.php`, con las mismas URLs de `/php/dashboard-huesped/`:
+panel con reservas y PQR, reserva exprés, avisos de respuestas, detalle de una PQR, exportar reservas a CSV,
+guardar PQR, sugerencias y reseñas (solo después de una estadía terminada) y actualizar el perfil (con foto).
+Todas exigen sesión iniciada (`app/Http/Middleware/RequiereSesion.php`). Las vistas están en `resources/views/huesped/`.
 
 ## Base de datos
 

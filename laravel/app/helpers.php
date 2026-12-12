@@ -102,6 +102,14 @@ if (! function_exists('limitar')) {
     }
 }
 
+if (! function_exists('js')) {
+    /** Codifica un valor para insertarlo de forma segura dentro de un <script> o un atributo data-args. */
+    function js(mixed $valor): string
+    {
+        return json_encode($valor, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+}
+
 if (! function_exists('campo_csrf')) {
     /** Campo oculto con el token CSRF (mismo nombre que usa js/seguridad.js). */
     function campo_csrf(): string
