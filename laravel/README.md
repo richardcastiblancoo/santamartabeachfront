@@ -15,7 +15,7 @@ Solo cambia el código del servidor.
 | 2 | Login, registro, recuperar contraseña, Clerk (Google/Apple), Turnstile | ✅ |
 | 3 | Páginas públicas, apartamento, reservar y correos de reserva | ✅ |
 | 4 | Panel del huésped (reservas, PQR, reseñas, sugerencias, perfil) | ✅ |
-| 5 | Panel de administración | Pendiente |
+| 5 | Panel de administración | ✅ |
 | 6 | Despliegue en Hostinger (mover archivos estáticos a `public/`, `.htaccess`, cron) | Pendiente |
 
 ## Probar en local
@@ -61,8 +61,7 @@ Abre http://127.0.0.1:8000
 | `app/Support/Sesion.php` | Inicia la sesión con `Auth::login()` y guarda los mismos datos de sesión que antes |
 | `app/Services/` | `Clerk`, `Turnstile` y `Correo` (SMTP con el Mail de Laravel) |
 
-Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` (fase 4) o `/php/dashboard-admin/dashboard.php`
-(se pasa en la fase 5; mientras tanto muestra la página principal, como cualquier dirección que no existe).
+Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` (fase 4) o `/php/dashboard-admin/dashboard.php` (fase 5).
 
 ## Páginas públicas y reservas (fase 3)
 
@@ -87,6 +86,18 @@ fuera de `public/`. Si cambias textos en `app/Lang/i18n.php` del sitio anterior,
 panel con reservas y PQR, reserva exprés, avisos de respuestas, detalle de una PQR, exportar reservas a CSV,
 guardar PQR, sugerencias y reseñas (solo después de una estadía terminada) y actualizar el perfil (con foto).
 Todas exigen sesión iniciada (`app/Http/Middleware/RequiereSesion.php`). Las vistas están en `resources/views/huesped/`.
+
+## Panel de administración (fase 5)
+
+`app/Http/Controllers/AdminController.php`, con las mismas URLs de `/php/dashboard-admin/`: dashboard, apartamentos
+(crear, editar, galería, orden, borrar), reservas (cambio de estado con correo al huésped), usuarios (crear, editar,
+borrar, búsqueda en vivo), PQR (responder con adjunto), sugerencias, configuración del perfil y documentos de identidad
+(`ver_documento.php`, servidos desde `storage/documentos` solo a administradores). Todo exige sesión de administrador
+(`app/Http/Middleware/RequiereAdmin.php`). Las vistas y las piezas compartidas (cabecera, menú, fila de usuario)
+están en `resources/views/admin/`.
+
+Nota: Laravel quita los espacios al inicio de cada vista; por eso `@include(admin.head)` lleva 4 espacios más de sangría,
+para que el HTML salga idéntico.
 
 ## Base de datos
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ApartamentoController;
 use App\Http\Controllers\Auth\ClerkController;
 use App\Http\Controllers\Auth\LoginController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\PaginasController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\InyectarCsrf;
+use App\Http\Middleware\RequiereAdmin;
 use App\Http\Middleware\RequiereSesion;
 use Illuminate\Support\Facades\Route;
 
@@ -84,6 +86,37 @@ Route::prefix('php/dashboard-huesped')->middleware(RequiereSesion::class)->group
     // Como antes: abrir por GET los formularios de PQR y sugerencias vuelve al panel
     Route::get('guardar_pqr_be.php', fn () => redirect('/php/dashboard-huesped/huesped.php'));
     Route::get('guardar_sugerencia.php', fn () => redirect('/php/dashboard-huesped/huesped.php'));
+});
+
+// ---------- Panel de administración (exige sesión de administrador) ----------
+Route::prefix('php/dashboard-admin')->middleware(RequiereAdmin::class)->controller(AdminController::class)->group(function () {
+    // Páginas
+    Route::get('dashboard.php', 'dashboard');
+    Route::get('apartamentos.php', 'apartamentos');
+    Route::get('reservas.php', 'reservas');
+    Route::get('usuarios.php', 'usuarios');
+    Route::get('pqr.php', 'pqr');
+    Route::get('sugerencia.php', 'sugerencias');
+    Route::get('configuracion.php', 'configuracion');
+    // Consultas del JavaScript
+    Route::get('check_notifications.php', 'notificaciones');
+    Route::get('obtener_respuestas_pqr.php', 'respuestasPqr');
+    Route::get('get_apartamento.php', 'obtenerApartamento');
+    Route::get('obtener_galeria_be.php', 'obtenerGaleria');
+    Route::post('buscar_usuarios_be.php', 'buscarUsuarios');
+    // Documento de identidad: tiene su propia CSP, más estricta, y no es una página
+    Route::get('ver_documento.php', 'verDocumento')->withoutMiddleware(InyectarCsrf::class);
+    // Acciones (como antes, abrir por GET estas tres responde igual que el sitio anterior)
+    Route::match(['GET', 'POST'], 'actualizar_estado_reserva.php', 'estadoReserva');
+    Route::match(['GET', 'POST'], 'responder_pqr_be.php', 'responderPqr');
+    Route::match(['GET', 'POST'], 'actualizar_perfil_be.php', 'actualizarPerfil');
+    Route::match(['GET', 'POST'], 'actualizar_orden_galeria_be.php', 'ordenGaleria');
+    Route::post('guardar_apartamento_be.php', 'guardarApartamento');
+    Route::post('eliminar_apartamento_be.php', 'eliminarApartamento');
+    Route::post('eliminar_multimedia_be.php', 'eliminarMultimedia');
+    Route::post('guardar_usuario_be.php', 'guardarUsuario');
+    Route::post('editar_usuario_be.php', 'editarUsuario');
+    Route::post('eliminar_usuario_be.php', 'eliminarUsuario');
 });
 
 // Como en el sitio anterior, cualquier dirección que no existe muestra la página principal

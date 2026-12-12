@@ -28,7 +28,9 @@ class CabecerasSeguridad
         $h->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
         $h->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-        $h->set('Content-Security-Policy', self::contentSecurityPolicy());
+        if (! $h->has('Content-Security-Policy')) { // algunas respuestas (documentos) traen su propia CSP, más estricta
+            $h->set('Content-Security-Policy', self::contentSecurityPolicy());
+        }
         if ($request->isSecure()) {
             $h->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
