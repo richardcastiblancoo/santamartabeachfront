@@ -12,7 +12,7 @@ Solo cambia el código del servidor.
 | # | Fase | Estado |
 |---|------|--------|
 | 1 | Base: Laravel instalado, conexión a la misma base de datos, modelos Eloquent | ✅ |
-| 2 | Login, registro, recuperar contraseña, Clerk (Google/Apple), Turnstile | Pendiente |
+| 2 | Login, registro, recuperar contraseña, Clerk (Google/Apple), Turnstile | ✅ |
 | 3 | Páginas públicas, apartamento, reservar y correos de reserva | Pendiente |
 | 4 | Panel del huésped (reservas, PQR, reseñas, sugerencias, perfil) | Pendiente |
 | 5 | Panel de administración | Pendiente |
@@ -37,12 +37,41 @@ Abre http://127.0.0.1:8000
   Si clonas el repositorio en otra PC, créalos así (PowerShell, dentro de `laravel/public`):
   `foreach ($d in 'css','js','assets','public') { New-Item -ItemType Junction -Path $d -Target "..\..\$d" }`
 
+## Cómo se mantiene el diseño idéntico
+
+- **Mismas URLs** que el sitio anterior, incluido el `.php` (`/auth/login.php`, `/auth/login_usuario_be.php`…),
+  definidas en `routes/web.php`. Así el JavaScript, los formularios y los enlaces no cambian.
+- **Vistas Blade copiadas del HTML original** (`resources/views/`). Solo cambian las partes de PHP
+  (rutas de archivos, includes). Se comprobó comparando el HTML que entrega cada página en los dos sitios:
+  sale idéntico byte a byte (salvo el token CSRF, que es aleatorio).
+- **Mismas funciones de ayuda** en las vistas (`app/helpers.php`): `flash_alert()`, `page_data()`, `campo_csrf()`,
+  y `v()` para la versión de los archivos (`?v=`).
+- **Seguridad igual que antes:** `app/Http/Middleware/` pone las mismas cabeceras (CSP incluida), inyecta el token
+  CSRF y `js/seguridad.js` en cada página, y acepta el campo `csrf_token` que ya usan los formularios.
+  Los errores (CSRF, 405, 413, 429) muestran los mismos mensajes.
+
+## Acceso (fase 2)
+
+| Archivo | Qué hace |
+|---------|----------|
+| `app/Http/Controllers/Auth/LoginController.php` | Login (límite de 5 intentos por usuario e IP y 20 por IP cada 15 min, Turnstile), cerrar sesión |
+| `app/Http/Controllers/Auth/RegistroController.php` | Registro de huéspedes y verificación del correo (enlace de un solo uso) |
+| `app/Http/Controllers/Auth/RecuperarController.php` | Enlace de recuperación (vence en 1 hora) y cambio de contraseña |
+| `app/Http/Controllers/Auth/ClerkController.php` | Google / Apple con Clerk: verifica el token, vincula o crea la cuenta |
+| `app/Support/Sesion.php` | Inicia la sesión con `Auth::login()` y guarda los mismos datos de sesión que antes |
+| `app/Services/` | `Clerk`, `Turnstile` y `Correo` (SMTP con el Mail de Laravel) |
+
+Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` o `/php/dashboard-admin/dashboard.php`,
+que se pasan a Laravel en las fases 4 y 5 (mientras tanto, en Laravel dan 404).
+
 ## Base de datos
 
 Laravel usa **las mismas tablas** que el sitio actual. La migración
 `database/migrations/2026_01_01_000000_esquema_inicial.php` ejecuta `database/schema.sql`
 con `CREATE TABLE IF NOT EXISTS`: en una base con datos reales no borra ni cambia nada.
 La única tabla nueva es `migrations` (la usa Laravel para saber qué migraciones ya corrió).
+
+En producción (HTTPS) pon `SESSION_SECURE_COOKIE=true` en el `.env`.
 
 Sesiones y caché se guardan en archivos (`storage/`), no en la base de datos, y los correos se envían
 directamente (`QUEUE_CONNECTION=sync`), porque el plan compartido no permite procesos permanentes.
