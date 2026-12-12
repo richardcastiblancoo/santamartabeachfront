@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:santamartabeachfront.com:site-guide",
+      "displayName": "Santamartabeachfront – Reserva del Mar 1 (guía del sitio)",
+      "description": "Apartamentos turísticos frente al mar en Playa Salguero, Santa Marta, Colombia: páginas, idiomas, contacto y cómo reservar.",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://santamartabeachfront.com/llms.txt",
+      "representativeQueries": [
+        "apartamento frente al mar en Santa Marta",
+        "beachfront apartment rental Playa Salguero Santa Marta Colombia",
+        "Reserva del Mar 1 Santa Marta reservas",
+        "alquiler vacacional cerca de El Rodadero"
+      ]
+    }
+  ]
+}

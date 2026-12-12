@@ -1,9 +1,15 @@
 <?php
 
+use App\Http\Controllers\ApartamentoController;
 use App\Http\Controllers\Auth\ClerkController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RecuperarController;
 use App\Http\Controllers\Auth\RegistroController;
+use App\Http\Controllers\InicioController;
+use App\Http\Controllers\PaginasController;
+use App\Http\Controllers\ReservaController;
+use App\Http\Middleware\CabecerasSeguridad;
+use App\Http\Middleware\InyectarCsrf;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,3 +35,38 @@ Route::prefix('auth')->group(function () {
     Route::get('clerk_sso.php', [ClerkController::class, 'sso']);
     Route::post('clerk_login_be.php', [ClerkController::class, 'login']);
 });
+
+// ---------- Páginas públicas ----------
+Route::get('/', [InicioController::class, 'index']);
+Route::get('index.php', [InicioController::class, 'index']);
+
+// Idiomas: ya no hay un index por idioma. Las URLs antiguas redirigen (301) al index único con ?lang=xx
+foreach (['en' => 'en', 'fr' => 'fr', 'fran' => 'fr', 'it' => 'it', 'ita' => 'it', 'pt' => 'pt', 'port' => 'pt'] as $carpeta => $idioma) {
+    Route::permanentRedirect("lang/$carpeta", "/?lang=$idioma");
+    Route::permanentRedirect("lang/$carpeta/index.php", "/?lang=$idioma");
+}
+Route::get('lang/i18n.php', [PaginasController::class, 'traducciones']);
+
+Route::prefix('php')->group(function () {
+    Route::get('gastronomia.php', [PaginasController::class, 'gastronomia']);
+    Route::get('bienvenidosantamarta.php', [PaginasController::class, 'galeria']);
+    Route::get('gracias.php', [PaginasController::class, 'gracias']);
+    Route::get('politica-terminos/politica-privacidad.php', [PaginasController::class, 'politica']);
+    // Imagen SVG independiente: sin cabeceras de página (tiene su propia CSP)
+    Route::get('avatar.php', [PaginasController::class, 'avatar'])
+        ->withoutMiddleware([InyectarCsrf::class, CabecerasSeguridad::class]);
+});
+
+// ---------- Apartamento y reservas ----------
+// URL amigable: /apartamento/apartamento-beachfront-santa-marta
+Route::get('apartamento/{slug}', [ApartamentoController::class, 'show'])->where('slug', '[a-zA-Z0-9-]+');
+
+Route::prefix('php/reserva-apartamento')->group(function () {
+    Route::get('apartamento.php', [ApartamentoController::class, 'show']);
+    Route::get('reservar.php', [ReservaController::class, 'form']);
+    Route::post('procesar_reserva.php', [ReservaController::class, 'procesar']);
+    Route::get('reserva_exitosa.php', [ReservaController::class, 'exitosa']);
+});
+
+// Como en el sitio anterior, cualquier dirección que no existe muestra la página principal
+Route::fallback([InicioController::class, 'index']);

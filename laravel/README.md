@@ -13,7 +13,7 @@ Solo cambia el código del servidor.
 |---|------|--------|
 | 1 | Base: Laravel instalado, conexión a la misma base de datos, modelos Eloquent | ✅ |
 | 2 | Login, registro, recuperar contraseña, Clerk (Google/Apple), Turnstile | ✅ |
-| 3 | Páginas públicas, apartamento, reservar y correos de reserva | Pendiente |
+| 3 | Páginas públicas, apartamento, reservar y correos de reserva | ✅ |
 | 4 | Panel del huésped (reservas, PQR, reseñas, sugerencias, perfil) | Pendiente |
 | 5 | Panel de administración | Pendiente |
 | 6 | Despliegue en Hostinger (mover archivos estáticos a `public/`, `.htaccess`, cron) | Pendiente |
@@ -62,7 +62,24 @@ Abre http://127.0.0.1:8000
 | `app/Services/` | `Clerk`, `Turnstile` y `Correo` (SMTP con el Mail de Laravel) |
 
 Tras iniciar sesión se redirige a `/php/dashboard-huesped/huesped.php` o `/php/dashboard-admin/dashboard.php`,
-que se pasan a Laravel en las fases 4 y 5 (mientras tanto, en Laravel dan 404).
+que se pasan a Laravel en las fases 4 y 5 (mientras tanto, en Laravel muestran la página principal, como cualquier dirección que no existe).
+
+## Páginas públicas y reservas (fase 3)
+
+| Archivo | Qué hace |
+|---------|----------|
+| `app/Http/Controllers/InicioController.php` | Página principal (5 idiomas) y cualquier dirección que no existe |
+| `app/Http/Controllers/ApartamentoController.php` | Ficha del apartamento por `?id=`, `?slug=` o `/apartamento/{slug}` (404 real si no existe) |
+| `app/Http/Controllers/ReservaController.php` | Formulario, procesar la reserva (precio calculado en el servidor, sin reservas cruzadas, documentos privados) y confirmación |
+| `app/Http/Controllers/PaginasController.php` | Gastronomía, galería, gracias, política (5 idiomas), avatar SVG y traducciones `/lang/i18n.php` |
+| `app/Support/vistas.php` | Funciones que usaban las páginas (`h`, `aptImage`, `apt_img`, `flag`, `icon`…) declaradas una sola vez |
+| `app/Support/correos_reserva.php` | Los mismos correos de reserva (huésped, administrador con documentos adjuntos, cambio de estado) |
+| `app/Support/Subida.php` | Subida segura: tipo real del archivo, lista blanca, nombre aleatorio |
+| `app/Lang/` | Textos de los 5 idiomas (copia de `app/Lang/` del sitio anterior) |
+
+Las vistas (`resources/views/`) son copias de las páginas anteriores: el HTML que llega al navegador es
+idéntico (comprobado página por página). Los documentos de identidad se guardan en `storage/documentos/`,
+fuera de `public/`. Si cambias textos en `app/Lang/i18n.php` del sitio anterior, cópialos también a `laravel/app/Lang/i18n.php`.
 
 ## Base de datos
 

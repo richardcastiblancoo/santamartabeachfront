@@ -29,7 +29,11 @@
             "Database\\Seeders\\": "database/seeders/"
         },
         "files": [
-            "app/helpers.php"
+            "app/helpers.php",
+            "app/Lang/i18n.php",
+            "app/Support/vistas.php",
+            "app/Support/reserva_campos.php",
+            "app/Support/correos_reserva.php"
         ]
     },
     "autoload-dev": {
